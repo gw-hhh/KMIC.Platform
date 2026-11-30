@@ -5,7 +5,7 @@ using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace Kmic.BuildingBlocks.Analyzers.Domain;
 
-/// <summary>KM0103～KM0105：规范实体的构造方式、属性只读性与集合封装。</summary>
+/// <summary>KM0103～KM0105：规范实体的构造方式、属性只读性与集合封装</summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class EntityShapeAnalyzer : DiagnosticAnalyzer
 {
@@ -58,6 +58,7 @@ public sealed class EntityShapeAnalyzer : DiagnosticAnalyzer
 
         foreach (var constructor in type.InstanceConstructors)
         {
+            // 抽象基类的构造函数允许为 protected，供子类在私有构造或 EF 还原时调用
             var allowed = constructor.DeclaredAccessibility == Accessibility.Private
                 || (type.IsAbstract && constructor.DeclaredAccessibility is Accessibility.Protected or Accessibility.ProtectedAndInternal);
             if (!allowed)
@@ -75,6 +76,7 @@ public sealed class EntityShapeAnalyzer : DiagnosticAnalyzer
                 continue;
             }
 
+            // init 访问器允许在对象初始化器中绕过业务方法赋值，同样禁止
             if (member is IPropertySymbol { SetMethod: { } setter } writable
                 && (setter.IsInitOnly || setter.DeclaredAccessibility != Accessibility.Private))
             {

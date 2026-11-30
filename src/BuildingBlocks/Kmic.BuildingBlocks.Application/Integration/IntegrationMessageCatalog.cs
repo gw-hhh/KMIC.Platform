@@ -19,11 +19,12 @@ public sealed class IntegrationMessageCatalog
 
     public static IntegrationMessageCatalog Empty { get; } = new([]);
 
-    /// <summary>从各模块的 Application 程序集及其引用的 Contracts 程序集中读取集成消息定义。</summary>
+    /// <summary>从各模块 Application 程序集及其引用的 Contracts 程序集中加载集成消息定义</summary>
     public static IntegrationMessageCatalog FromAssemblies(IEnumerable<Assembly> applicationAssemblies)
     {
         ArgumentNullException.ThrowIfNull(applicationAssemblies);
 
+        // 集成消息契约声明在各模块 Contracts 程序集及框架契约程序集中，需一并收集扫描
         var assemblies = applicationAssemblies
             .SelectMany(a => a.GetReferencedAssemblies().Where(IsContracts).Select(Assembly.Load).Prepend(a))
             .Append(_frameworkContracts)
@@ -42,6 +43,7 @@ public sealed class IntegrationMessageCatalog
             .OfType<IntegrationMessageType>()
             .ToList();
 
+        // 按（消息名, 版本）联合判重，支持同一消息多版本并行演进
         foreach (var duplicate in messages.GroupBy(m => (m.Name, m.Version)).Where(g => g.Count() > 1))
         {
             problems.Add($"消息名称“{duplicate.Key.Name}”版本 {duplicate.Key.Version} 重复：{string.Join("、", duplicate.Select(m => m.ClrType.FullName))}。");
@@ -50,7 +52,8 @@ public sealed class IntegrationMessageCatalog
         return problems.Count > 0 ? throw new DeclarationException("集成消息声明", problems) : new IntegrationMessageCatalog(messages);
     }
 
-    /// <summary>判断管理视图是否允许展示指定消息载荷；敏感消息及未识别类型均不显示。</summary>
+    /// <summary>判断管理视图是否允许展示指定消息载荷</summary>
+    /// <remarks>携带敏感凭据的消息或目录中未登记的消息类型均隐藏载荷，避免凭据泄露或暴露未知格式。</remarks>
     public bool CanShowPayload(string name, int version) => Find(name, version) is { CarriesSecret: false };
 
     internal IntegrationMessageType Describe(Type messageType) =>
@@ -94,6 +97,7 @@ public sealed class IntegrationMessageCatalog
             problems.Add($"{name} 的版本号须从 1 开始。");
         }
 
+        // 请求型消息隐含点对点命令语义，仅限基础平台模块提供能力；业务模块间解耦统一通过事件广播
         if (isRequest && !PlatformModules.Names.Contains(module))
         {
             problems.Add($"{name} 是请求型消息，只能定义在平台模块（{string.Join("、", PlatformModules.Names)}）里，业务模块之间用事件。");
@@ -122,6 +126,7 @@ public sealed class IntegrationMessageCatalog
             return null;
         }
 
+        // 一次性凭据仅允许定向投递给单个平台服务（请求型消息），避免事件广播扩大泄露面并限制滞留窗口
         if (!isRequest)
         {
             problems.Add($"{name} 是事件，不能声明 CarriesSecret，只有请求型消息可以。");
@@ -137,6 +142,7 @@ public sealed class IntegrationMessageCatalog
         return attribute.SecretLifetimeSeconds;
     }
 
+    // [MessageSubjects] 仅用于请求型消息关联受控业务对象，供发送前探测在途消息引用
     private static PropertyInfo? ReadSubjects(Type type, string name, bool isRequest, List<string> problems)
     {
         if (type.GetCustomAttribute<MessageSubjectsAttribute>() is not { } subjects)
@@ -160,6 +166,7 @@ public sealed class IntegrationMessageCatalog
         return property;
     }
 
+    // [OrderingKey] 仅用于事件按实体或聚合键在收件箱内保序消费
     private static PropertyInfo? ReadOrderingKey(Type type, string name, bool isRequest, List<string> problems)
     {
         if (type.GetCustomAttribute<OrderingKeyAttribute>() is not { } orderingKey)

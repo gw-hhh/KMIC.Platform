@@ -33,12 +33,12 @@ internal static class NumbersCommands
 
     private static Command EnsureAtLeastCommand(RunnerContext context)
     {
-        var rule = new Option<string>("--rule") { Description = "规则名称（可通过 rules 子命令查看）", Required = true };
-        var value = new Option<long>("--value") { Description = "历史数据在指定周期与分组下的最大序号", Required = true };
-        var date = new Option<string>("--date") { Description = $"历史编号所属日期（{DateFormat}），用于确定计数周期；按周期重置的规则必填" };
-        var partition = new Option<string>("--partition") { Description = "分组键，按分组的规则必填" };
+        var rule = new Option<string>("--rule") { Description = "规则名称，可通过 rules 子命令查看", Required = true };
+        var value = new Option<long>("--value") { Description = "历史数据在目标周期与分组下的最大序号", Required = true };
+        var date = new Option<string>("--date") { Description = $"历史编号所属日期，格式 {DateFormat}；按周期重置的规则必填" };
+        var partition = new Option<string>("--partition") { Description = "分组键，按分组计数的规则必填" };
 
-        var command = new Command("ensure-at-least", "将计数提升至不低于指定值（不回退已有计数）；下一序号为调整后计数加 1，操作幂等")
+        var command = new Command("ensure-at-least", "将编号计数单调提升至不低于指定值，不回退已有计数，操作幂等")
         {
             rule,
             value,

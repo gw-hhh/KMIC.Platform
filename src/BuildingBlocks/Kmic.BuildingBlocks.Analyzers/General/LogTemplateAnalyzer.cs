@@ -7,7 +7,7 @@ using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace Kmic.BuildingBlocks.Analyzers.General;
 
-/// <summary>KM9008：日志模板禁止使用 {@对象} 解构记录整个对象。</summary>
+/// <summary>KM9008：日志模板禁止使用 {@对象} 解构记录整个对象</summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class LogTemplateAnalyzer : DiagnosticAnalyzer
 {

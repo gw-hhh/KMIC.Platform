@@ -2,10 +2,11 @@ using Kmic.BuildingBlocks.Application.Access;
 
 namespace Kmic.BuildingBlocks.Application.Execution;
 
-/// <summary>执行上下文；Initialize 仅限框架入口调用。</summary>
+/// <summary>请求级执行上下文</summary>
+/// <remarks><see cref="Initialize"/> 仅限框架入口调用，用于绑定当前请求或任务作用域的来源与身份。</remarks>
 public sealed class ExecutionScope : IExecutionContext
 {
-    // 按异步调用链隔离，同一作用域内并行的其他调用互不影响
+    // 采用 AsyncLocal<int> 嵌套深度而非布尔标记，确保多层跨模块调用或并发异步任务退出时能准确恢复原调用状态
     private static readonly AsyncLocal<int> _moduleCallDepth = new();
     private static readonly AsyncLocal<int> _commandDepth = new();
 
@@ -13,7 +14,8 @@ public sealed class ExecutionScope : IExecutionContext
 
     public CallOrigin Origin => _moduleCallDepth.Value > 0 ? CallOrigin.ModuleCall : EntryOrigin;
 
-    /// <summary>入口调用来源；跨模块 Contracts 调用期间保持不变（此时 Origin 为 ModuleCall）。</summary>
+    /// <summary>请求进入时的原始调用来源</summary>
+    /// <remarks>跨模块 Contracts 调用期间保持不变，此时 <see cref="Origin"/> 会临时切换为 <see cref="CallOrigin.ModuleCall"/>。</remarks>
     public CallOrigin EntryOrigin =>
         _origin ?? throw new InvalidOperationException("执行上下文尚未初始化，入口应先调用 ExecutionScope.Initialize。");
 
@@ -23,10 +25,10 @@ public sealed class ExecutionScope : IExecutionContext
 
     public bool InCommand => _commandDepth.Value > 0;
 
-    /// <summary>当前异步调用链是否处于命令执行中。</summary>
+    /// <summary>当前异步调用链是否处于命令执行中</summary>
     public static bool CurrentlyInCommand => _commandDepth.Value > 0;
 
-    /// <summary>初始化请求来源与身份信息，每个作用域仅允许调用一次。</summary>
+    /// <summary>初始化请求来源与身份信息，每个作用域仅允许调用一次</summary>
     public void Initialize(CallOrigin origin, ICurrentUser user, IAccessContext? access = null)
     {
         ArgumentNullException.ThrowIfNull(user);

@@ -4,7 +4,7 @@ using Kmic.BuildingBlocks.Domain.Results;
 
 namespace Kmic.BuildingBlocks.Application.Authorization;
 
-/// <summary>资源动作目录，只返回当前用户允许执行的动作。</summary>
+/// <summary>资源动作目录，只返回当前用户允许执行的动作</summary>
 public abstract class ResourceActionCatalog<TResource, TAction> : IResourceActionCatalog
     where TAction : notnull
 {
@@ -14,7 +14,7 @@ public abstract class ResourceActionCatalog<TResource, TAction> : IResourceActio
 
     public IEnumerable<string> Permissions => _actions.Value.Select(a => a.Permission);
 
-    /// <summary>评估当前用户对指定资源可执行的动作编码，按声明顺序返回。</summary>
+    /// <summary>按声明顺序评估当前用户对指定资源可执行的动作编码</summary>
     public IReadOnlyList<string> Evaluate(IAccessContext access, IResourcePolicy<TResource, TAction> policy, TResource resource)
     {
         ArgumentNullException.ThrowIfNull(access);

@@ -7,7 +7,7 @@ using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace Kmic.BuildingBlocks.Analyzers.General;
 
-/// <summary>KM9006：禁止使用 dynamic。</summary>
+/// <summary>KM9006：禁止使用 dynamic</summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class DynamicAnalyzer : DiagnosticAnalyzer
 {
@@ -30,6 +30,7 @@ public sealed class DynamicAnalyzer : DiagnosticAnalyzer
     private static void Analyze(SyntaxNodeAnalysisContext context)
     {
         var name = (IdentifierNameSyntax)context.Node;
+        // 仅当解析为 TypeKind.Dynamic 时报错，避免误伤名为 dynamic 的变量或属性
         if (string.Equals(name.Identifier.ValueText, "dynamic", StringComparison.Ordinal)
             && context.SemanticModel.GetTypeInfo(name, context.CancellationToken).Type?.TypeKind == TypeKind.Dynamic)
         {

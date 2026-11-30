@@ -8,7 +8,8 @@ internal sealed class UtcDateTimeOffsetJsonConverter : JsonConverter<DateTimeOff
 {
     public override DateTimeOffset Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
     {
-        // 默认读取器会将无偏移时间视为服务器本地时间，此处显式拒绝；含偏移时 TryGetDateTime 返回的 Kind 不为 Unspecified
+        // TryGetDateTimeOffset 会把无时区偏移的字符串静默补全为服务器本地时区
+        // 联合检查 TryGetDateTime 的 Kind，可显式拦截缺失偏移量的输入
         if (reader.TokenType != JsonTokenType.String
             || !reader.TryGetDateTimeOffset(out var value)
             || !reader.TryGetDateTime(out var dateTime)
@@ -24,7 +25,7 @@ internal sealed class UtcDateTimeOffsetJsonConverter : JsonConverter<DateTimeOff
     {
         ArgumentNullException.ThrowIfNull(writer);
 
-        // 传入 UtcDateTime 以输出 Z 结尾格式（DateTimeOffset 直接输出会带 +00:00）
+        // DateTimeOffset 直接写入会带 +00:00 后缀，转为 UtcDateTime 后统一输出标准 Z 结尾
         writer.WriteStringValue(value.UtcDateTime);
     }
 }

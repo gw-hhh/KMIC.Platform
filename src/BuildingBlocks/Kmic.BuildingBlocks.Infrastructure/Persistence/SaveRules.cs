@@ -39,6 +39,7 @@ internal static class SaveRules
                 root.Property(AuditColumns.UpdatedBy).CurrentValue = actor;
             }
 
+            // 以 OriginalValue 为基准递增并发版本号，确保生成的 UPDATE ... WHERE ConcurrencyVersion = @old 与加载快照一致
             var version = root.Property(nameof(IAggregateRoot.ConcurrencyVersion));
             version.CurrentValue = (long)version.OriginalValue! + 1;
         }
@@ -64,6 +65,7 @@ internal static class SaveRules
     // 新增与物理删除的聚合根不递增版本号：新增记录初始版本为 0，物理删除通过 DELETE 语句中的原版本号条件检测并发冲突
     private static List<EntityEntry> AffectedRoots(DbContext context, List<EntityEntry> changed)
     {
+        // 通过 ReferenceEquals 按实体实例去重，避免同一聚合根下多个子实体变更时重复递增版本号
         var roots = new List<EntityEntry>();
         foreach (var entry in changed)
         {

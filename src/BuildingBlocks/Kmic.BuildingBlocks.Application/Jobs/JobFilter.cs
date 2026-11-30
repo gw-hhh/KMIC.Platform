@@ -1,6 +1,6 @@
 namespace Kmic.BuildingBlocks.Application.Jobs;
 
-/// <summary>后台作业列表筛选条件，已指定的条件须同时满足。</summary>
+/// <summary>后台作业列表筛选条件，已指定的条件同时生效</summary>
 /// <param name="JobType">作业类型名</param>
 /// <param name="State">状态</param>
 /// <param name="SubmittedBy">提交人</param>

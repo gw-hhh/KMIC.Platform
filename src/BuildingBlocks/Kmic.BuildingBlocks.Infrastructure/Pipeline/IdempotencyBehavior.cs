@@ -14,9 +14,9 @@ using Microsoft.Extensions.Options;
 namespace Kmic.BuildingBlocks.Infrastructure.Pipeline;
 
 /// <summary>确保同一幂等键仅执行一次，重复请求直接返回首次执行结果</summary>
+/// <remarks>宿主需直接引用本行为类型（必须为 public），因此通过 <see cref="IServiceProvider"/> 解析框架内部服务。</remarks>
 public sealed class IdempotencyBehavior<TMessage, TResponse>(
     UseCaseCatalog catalog,
-    // 从服务容器解析框架内部服务：由于宿主需直接引用行为类型（必须为 public），构造函数无法直接注入 internal 服务
     IServiceProvider services) : IPipelineBehavior<TMessage, TResponse>
     where TMessage : IBaseCommand
     where TResponse : Result, IResultFactory<TResponse>
@@ -55,6 +55,7 @@ public sealed class IdempotencyBehavior<TMessage, TResponse>(
 
         var (id, token) = (claim.Id, claim.Token);
         var time = services.GetRequiredService<TimeProvider>();
+        // 在业务事务提交前将幂等记录推进为已完成；若期间租约已被过期接管则令牌失配，触发整个业务事务回滚
         services.GetRequiredService<CommandTransaction>().BeforeCommit(async (db, value, ct) =>
             await store.TryCompleteAsync(db, id, token, Serialize(value), time.GetUtcNow(), ct) ? null : _inProgress);
 
@@ -65,7 +66,9 @@ public sealed class IdempotencyBehavior<TMessage, TResponse>(
         }
         catch (CommitOutcomeUnknownException)
         {
-            // 提交结果未知时根据幂等记录判定：若仍可删除本请求写入的记录，说明事务未提交，交由外层提示使用原键重试
+            // 提交结果未知时尝试删除 Processing 状态的幂等记录：
+            // 若删除失败且查库发现记录已为 Completed，说明业务事务实际已提交，直接重放首次结果；
+            // 若成功删除（返回 null），说明事务确定未提交，继续向外抛出异常以提示调用方用原幂等键重试
             if (await ResolveAsync(store, id, token, failure: null) is { } resolved)
             {
                 return resolved;

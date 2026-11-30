@@ -3,7 +3,8 @@ using System.Text;
 
 namespace Kmic.BuildingBlocks.Application.Caching;
 
-/// <summary>缓存键工具，格式为“模块:对象:标识”，仅限在各模块的 XxxCacheKeys 类中调用。</summary>
+/// <summary>缓存键构造与分类工具</summary>
+/// <remarks>键格式为“模块:对象:标识”，仅限在各模块的 XxxCacheKeys 类中集中构造。</remarks>
 public static class CacheKey
 {
     private const char Separator = ':';
@@ -15,6 +16,7 @@ public static class CacheKey
         Append(key, item, nameof(item));
         foreach (var identifier in identifiers)
         {
+            // 数值或日期等标识统一使用不变区域格式，避免因宿主区域设置不同生成不一致的缓存键
             var text = identifier is IFormattable formattable
                 ? formattable.ToString(null, CultureInfo.InvariantCulture)
                 : identifier?.ToString();
@@ -24,7 +26,8 @@ public static class CacheKey
         return key.ToString();
     }
 
-    /// <summary>提取前两段“模块:对象”作为指标分类，避免标识段导致维度基数失控。</summary>
+    /// <summary>提取前两段“模块:对象”作为指标分类</summary>
+    /// <remarks>剥离具体标识段，防止监控指标因标识值过多导致维度基数失控。</remarks>
     public static string CategoryOf(string key)
     {
         ArgumentNullException.ThrowIfNull(key);

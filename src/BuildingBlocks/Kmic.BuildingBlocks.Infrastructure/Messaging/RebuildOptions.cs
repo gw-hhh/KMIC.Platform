@@ -9,6 +9,6 @@ public sealed class RebuildOptions
     /// <summary>收尾阶段允许直接置为终态的缺失行数阈值</summary>
     public int MaxMissingCount { get; set; } = 100;
 
-    /// <summary>收尾阶段允许直接置为终态的缺失行数比例上限（与 MaxMissingCount 取较大值，超出后暂停等运维确认）</summary>
+    /// <summary>收尾阶段允许直接置为终态的缺失行数比例上限，与 MaxMissingCount 取较大值，超出后暂停等待运维确认</summary>
     public double MaxMissingRatio { get; set; } = 0.01;
 }

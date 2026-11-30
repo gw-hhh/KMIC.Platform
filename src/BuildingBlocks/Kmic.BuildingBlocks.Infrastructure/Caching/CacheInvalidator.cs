@@ -11,7 +11,7 @@ using Npgsql;
 
 namespace Kmic.BuildingBlocks.Infrastructure.Caching;
 
-// 基于标签的分布式缓存失效器（本地移除后经 PG NOTIFY 广播）
+// 基于标签的分布式缓存失效器：先移除本地缓存，再通过 PG NOTIFY 广播给其他实例
 internal sealed class CacheInvalidator(
     HybridCache cache, DataSources dataSources, IOptions<CacheOptions> options, FrameworkMetrics metrics, ILogger<CacheInvalidator> logger)
 {
@@ -29,7 +29,7 @@ internal sealed class CacheInvalidator(
         await BroadcastAsync(tags, ct);
     }
 
-    // 投递到后台线程池，避免阻塞 PG 监听连接
+    // 投递到后台线程池异步执行，避免阻塞 PG 监听连接循环
     [SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "监听回调不允许向外抛出异常，失效失败仅记录警告并依赖缓存过期兜底")]
     public void OnNotification(string payload)
     {
@@ -50,7 +50,7 @@ internal sealed class CacheInvalidator(
         });
     }
 
-    // 断连期间可能漏掉通知，重连后清空全部标签兜底
+    // 断连期间可能漏收通知，重连后以通配符清空全部标签兜底
     [SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "监听重连回调不允许向外抛出异常，失效失败仅记录警告并依赖缓存过期兜底")]
     public void OnReconnected() =>
         _ = Task.Run(async () =>
@@ -83,7 +83,7 @@ internal sealed class CacheInvalidator(
         }
     }
 
-    // 标签过多时分批发送通知，确保单条不超过长度上限
+    // 按 UTF-8 字节上限分批拼装通知载荷，换行符作为分隔符禁止出现在标签内
     private static IEnumerable<string> Split(IReadOnlyCollection<string> tags, int maxBytes)
     {
         var current = new StringBuilder();

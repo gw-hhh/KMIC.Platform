@@ -6,7 +6,7 @@ using Microsoft.CodeAnalysis.Operations;
 
 namespace Kmic.BuildingBlocks.Analyzers.Domain;
 
-/// <summary>KM0101：Error 只能在 *Errors 静态类中创建，Error.Unavailable 仅限 CommonErrors 使用。</summary>
+/// <summary>KM0101：Error 只能在 *Errors 静态类中创建，Error.Unavailable 仅限 CommonErrors 使用</summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class ErrorCatalogAnalyzer : DiagnosticAnalyzer
 {

@@ -8,7 +8,7 @@ using Microsoft.CodeAnalysis.Operations;
 
 namespace Kmic.BuildingBlocks.Analyzers.Domain;
 
-/// <summary>KM0401：状态属性仅允许由状态机修改。</summary>
+/// <summary>KM0401：状态属性仅允许由状态机修改</summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class StateMachineAssignmentAnalyzer : DiagnosticAnalyzer
 {
@@ -237,7 +237,7 @@ public sealed class StateMachineAssignmentAnalyzer : DiagnosticAnalyzer
     {
         switch (operation)
         {
-            // = null! 仅作 EF 占位，不视为状态赋值
+            // = null! 或 = default! 仅作 EF 占位，不视为状态赋值
             case IPropertyInitializerOperation initializer when IsPlaceholder(initializer.Value):
                 break;
 
@@ -296,6 +296,7 @@ public sealed class StateMachineAssignmentAnalyzer : DiagnosticAnalyzer
         foreach (var assignment in assignments)
         {
             Registration[] setters = [.. settersByProperty[assignment.Property]];
+            // 豁免 Define 第二个参数 lambda 自身内部的赋值
             var insideSetter = setters.Any(r =>
                 r.Setter.SyntaxTree == assignment.Syntax.SyntaxTree && r.Setter.Span.Contains(assignment.Syntax.Span));
             if (setters.Length > 0 && !insideSetter)

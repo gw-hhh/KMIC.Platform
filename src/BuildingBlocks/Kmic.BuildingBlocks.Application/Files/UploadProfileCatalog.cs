@@ -16,13 +16,13 @@ public sealed class UploadProfileCatalog
 
     public static UploadProfileCatalog Empty { get; } = new([]);
 
-    /// <summary>全部上传配置，按名称排序。</summary>
+    /// <summary>全部上传配置，按名称字典序排列</summary>
     public IReadOnlyList<UploadProfile> All { get; }
 
-    /// <summary>所有上传配置中的最大单文件上限。</summary>
+    /// <summary>所有上传配置中的最大单文件上限</summary>
     public long LargestMaxBytes => All.Count == 0 ? 0 : All.Max(p => p.MaxBytes);
 
-    /// <summary>上传配置引用的权限点，供权限点目录校验。</summary>
+    /// <summary>上传配置引用的权限点，供权限点目录校验</summary>
     public IEnumerable<PermissionReference> PermissionReferences => All.Select(p => new PermissionReference(p.Permission, $"上传配置 {p.Name}"));
 
     public UploadProfile? Find(string name) => _byName.GetValueOrDefault(name);
@@ -78,6 +78,7 @@ public sealed class UploadProfileCatalog
             problems.Add($"上传配置 {name} 必须设置 AllowedTypes，至少允许一种文件类型。");
         }
 
+        // 只接受内置 FileType 白名单编码且不允许重复，防止拼写错误使类型检查失效或前端生成重复扩展名提示
         foreach (var code in attribute.AllowedTypes.Where(c => FileTypes.Find(c) is null))
         {
             problems.Add($"上传配置 {name} 允许的文件类型“{code}”不受支持，只能使用 FileType 中的编码。");

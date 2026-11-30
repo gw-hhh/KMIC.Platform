@@ -32,7 +32,7 @@ internal sealed class ReadModelRebuildHandler(
         }
 
         var settings = options.Value.Rebuild;
-        // 运维确认收尾的作业跳过全量扫描阶段（扫描已在前序作业中完成）
+        // 运维确认后发起的收尾作业跳过全量扫描阶段，该阶段已由前序作业完成
         var state = job.ConfirmMissing
             ? new RebuildCheckpoint(true, null, job.Scanned)
             : context.GetCheckpoint<RebuildCheckpoint>() ?? new RebuildCheckpoint(false, null, 0);
@@ -70,7 +70,7 @@ internal sealed class ReadModelRebuildHandler(
         var limit = job.ConfirmMissing ? long.MaxValue : Math.Max(settings.MaxMissingCount, (long)(total * settings.MaxMissingRatio));
         var done = new RebuildCheckpoint(true, null, scanned);
 
-        // 候选项若在源端仍存在则按重建逻辑覆盖写入；若源端已缺失则先行记录，待确认未超阈值后再统一置为终态
+        // 候选项若在源端仍存在则按重建逻辑覆盖写入；缺失数超过阈值即提前停止扫描并暂停等待运维确认
         var missing = new List<ReadModelCandidate>();
         Guid? last = null;
         while (missing.Count <= limit)

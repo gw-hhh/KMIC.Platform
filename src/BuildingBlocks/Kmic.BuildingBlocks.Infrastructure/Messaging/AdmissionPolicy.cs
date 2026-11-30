@@ -5,7 +5,7 @@ internal static class AdmissionPolicy
 {
     internal const int LowWaterPeriodsToRecover = 2;
 
-    // CapacityBytes 未配置时为 null，保持原状态不变
+    // 未配置有效总容量（null 或非正数）时保持原状态不变
     internal sealed record Input(AdmissionState Previous, int LowWaterPeriods, long DatabaseBytes, long UnfinishedBytes, long? CapacityBytes);
 
     internal sealed record Decision(AdmissionState State, int LowWaterPeriods);

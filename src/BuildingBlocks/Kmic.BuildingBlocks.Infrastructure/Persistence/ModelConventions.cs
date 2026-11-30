@@ -163,6 +163,7 @@ internal static class ModelConventions
         entity.Property<bool>(SoftDeleteColumns.IsDeleted).HasDefaultValue(false).HasComment("是否已删除");
         entity.Property<DateTimeOffset?>(SoftDeleteColumns.DeletedAt).HasComment("删除时间");
         entity.Property<UserId?>(SoftDeleteColumns.DeletedBy).HasComment("删除人");
+        // 查询默认过滤已软删除行；配合下方唯一索引条件，可保证历史记录软删除后仍能新建同键值数据
         entity.HasQueryFilter(QueryFilters.SoftDelete, NotDeleted(entityType.ClrType));
 
         // 唯一索引仅约束未软删除的记录，确保记录软删除后仍可重建相同键值的业务数据

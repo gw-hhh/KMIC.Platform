@@ -144,6 +144,7 @@ internal sealed class InboxProcessor(
         current.MessageId = message.MessageId;
         scope.ServiceProvider.GetRequiredService<CommandTransaction>().BeforeCommit(async (db, _, hookCt) =>
         {
+            // 提交业务变更前校验占用并将收件箱置为已完成，若已被接管则标记并中止提交
             if (await MarkProcessedAsync(db, module, message, token, hookCt))
             {
                 return null;
@@ -223,6 +224,7 @@ internal sealed class InboxProcessor(
         var inbox = tables.For(module).Inbox;
         try
         {
+            // 准入暂停属于外部容量保护而非消息处理失败，回退已递增的尝试次数并按采样间隔延后重试
             await using var command = Database.CreateCommand(
                 $"""
                 UPDATE {inbox} SET "Status" = @status, "NextAttemptAt" = clock_timestamp() + @delay, "LeaseUntil" = NULL, "LastError" = @error,

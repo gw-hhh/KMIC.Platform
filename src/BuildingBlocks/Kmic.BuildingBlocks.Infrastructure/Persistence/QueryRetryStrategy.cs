@@ -21,5 +21,6 @@ internal sealed class QueryRetryStrategy(ExecutionStrategyDependencies dependenc
         return false;
     }
 
+    // 连接池耗尽时不重试：此时继续等待重试只会加剧排队雪崩，应立即失败交由上层降级
     protected override bool ShouldRetryOn(Exception? exception) => !IsPoolExhausted(exception) && base.ShouldRetryOn(exception);
 }

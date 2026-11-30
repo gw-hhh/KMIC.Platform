@@ -9,10 +9,10 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Kmic.BuildingBlocks.Testing.Messaging;
 
-/// <summary>读取发布方发件箱记录，用于断言命令已发布的集成消息。</summary>
+/// <summary>读取发布方发件箱记录，用于断言命令已发布的集成消息</summary>
 public static class PublishedMessages
 {
-    /// <summary>按发布顺序获取指定类型消息的全部发件记录。</summary>
+    /// <summary>按发布顺序获取指定类型消息的全部发件记录</summary>
     public static async Task<IReadOnlyList<PublishedMessage<T>>> PublishedAsync<T>(this IServiceProvider services, CancellationToken ct = default)
         where T : class, IIntegrationMessage
     {

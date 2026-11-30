@@ -1,6 +1,11 @@
 namespace Kmic.BuildingBlocks.Domain.Entities;
 
-/// <summary>领域不变量被破坏时抛出的异常（仅用于程序缺陷，业务失败应返回 Result）。</summary>
+/// <summary>
+/// 领域不变量被破坏时抛出的异常
+/// </summary>
+/// <remarks>
+/// 仅用于程序缺陷，正常业务失败应返回 Result
+/// </remarks>
 public sealed class DomainInvariantException : Exception
 {
     public DomainInvariantException()

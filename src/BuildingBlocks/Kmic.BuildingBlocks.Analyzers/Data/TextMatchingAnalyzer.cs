@@ -7,7 +7,7 @@ using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace Kmic.BuildingBlocks.Analyzers.Data;
 
-/// <summary>KM2001：禁止在查询中使用 ToLower、ToUpper、Contains、StartsWith、EndsWith 进行文本匹配。</summary>
+/// <summary>KM2001：禁止在查询中使用 ToLower、ToUpper、Contains、StartsWith、EndsWith 进行文本匹配</summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class TextMatchingAnalyzer : DiagnosticAnalyzer
 {
@@ -64,6 +64,7 @@ public sealed class TextMatchingAnalyzer : DiagnosticAnalyzer
         context.ReportDiagnostic(Diagnostic.Create(Rule, member.Name.GetLocation(), method.Name));
     }
 
+    // 表达式树 Lambda 或基于 IQueryable 的查询表达式会翻译为 SQL，其余视为内存 LINQ 放行
     private static bool InQuery(
         SyntaxNode node,
         SemanticModel model,

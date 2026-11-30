@@ -68,7 +68,7 @@ internal sealed class SlowQueryInterceptor(IOptions<DatabaseDiagnosticsOptions> 
         return Task.CompletedTask;
     }
 
-    // 提取首个非注释 SQL 关键字
+    // 跳过前导空行与 -- 单行注释（如查询标签），取首条有效语句的关键字作为脱敏后的语句类型
     internal static string StatementKind(string commandText)
     {
         ArgumentNullException.ThrowIfNull(commandText);
@@ -95,6 +95,7 @@ internal sealed class SlowQueryInterceptor(IOptions<DatabaseDiagnosticsOptions> 
             return;
         }
 
+        // EF Core 下发的命令文本仅含参数占位符，不会携带敏感参数明文；超长语句截断到 4 KB 以防日志膨胀
         var module = eventData.Context is { } context ? ModuleNames.Of(context.GetType()) : "Unknown";
         metrics.SlowQuery(module);
         ObservabilityLog.SlowQuery(logger, module, eventData.Duration.TotalMilliseconds, failed, Describe(command.CommandText));

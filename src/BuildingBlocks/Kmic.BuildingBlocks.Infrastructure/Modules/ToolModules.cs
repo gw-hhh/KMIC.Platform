@@ -1,6 +1,6 @@
 namespace Kmic.BuildingBlocks.Infrastructure.Modules;
 
-/// <summary>运维工具（迁移程序、运维命令）可识别的模块集合</summary>
+/// <summary>供迁移程序与运维命令使用的模块集合</summary>
 public sealed class ToolModules
 {
     private readonly List<(IModule Module, bool NonProductionOnly)> _modules = [];
@@ -13,7 +13,7 @@ public sealed class ToolModules
         return this;
     }
 
-    /// <summary>获取当前环境需处理的模块列表（按名称排序，含配置中已禁用的模块）</summary>
+    /// <summary>按名称排序获取当前环境需处理的模块列表，仅按非生产标记过滤，不排除已禁用模块</summary>
     public IReadOnlyList<IModule> For(bool production) =>
     [
         .. _modules

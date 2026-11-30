@@ -8,7 +8,8 @@ using Mediator;
 
 namespace Kmic.BuildingBlocks.Application.Behaviors;
 
-/// <summary>用例访问与权限点校验管道；数据权限与资源策略由处理器内部自行校验。</summary>
+/// <summary>用例访问与权限点校验管道</summary>
+/// <remarks>仅校验入口访问级别与权限点，数据权限与资源级策略由处理器内部自行校验。</remarks>
 public sealed class AuthorizationBehavior<TMessage, TResponse>(
     UseCaseCatalog catalog,
     IExecutionContext context,
@@ -64,6 +65,7 @@ public sealed class AuthorizationBehavior<TMessage, TResponse>(
             return CommonErrors.PasswordChangeRequired;
         }
 
+        // 只读模拟会话优先拦截写命令，避免后续权限判定产生误导性的缺权告警
         if (useCase.Kind == MessageKind.Command && access.ImpersonatorUserId is not null && !access.ImpersonationAllowsWrite && !useCase.AllowWhenImpersonationReadOnly)
         {
             return Deny(useCase, CommonErrors.ImpersonationReadOnly, "ImpersonationReadOnly");

@@ -8,7 +8,7 @@ using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace Kmic.BuildingBlocks.Analyzers.General;
 
-/// <summary>KM9003：TODO、FIXME 及测试 Skip 必须附带跟踪编号，禁止使用 HACK。</summary>
+/// <summary>KM9003：TODO、FIXME 及测试 Skip 必须附带跟踪编号，禁止使用 HACK</summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class TrackedMarkerAnalyzer : DiagnosticAnalyzer
 {

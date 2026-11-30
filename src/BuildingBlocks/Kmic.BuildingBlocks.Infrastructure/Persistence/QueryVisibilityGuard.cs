@@ -42,6 +42,8 @@ internal sealed class QueryVisibilityGuard(ExecutionScope execution, ModuleWrite
 
     private void Check(CommandEventData eventData)
     {
+        // 只读查询上下文使用独立读连接，无法看到当前命令写入上下文里尚未保存或尚未提交的变更；
+        // 开发与测试环境开启检测后，一旦在产生未保存修改后发起只读查询即直接报错暴露问题
         if (!execution.InCommand || eventData.Context is not ModuleQueryDbContext query)
         {
             return;

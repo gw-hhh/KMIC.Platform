@@ -1,13 +1,13 @@
 namespace Kmic.BuildingBlocks.Infrastructure.Messaging;
 
-/// <summary>容量保护共享状态表（单行，归属 Operations 模块，每周期由持锁实例写入、其余实例读取）</summary>
+/// <summary>容量保护共享单行状态表，归属 Operations 模块，每周期由持锁实例采样写入并供其余实例读取</summary>
 public static class AdmissionTable
 {
     public const string Name = """
         "Operations"."MessagingAdmission"
         """;
 
-    /// <summary>建表语句（由 Operations 迁移脚本与框架测试执行）</summary>
+    /// <summary>建表 SQL，由 Operations 迁移脚本与框架测试执行</summary>
     public const string CreateSql = """
         CREATE TABLE "Operations"."MessagingAdmission" (
             "Id" smallint NOT NULL,

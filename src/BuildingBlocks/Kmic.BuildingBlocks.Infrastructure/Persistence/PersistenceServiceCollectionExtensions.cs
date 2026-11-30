@@ -88,8 +88,8 @@ public static class PersistenceServiceCollectionExtensions
             throw new InvalidOperationException($"{typeof(TContext).Name} 是查询上下文，写入上下文要直接继承 ModuleDbContext。");
         }
 
-        // 禁用 DbContext 池化：查询过滤器依赖当前用户及数据范围，若池化复用未彻底重置，可能导致跨请求权限上下文泄漏
-        // 首次获取数据库上下文时，依据执行入口来源选择对应的连接池
+        // 禁用 DbContext 池化：查询过滤器持有当前上下文实例引用，池化复用若重置不彻底会导致跨请求数据权限泄漏。
+        // 读写上下文使用独立连接池：写上下文不启自动重试以防事务内重放；只读上下文配置轻量重试，开启检测时额外启用可见性守卫
         services.AddDbContext<TContext>((provider, options) =>
             AddFrameworkExtensions(
                 provider, options.UseNpgsql(provider.GetRequiredService<DataSources>().Transactions(EntryOrigin(provider)))));
@@ -112,7 +112,8 @@ public static class PersistenceServiceCollectionExtensions
         return services;
     }
 
-    /// <summary>注册仅按 ID 读写即可满足需求的聚合通用仓储；需按条件查找或更新时请编写专用仓储</summary>
+    /// <summary>为聚合根注册通用仓储</summary>
+    /// <remarks>适用于仅按主键读写的场景；若需按条件检索或批量更新，请派生专用仓储。</remarks>
     /// <param name="notFound">找不到时返回的错误，如 <c>SampleErrors.CategoryNotFound</c></param>
     /// <param name="aggregate">读取时包含的子实体查询，为空表示只读取聚合根</param>
     public static IServiceCollection AddRepository<TContext, TAggregate, TId>(

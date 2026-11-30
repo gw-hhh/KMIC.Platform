@@ -8,7 +8,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Kmic.BuildingBlocks.Analyzers.Generators;
 
-/// <summary>实体列注释生成器，将实体与记录类型属性的 XML summary 编译为静态字典供 EF 配置读取。</summary>
+/// <summary>实体列注释生成器，收集实体与记录类型属性的 XML summary 生成静态字典，供 EF 配置读取</summary>
 [Generator(LanguageNames.CSharp)]
 public sealed class EntityCommentGenerator : IIncrementalGenerator
 {
@@ -46,6 +46,7 @@ public sealed class EntityCommentGenerator : IIncrementalGenerator
         return builder.ToImmutable();
     }
 
+    // 仅收集继承自 Entity 的实体及可能作为值对象映射的 record 类型
     private static bool IsEntityOrValueObject(Compilation compilation, INamedTypeSymbol type) =>
         type.IsRecord || KnownTypes.InheritsFrom(type, compilation.GetTypeByMetadataName(KnownTypes.Entity));
 

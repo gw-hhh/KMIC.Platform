@@ -5,7 +5,7 @@ using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace Kmic.BuildingBlocks.Analyzers.Domain;
 
-/// <summary>KM0301：智能枚举必须声明为 sealed，构造函数私有，枚举值为 static readonly 字段。</summary>
+/// <summary>KM0301：智能枚举必须声明为 sealed，构造函数私有，枚举值为 static readonly 字段</summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class EnumerationAnalyzer : DiagnosticAnalyzer
 {
@@ -63,6 +63,7 @@ public sealed class EnumerationAnalyzer : DiagnosticAnalyzer
 
         foreach (var constructor in type.InstanceConstructors.Where(c => c.DeclaredAccessibility != Accessibility.Private))
         {
+            // 未显式声明构造函数时，编译器会生成隐式 public 无参构造函数，定位到类型声明处
             var location = constructor.IsImplicitlyDeclared ? type.Locations[0] : constructor.Locations[0];
             context.ReportDiagnostic(Diagnostic.Create(NonPrivateConstructor, location, type.Name));
         }

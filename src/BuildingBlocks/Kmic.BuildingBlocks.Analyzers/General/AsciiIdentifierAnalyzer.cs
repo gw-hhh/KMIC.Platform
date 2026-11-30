@@ -7,7 +7,7 @@ using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace Kmic.BuildingBlocks.Analyzers.General;
 
-/// <summary>KM9004：标识符仅允许使用 ASCII 字符。</summary>
+/// <summary>KM9004：标识符仅允许使用 ASCII 字符</summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class AsciiIdentifierAnalyzer : DiagnosticAnalyzer
 {

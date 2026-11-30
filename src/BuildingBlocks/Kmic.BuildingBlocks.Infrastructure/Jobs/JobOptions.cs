@@ -8,7 +8,7 @@ public sealed class JobOptions
     /// <summary>单个 Worker 实例的并发作业上限</summary>
     public int Parallelism { get; set; } = 2;
 
-    /// <summary>作业租约时长，执行期间每 1/3 时长自动续期</summary>
+    /// <summary>单次占用的有效时长，执行期间每隔 1/3 时长自动续期</summary>
     public TimeSpan Lease { get; set; } = TimeSpan.FromMinutes(2);
 
     /// <summary>单个作业最长运行时长</summary>
@@ -26,6 +26,6 @@ public sealed class JobOptions
     /// <summary>导出作业允许的最大行数，超出后失败并提示缩小筛选范围</summary>
     public int ExportMaxRows { get; set; } = 100_000;
 
-    /// <summary>进度写入最短间隔</summary>
+    /// <summary>进度汇报的最短节流间隔，间隔内的重复汇报直接跳过</summary>
     public TimeSpan ProgressInterval { get; set; } = TimeSpan.FromSeconds(1);
 }

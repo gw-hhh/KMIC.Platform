@@ -4,7 +4,8 @@ namespace Kmic.BuildingBlocks.Application.Execution;
 
 public interface ICurrentUser
 {
-    /// <summary>用户 ID；系统身份或匿名请求时为 null。</summary>
+    /// <summary>当前操作用户 ID</summary>
+    /// <remarks>以系统身份执行或处于匿名请求时为 null。</remarks>
     UserId? UserId { get; }
 
     RoleId? RoleId { get; }
@@ -17,6 +18,7 @@ public interface ICurrentUser
 
     SessionId? SessionId { get; }
 
-    /// <summary>原始操作人（以系统身份处理事件时最初触发该事件的用户），仅用于审计追踪。</summary>
+    /// <summary>最初触发当前流程的原始操作人</summary>
+    /// <remarks>以系统身份异步处理集成事件或后台任务时保留，仅用于审计追踪。</remarks>
     UserId? OnBehalfOf { get; }
 }

@@ -5,7 +5,7 @@ using Npgsql;
 
 namespace Kmic.BuildingBlocks.Infrastructure.Persistence;
 
-/// <summary>模块数据库迁移执行器（使用迁移账号，仅供迁移程序与测试库使用）</summary>
+/// <summary>模块数据库迁移执行器，使用迁移账号运行，仅供迁移工具与测试环境调用</summary>
 public static class ModuleMigrator
 {
     /// <summary>执行数据库级前置初始化，须在所有模块迁移之前调用</summary>
@@ -41,7 +41,8 @@ public static class ModuleMigrator
         }
     }
 
-    /// <summary>按模块名顺序列出待执行的迁移（格式如 Sample/20261112002136_InitializeModuleSchema）</summary>
+    /// <summary>按模块名顺序列出所有待执行的迁移名称</summary>
+    /// <remarks>返回条目格式为“模块名/迁移名称”，例如 Sample/20261112002136_InitializeModuleSchema。</remarks>
     public static async Task<IReadOnlyList<string>> PendingAsync(IServiceProvider services, string connectionString, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(services);
@@ -57,7 +58,7 @@ public static class ModuleMigrator
         return pending;
     }
 
-    /// <summary>列出模型与最新迁移快照存在差异的模块（按名称排序）</summary>
+    /// <summary>按模块名顺序列出模型与最新迁移快照存在差异的模块</summary>
     public static IReadOnlyList<string> ModulesWithPendingModelChanges(IServiceProvider services, string connectionString)
     {
         ArgumentNullException.ThrowIfNull(services);

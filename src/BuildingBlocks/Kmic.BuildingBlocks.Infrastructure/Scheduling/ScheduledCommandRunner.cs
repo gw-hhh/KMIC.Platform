@@ -20,7 +20,7 @@ internal sealed class ScheduledCommandRunner(
     {
         var started = TimeProvider.System.GetTimestamp();
 
-        // 为每次任务执行开启独立根追踪 Span（若调度器已有追踪上下文则挂载其下），并在写入执行记录前启动，确保记录中保存正确的追踪 ID
+        // 先启动独立追踪 Span 再写入执行记录，确保记录中保存的 TraceId 与本次执行链路一致
         using var activity = KmicActivities.Messaging.StartActivity($"scheduled {name}", ActivityKind.Internal);
         var id = await runs.StartAsync(name, run, actualFireTime, triggeredBy, instance, Activity.Current?.TraceId.ToString(), ct);
         try

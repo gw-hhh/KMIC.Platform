@@ -6,7 +6,7 @@ namespace Kmic.BuildingBlocks.Application.Querying;
 
 public static class EntityPredicates
 {
-    /// <summary>生成按实体 ID 过滤的查询表达式。</summary>
+    /// <summary>生成按实体 ID 过滤的查询表达式</summary>
     public static Expression<Func<TEntity, bool>> HasId<TEntity, TId>(TId id)
         where TEntity : Entity<TId>
         where TId : struct, IStronglyTypedId

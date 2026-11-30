@@ -4,13 +4,13 @@ public enum CallOrigin
 {
     Http,
 
-    /// <summary>其他模块通过 Contracts 调用。</summary>
+    /// <summary>其他模块通过 Contracts 接口发起的调用</summary>
     ModuleCall,
 
-    /// <summary>集成事件处理。</summary>
+    /// <summary>收件箱集成消息处理</summary>
     Inbox,
 
-    /// <summary>定时任务（以系统身份执行）。</summary>
+    /// <summary>定时任务触发，以系统身份执行</summary>
     ScheduledJob,
 
     BackgroundJob,

@@ -5,7 +5,7 @@ using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace Kmic.BuildingBlocks.Analyzers.Domain;
 
-/// <summary>KM0501：领域事件禁止携带实体对象。</summary>
+/// <summary>KM0501：领域事件禁止携带实体对象</summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class DomainEventAnalyzer : DiagnosticAnalyzer
 {
@@ -43,6 +43,7 @@ public sealed class DomainEventAnalyzer : DiagnosticAnalyzer
             return;
         }
 
+        // 位置记录的主构造参数属性会带源码位置但可能被标为隐式声明，过滤掉无源码位置的 EqualityContract 等编译器成员
         foreach (var property in type.GetMembers().OfType<IPropertySymbol>().Where(p => !p.IsImplicitlyDeclared || p.Locations.Any(l => l.IsInSource)))
         {
             if (FindEntity(property.Type, entity) is { } carried)

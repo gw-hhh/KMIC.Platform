@@ -7,7 +7,7 @@ public static class MigrationBuilderExtensions
     /// <summary>运行账号组角色名，实际登录账号为其成员</summary>
     public const string RuntimeRole = "kmic_runtime";
 
-    /// <summary>创建模块 schema 并授权运行账号（须置于初始迁移最前部）</summary>
+    /// <summary>创建模块 schema 并为运行账号授予基础读写权限，须置于初始迁移最前部</summary>
     public static void InitializeModuleSchema(this MigrationBuilder migrationBuilder, string schema)
     {
         ArgumentNullException.ThrowIfNull(migrationBuilder);

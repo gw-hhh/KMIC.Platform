@@ -10,7 +10,7 @@ public static class PagedQueryableExtensions
         this IQueryable<T> query, PageRequest page, SortRequest sort, SortMap<T> sortMap, CancellationToken ct) =>
         query.ToPagedAsync(page, sort, sortMap, CountMode.Exact, ct);
 
-    /// <summary>执行排序、计数与分页查询。</summary>
+    /// <summary>执行排序、计数与分页查询</summary>
     public static async Task<Result<PagedResult<T>>> ToPagedAsync<T>(
         this IQueryable<T> query, PageRequest page, SortRequest sort, SortMap<T> sortMap, CountMode count, CancellationToken ct)
     {

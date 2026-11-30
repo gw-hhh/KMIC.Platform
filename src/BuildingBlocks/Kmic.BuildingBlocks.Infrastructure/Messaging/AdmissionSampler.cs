@@ -12,7 +12,7 @@ using Npgsql;
 
 namespace Kmic.BuildingBlocks.Infrastructure.Messaging;
 
-// 定期采样数据库空间并更新共享状态表（Api 与 Worker 均运行，每周期仅持咨询锁的实例采样）
+// 定期采样数据库空间与未完成消息量并更新共享状态表；Api 与 Worker 均运行，每周期仅持事务咨询锁的实例负责写入
 internal sealed class AdmissionSampler : BackgroundService
 {
     private readonly ModuleFrameworkTables _tables;
@@ -45,7 +45,7 @@ internal sealed class AdmissionSampler : BackgroundService
         metrics.ObserveAdmission(admission.Read);
     }
 
-    // 执行一次采样判定并刷新本地状态
+    // 持锁实例执行一次采样判定并落库，随后无论本实例是否采样都刷新本地状态缓存
     public async Task CycleAsync(CancellationToken ct)
     {
         await EvaluateAsync(ct);
@@ -116,7 +116,7 @@ internal sealed class AdmissionSampler : BackgroundService
         }
     }
 
-    // 容量来源由声明相关配置的模块提供（可能未注册）；因依赖请求级服务，每次须在独立作用域内解析
+    // 容量上限由可选的 IMessagingCapacitySource 提供，因实现可能依赖作用域服务，每次采样在独立作用域内解析
     private async Task<MessagingCapacity?> ReadCapacityAsync(CancellationToken ct)
     {
         await using var scope = _scopes.CreateScope(CallOrigin.Inbox, CurrentUser.System());

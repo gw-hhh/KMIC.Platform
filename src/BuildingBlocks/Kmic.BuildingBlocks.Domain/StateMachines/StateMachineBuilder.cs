@@ -3,7 +3,7 @@ using Kmic.BuildingBlocks.Domain.Results;
 
 namespace Kmic.BuildingBlocks.Domain.StateMachines;
 
-/// <summary>状态机构建器。</summary>
+/// <summary>状态机构建器</summary>
 public sealed class StateMachineBuilder<TAggregate, TState, TAction>
     where TAggregate : class, IAggregateRoot
     where TState : notnull
@@ -27,7 +27,7 @@ public sealed class StateMachineBuilder<TAggregate, TState, TAction>
 
     private string MachineName => $"{typeof(TAggregate).Name}.{_stateName}";
 
-    /// <summary>设置初始状态。</summary>
+    /// <summary>设置初始状态</summary>
     public StateMachineBuilder<TAggregate, TState, TAction> Initial(TState state)
     {
         ArgumentNullException.ThrowIfNull(state);
@@ -36,7 +36,7 @@ public sealed class StateMachineBuilder<TAggregate, TState, TAction>
         return this;
     }
 
-    /// <summary>设置非法状态流转时返回的默认错误。</summary>
+    /// <summary>设置非法状态流转时返回的默认错误</summary>
     public StateMachineBuilder<TAggregate, TState, TAction> OnInvalid(Error error)
     {
         ArgumentNullException.ThrowIfNull(error);
@@ -44,7 +44,7 @@ public sealed class StateMachineBuilder<TAggregate, TState, TAction>
         return this;
     }
 
-    /// <summary>声明一条状态流转规则。</summary>
+    /// <summary>声明一条状态流转规则</summary>
     public StateMachineBuilder<TAggregate, TState, TAction> Permit(
         TState from,
         TAction action,
@@ -58,7 +58,7 @@ public sealed class StateMachineBuilder<TAggregate, TState, TAction>
         return this;
     }
 
-    /// <summary>校验声明完整性并构建状态机实例。</summary>
+    /// <summary>校验声明完整性并构建状态机实例</summary>
     public StateMachine<TAggregate, TState, TAction> Build()
     {
         if (!_hasInitial || _initial is not { } initial)
@@ -88,6 +88,7 @@ public sealed class StateMachineBuilder<TAggregate, TState, TAction>
             new StateMachineDefinition<TAggregate, TState, TAction>(_stateName, _getState, _setState, initial, onInvalid, [.. _transitions]));
     }
 
+    // 从初始状态做广度优先遍历，确保定义的所有状态都可达，防止出现孤立死状态
     private List<string> FindUnreachable(string initialCode)
     {
         var reached = new HashSet<string>(StringComparer.Ordinal) { initialCode };

@@ -7,11 +7,13 @@ using FluentValidation.Resources;
 
 namespace Kmic.BuildingBlocks.Application.Behaviors;
 
-// 中文化校验提示配置：属性名取自编译期收集的 DisplayNames，显式指定 WithName 或 WithMessage 时优先使用自定义文案
+// 配置中文校验提示，并从编译期生成的 DisplayNames 字典解析字段中文名
+// 若校验规则显式调用了 WithName 或 WithMessage，FluentValidation 会优先使用自定义文案
 internal static class ValidationMessages
 {
     private const string GeneratedTypeName = "Kmic.Generated.DisplayNames";
 
+    // 按程序集缓存反射读取的显示名映射表，避免每次校验失败重复反射查找
     private static readonly ConcurrentDictionary<Assembly, IReadOnlyDictionary<string, string>> _byAssembly = new();
 
     public static void Configure(ValidatorConfiguration options)

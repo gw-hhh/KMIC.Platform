@@ -16,10 +16,10 @@ using Microsoft.Extensions.Logging;
 
 namespace Kmic.BuildingBlocks.Infrastructure.Pipeline;
 
-/// <summary>将命令执行、领域事件分发与持久化包裹在同一事务中</summary>
+/// <summary>将命令执行、领域事件分发、变更持久化与发件箱写入包裹在同一事务中</summary>
+/// <remarks>宿主需直接引用本行为类型（必须为 public），因此通过 <see cref="IServiceProvider"/> 解析框架内部服务。</remarks>
 public sealed class TransactionBehavior<TMessage, TResponse>(
     UseCaseCatalog catalog,
-    // 从服务容器解析框架内部服务：由于宿主需直接引用行为类型（必须为 public），构造函数无法直接注入 internal 服务
     IServiceProvider services,
     ILogger<TransactionBehavior<TMessage, TResponse>> logger) : IPipelineBehavior<TMessage, TResponse>
     where TMessage : IBaseCommand
@@ -74,10 +74,11 @@ public sealed class TransactionBehavior<TMessage, TResponse>(
 
         if (catalog.Get(typeof(TMessage)) is { Audited: true } audited)
         {
-            // 须在保存前采集变更：保存完成后变更跟踪器中的原始值将被清除
+            // 须在保存前采集变更并生成审计消息：SaveChangesAsync 后变更跟踪器会接受更改并丢失原始值
             services.GetRequiredService<AuditRecorder>().Publish(context, audited);
         }
 
+        // 打开保存闸门后统一落库业务实体与发件箱消息，保证二者处于同一数据库事务边界内
         using (context.Services.SaveGate.Open())
         {
             await context.SaveChangesAsync(ct);
@@ -85,6 +86,7 @@ public sealed class TransactionBehavior<TMessage, TResponse>(
             await services.GetRequiredService<OutboxWriter>().WriteAsync(context, useCase.Module, useCase.ExemptFromMessagingSuspension, ct);
         }
 
+        // 先回填最新并发版本号再运行提交前钩子（如幂等快照序列化），确保对外响应与幂等缓存均携带保存后的版本
         response = WithSavedVersion(context, response);
         if (await transaction.RunBeforeCommitAsync(context, ResponseValues<TResponse>.Read(response), ct) is { } hookFailure)
         {
@@ -93,6 +95,7 @@ public sealed class TransactionBehavior<TMessage, TResponse>(
         }
 
         await CommandCommit.CommitAsync(context.Database.CurrentTransaction ?? throw new InvalidOperationException("事务在提交前已结束，处理器不能自己提交或回滚。"));
+        // 提交后动作（如缓存失效）在事务已提交后执行，单步失败仅记告警而不推翻已提交结果
         await RunAfterCommitAsync(transaction.TakeAfterCommit());
         return response;
     }

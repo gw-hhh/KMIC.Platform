@@ -4,7 +4,12 @@ using Kmic.BuildingBlocks.Domain.Results;
 
 namespace Kmic.BuildingBlocks.Domain.StateMachines;
 
-/// <summary>状态机（应在聚合根中声明为 private static readonly 字段）。</summary>
+/// <summary>
+/// 聚合根状态机
+/// </summary>
+/// <remarks>
+/// 应在聚合根中声明为 private static readonly 字段
+/// </remarks>
 public sealed class StateMachine<TAggregate, TState, TAction>
     where TAggregate : class, IAggregateRoot
     where TState : notnull
@@ -19,7 +24,7 @@ public sealed class StateMachine<TAggregate, TState, TAction>
         _byKey = definition.Transitions.ToDictionary(t => (t.FromCode, t.ActionCode));
     }
 
-    /// <summary>在工厂方法中初始化起始状态并记录初始流转。</summary>
+    /// <summary>在工厂方法中初始化起始状态并记录初始流转</summary>
     public void Start(TAggregate aggregate, string? reason)
     {
         ArgumentNullException.ThrowIfNull(aggregate);
@@ -27,7 +32,12 @@ public sealed class StateMachine<TAggregate, TState, TAction>
         Record(aggregate, null, StateCodes.Of(_definition.Initial), StateTransition.CreateActionCode, reason);
     }
 
-    /// <summary>执行状态流转动作（仅变更状态并记录流转，不自动发布领域事件，需由聚合根自行调用 Raise）。</summary>
+    /// <summary>
+    /// 执行状态流转动作
+    /// </summary>
+    /// <remarks>
+    /// 仅变更状态并记录流转，不自动发布领域事件，需由聚合根自行调用 Raise
+    /// </remarks>
     public Result Fire(TAggregate aggregate, TAction action, string? reason)
     {
         ArgumentNullException.ThrowIfNull(aggregate);
@@ -45,7 +55,7 @@ public sealed class StateMachine<TAggregate, TState, TAction>
         return Result.Success();
     }
 
-    /// <summary>检查当前状态是否允许执行指定动作。</summary>
+    /// <summary>检查当前状态是否允许执行指定动作</summary>
     public Result CanFire(TAggregate aggregate, TAction action)
     {
         ArgumentNullException.ThrowIfNull(aggregate);
@@ -55,7 +65,7 @@ public sealed class StateMachine<TAggregate, TState, TAction>
         return found.IsSuccess ? Result.Success() : found.Error;
     }
 
-    /// <summary>按声明顺序返回当前状态下可执行的全部动作。</summary>
+    /// <summary>按声明顺序返回当前状态下可执行的全部动作</summary>
     public IReadOnlyList<TAction> PermittedActions(TAggregate aggregate)
     {
         ArgumentNullException.ThrowIfNull(aggregate);
@@ -70,7 +80,7 @@ public sealed class StateMachine<TAggregate, TState, TAction>
         ];
     }
 
-    /// <summary>导出 Mermaid 状态图。</summary>
+    /// <summary>导出 Mermaid 状态图</summary>
     public string ToMermaid()
     {
         var builder = new StringBuilder();
@@ -111,6 +121,7 @@ public sealed class StateMachine<TAggregate, TState, TAction>
             throw new InvalidOperationException($"{typeof(TAggregate).Name} 必须继承 AggregateRoot<TId>。");
         }
 
+        // 若聚合根带有业务版本号则一并记入流转快照，供审计追踪具体版本的状态变化
         int? revision = aggregate is IHasRevision hasRevision ? hasRevision.Revision : null;
         recorder.RecordTransition(new StateTransition(_definition.StateName, fromCode, toCode, actionCode, reason, revision));
     }

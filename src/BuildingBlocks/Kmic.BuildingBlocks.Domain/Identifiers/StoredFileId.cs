@@ -2,7 +2,7 @@ using Vogen;
 
 namespace Kmic.BuildingBlocks.Domain.Identifiers;
 
-/// <summary>跨模块共用的文件标识。</summary>
+/// <summary>跨模块共用的文件标识</summary>
 [ValueObject<Guid>(
     conversions: Conversions.SystemTextJson | Conversions.TypeConverter,
     parsableForPrimitives: ParsableForPrimitives.HoistMethodsAndInterfaces,

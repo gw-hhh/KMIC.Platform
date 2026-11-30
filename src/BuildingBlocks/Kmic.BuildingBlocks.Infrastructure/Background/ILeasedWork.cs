@@ -4,7 +4,7 @@ namespace Kmic.BuildingBlocks.Infrastructure.Background;
 /// <remarks>完成、失败与重新排队的写入均须校验 token 仍归属当前领取</remarks>
 public interface ILeasedWork<TItem>
 {
-    /// <summary>队列名称（用于日志）</summary>
+    /// <summary>用于日志标识的队列名称</summary>
     string Name { get; }
 
     /// <summary>并发处理上限</summary>
@@ -16,6 +16,6 @@ public interface ILeasedWork<TItem>
     /// <summary>领取最多 max 条待处理项</summary>
     Task<IReadOnlyList<TItem>> ClaimAsync(int max, Guid token, CancellationToken ct);
 
-    /// <summary>处理单条记录（业务失败需自行记录退避或转人工）</summary>
+    /// <summary>处理单条已领取记录；框架不自动重试，业务失败须自行写入退避或转人工</summary>
     Task ProcessAsync(TItem item, Guid token, CancellationToken ct);
 }

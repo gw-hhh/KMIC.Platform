@@ -2,7 +2,7 @@ using Microsoft.Extensions.Compliance.Redaction;
 
 namespace Kmic.BuildingBlocks.Application.Observability;
 
-/// <summary>敏感数据脱敏器，统一替换为固定长度的 *** 以避免泄露原文长度。</summary>
+/// <summary>敏感数据脱敏器，统一替换为固定长度的 *** 以避免泄露原文长度</summary>
 public sealed class SecretRedactor : Redactor
 {
     public const string Mask = "***";

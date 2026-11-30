@@ -13,6 +13,7 @@ internal static class DependencyEndpoint
 
         return app.MapGet(Path, async (HttpContext http, HealthCheckService health, CancellationToken ct) =>
         {
+            // 公网或经反向代理转发的请求一律返回 404，避免暴露内部基础设施状态
             if (!InternalRequests.IsInternal(http))
             {
                 return Results.NotFound();

@@ -30,7 +30,7 @@ internal sealed class SensitivePropertyMasker : ILogEventEnricher
     public static bool IsSensitive(string name) =>
         _sensitiveNames.Any(sensitive => name.Contains(sensitive, StringComparison.OrdinalIgnoreCase));
 
-    // 若无需脱敏则原样返回原对象引用，调用方据此跳过属性重写
+    // 若子树内未命中任何敏感字段则原样返回原对象引用，避免在高频写日志时产生无谓的节点重建分配
     private static LogEventPropertyValue Visit(LogEventPropertyValue value)
     {
         switch (value)

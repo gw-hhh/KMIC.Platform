@@ -4,7 +4,7 @@ internal enum DeliveryResult
 {
     Delivered,
 
-    // 租约已被其他投递者接管，放弃本次投递
+    // 占用已被其他投递者接管，放弃本次投递
     TakenOver,
 
     Failed,

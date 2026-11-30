@@ -16,10 +16,10 @@ internal static class OperationsCommands
 
     private static Command SetMessagingCapacity(OperatorContext context)
     {
-        var bytes = new Option<long>("--bytes") { Description = "数据库当前已分配的存储容量（字节）；设为 0 表示跳过容量判断", Required = true };
+        var bytes = new Option<long>("--bytes") { Description = "数据库当前已分配的存储容量（字节），传 0 表示关闭容量保护判断", Required = true };
         var command = new Command(
             "set-messaging-capacity",
-            "更新数据库已分配的存储容量，供消息写入的容量保护判断可用空间；通常由部署执行机读取 RDS 容量后定期调用，超过 24 小时未更新将触发告警")
+            "更新数据库已分配的存储容量供消息容量保护使用，通常由部署执行机定时上报")
         {
             bytes,
         };

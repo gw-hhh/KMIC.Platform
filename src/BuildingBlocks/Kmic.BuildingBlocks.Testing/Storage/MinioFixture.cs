@@ -5,7 +5,12 @@ using Xunit;
 
 namespace Kmic.BuildingBlocks.Testing.Storage;
 
-/// <summary>测试用 MinIO 容器夹具，供 S3 存储测试共用（可通过环境变量 KMIC_TEST_MINIO_IMAGE 覆盖默认镜像）。</summary>
+/// <summary>
+/// 测试用 MinIO 容器夹具，供 S3 存储测试共用
+/// </summary>
+/// <remarks>
+/// 可通过环境变量 KMIC_TEST_MINIO_IMAGE 覆盖默认镜像
+/// </remarks>
 public sealed class MinioFixture : IAsyncLifetime
 {
     private const string DefaultImage = "kmic/minio:RELEASE.2025-10-15T17-29-55Z";
@@ -27,10 +32,10 @@ public sealed class MinioFixture : IAsyncLifetime
             .WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request => request.ForPath("/minio/health/ready").ForPort(9000)))
             .Build();
 
-    /// <summary>容器内 MinIO 服务的访问地址。</summary>
+    /// <summary>容器内 MinIO 服务的访问地址</summary>
     public string ServiceUrl => $"http://{_container.Hostname}:{_container.GetMappedPublicPort(9000)}";
 
-    /// <summary>生成连接指定存储桶的 S3 配置。</summary>
+    /// <summary>生成连接指定存储桶的 S3 配置</summary>
     public S3FileStorageOptions OptionsFor(string bucket) => new()
     {
         ServiceUrl = ServiceUrl,

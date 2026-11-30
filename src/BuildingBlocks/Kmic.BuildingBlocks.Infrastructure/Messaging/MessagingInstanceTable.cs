@@ -1,13 +1,13 @@
 namespace Kmic.BuildingBlocks.Infrastructure.Messaging;
 
-/// <summary>实例心跳表（归属 Operations 模块，仅用于诊断）</summary>
+/// <summary>运行实例心跳表，归属 Operations 模块，仅用于运维诊断</summary>
 public static class MessagingInstanceTable
 {
     public const string Name = """
         "Operations"."MessagingInstance"
         """;
 
-    /// <summary>建表语句（由 Operations 迁移脚本与框架测试执行）</summary>
+    /// <summary>建表 SQL，由 Operations 迁移脚本与框架测试执行</summary>
     public const string CreateSql = """
         CREATE TABLE "Operations"."MessagingInstance" (
             "Id" uuid NOT NULL,

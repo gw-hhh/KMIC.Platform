@@ -6,6 +6,7 @@ namespace Kmic.BuildingBlocks.Application.Numbering;
 
 public sealed partial class NumberRule
 {
+    // long 最大为 19 位十进制数，上限设为 18 位可避免序号及 90% 阈值计算发生整数溢出
     private const int MaxSequenceDigits = 18;
 
     private readonly IReadOnlyList<Segment> _segments;
@@ -40,13 +41,13 @@ public sealed partial class NumberRule
 
     public NumberReset Reset { get; }
 
-    /// <summary>是否按分组键分别计数。</summary>
+    /// <summary>是否按分组键分别计数</summary>
     public bool Partitioned { get; }
 
-    /// <summary>序号最少位数。</summary>
+    /// <summary>序号最少位数</summary>
     public int SequenceDigits { get; }
 
-    /// <summary>序号告警阈值，达到该值后继续递增将超出预设位数。</summary>
+    /// <summary>序号容量告警阈值，达到该值后继续递增将接近或超出预设位数</summary>
     public long WarningThreshold => 9 * (long)Math.Pow(10, SequenceDigits - 1);
 
     public string PeriodKey(DateOnly businessDate) => Reset switch
@@ -58,7 +59,8 @@ public sealed partial class NumberRule
         _ => throw new InvalidOperationException($"未知的重置周期 {Reset}。"),
     };
 
-    /// <summary>校验并规范化分组键（不分组规则固定返回 "-"）；缺失、格式非法或误传分组键时抛出 <see cref="ArgumentException" />。</summary>
+    /// <summary>校验并规范化分组键</summary>
+    /// <remarks>不按分组计数的规则统一返回 "-" 占位符以匹配数据库非空复合键；缺失、格式非法或误传分组键时抛出 <see cref="ArgumentException" />。</remarks>
     public string PartitionKey(string? partition)
     {
         if (!Partitioned)
@@ -166,6 +168,7 @@ public sealed partial class NumberRule
                 return;
             }
 
+            // 正则仅匹配成对花括号，残留的单边花括号落入字面量段时统一报错
             if (text.AsSpan().ContainsAny('{', '}'))
             {
                 problems.Add($"{name}：格式中有不成对的花括号：“{text}”。");

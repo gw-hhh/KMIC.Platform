@@ -19,6 +19,7 @@ internal sealed class SecurityEventWriter(
 
         try
         {
+            // 指标计数与入队均在非阻塞内存通道上执行，确保安全审计异常不影响业务主流程
             var record = Build(securityEvent);
             metrics.SecurityEvent(record.Type, securityEvent.Severity.ToString());
             if (!queue.TryWrite(record))
@@ -45,6 +46,7 @@ internal sealed class SecurityEventWriter(
             Type = Cut(securityEvent.Type, 100)!,
             Severity = (short)securityEvent.Severity,
             Reason = Cut(securityEvent.Reason, 200),
+            // 登录失败等未认证场景允许事件自带目标用户 ID；若为管理员代理操作，则额外保留实际操作人
             UserId = securityEvent.UserId ?? user.UserId?.Value,
             ActualUserId = user.ActualUserId?.Value,
             RoleId = user.RoleId?.Value,

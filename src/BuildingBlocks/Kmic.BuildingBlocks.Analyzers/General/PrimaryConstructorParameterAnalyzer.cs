@@ -7,7 +7,7 @@ using Microsoft.CodeAnalysis.Operations;
 
 namespace Kmic.BuildingBlocks.Analyzers.General;
 
-/// <summary>KM9005：禁止对主构造函数参数重新赋值。</summary>
+/// <summary>KM9005：禁止对主构造函数参数重新赋值</summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class PrimaryConstructorParameterAnalyzer : DiagnosticAnalyzer
 {
@@ -42,6 +42,7 @@ public sealed class PrimaryConstructorParameterAnalyzer : DiagnosticAnalyzer
             _ => null,
         };
 
+        // Roslyn 将主构造函数的 SyntaxReference 指向所属类型声明节点，据此区分普通构造函数
         if (target is IParameterReferenceOperation { Parameter: var parameter }
             && parameter.ContainingSymbol is IMethodSymbol { MethodKind: MethodKind.Constructor } constructor
             && constructor.DeclaringSyntaxReferences.Any(r => r.GetSyntax(context.CancellationToken) is TypeDeclarationSyntax))

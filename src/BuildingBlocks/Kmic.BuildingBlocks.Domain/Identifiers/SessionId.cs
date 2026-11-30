@@ -2,7 +2,7 @@ using Vogen;
 
 namespace Kmic.BuildingBlocks.Domain.Identifiers;
 
-/// <summary>会话 ID。</summary>
+/// <summary>会话 ID</summary>
 [ValueObject<Guid>(
     conversions: Conversions.SystemTextJson | Conversions.TypeConverter,
     parsableForPrimitives: ParsableForPrimitives.HoistMethodsAndInterfaces,

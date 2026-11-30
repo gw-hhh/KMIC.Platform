@@ -35,7 +35,7 @@ internal sealed class OutboxWriter(
     public Task WriteAsync(ModuleDbContext context, string module, IReadOnlyList<PendingMessage> pending, CancellationToken ct) =>
         WriteAsync(context, module, pending, AdmissionMode.Enforce, ct);
 
-    // 触发容量保护且未配置 SkipWhenSuspended 时抛出 MessagingSuspendedException
+    // 写入待发消息到当前事务；触发容量保护时按 mode 决定抛出 MessagingSuspendedException 回滚事务或静默跳过
     public async Task WriteAsync(ModuleDbContext context, string module, IReadOnlyList<PendingMessage> pending, AdmissionMode mode, CancellationToken ct)
     {
         if (pending.Count == 0)
@@ -125,7 +125,7 @@ internal sealed class OutboxWriter(
             Purged: false);
     }
 
-    // 同一聚合根在单次命令中多次发布同版本快照事件时，仅保留最后一次
+    // 同一命令内对同一聚合根多次发布同类型同版本快照事件时，仅保留最后一次最终快照
     private static IEnumerable<PendingMessage> LatestSnapshots(IReadOnlyList<PendingMessage> pending)
     {
         var latest = new Dictionary<(string, int, Guid), int>();

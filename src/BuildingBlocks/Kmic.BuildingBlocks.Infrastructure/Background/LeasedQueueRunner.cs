@@ -8,7 +8,7 @@ using Microsoft.Extensions.Logging;
 
 namespace Kmic.BuildingBlocks.Infrastructure.Background;
 
-// ILeasedWork 领取循环（仅在 Worker 角色运行）
+// ILeasedWork 后台领取循环，由 Worker 宿主托管运行
 internal sealed class LeasedQueueRunner<TItem>(ILeasedWork<TItem> queue, StartupState startup, ILogger<LeasedQueueRunner<TItem>> logger) : BackgroundService
 {
     private static readonly TimeSpan _maxDatabaseDelay = TimeSpan.FromSeconds(60);
@@ -52,6 +52,7 @@ internal sealed class LeasedQueueRunner<TItem>(ILeasedWork<TItem> queue, Startup
                 break;
             }
 
+            // 实际领取条数少于抢占的槽位时立即归还多余信号量，避免空闲槽位饥饿
             if (claimed.Count < free)
             {
                 slots.Release(free - claimed.Count);
@@ -74,7 +75,7 @@ internal sealed class LeasedQueueRunner<TItem>(ILeasedWork<TItem> queue, Startup
         await Task.WhenAll(_running.Values);
     }
 
-    // 等待并批量占用当前所有空闲槽位，超时或停机返回 0
+    // 阻塞等待至少一个空闲槽位，再非阻塞抢占其余空闲槽位以便一次批量领取
     private async Task<int> EnterAsync(SemaphoreSlim slots, CancellationToken stopping)
     {
         try

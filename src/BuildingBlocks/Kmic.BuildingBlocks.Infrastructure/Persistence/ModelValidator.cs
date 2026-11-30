@@ -92,7 +92,6 @@ internal static class ModelValidator
         }
     }
 
-
     // 属性名包含此类关键字通常涉及凭据或密钥数据，须显式标记分类以防止审计日志记录明文值
     private static void ValidateAuditMarks(IReadOnlyEntityType entityType, string name, List<string> problems)
     {
@@ -105,6 +104,7 @@ internal static class ModelValidator
             }
         }
     }
+
     private static void ValidateProperty(string location, IReadOnlyProperty property, bool inJson, List<string> problems)
     {
         // 按底层存储类型校验：单值值对象以所包装的原始类型参与判断

@@ -87,6 +87,7 @@ internal sealed class OutboxDispatcher(
             .Where(r => string.Equals(r.MessageType, message.MessageType, StringComparison.Ordinal))
             .GroupBy(r => r.Module, StringComparer.Ordinal)
             .ToList();
+        // 任一订阅方模块未在当前实例注册时拒绝部分投递，记为失败以便后续重试或告警
         if (targets.FirstOrDefault(t => !tables.Contains(t.Key)) is { } unknown)
         {
             return await RecordFailureAsync(module, message, token, $"订阅方模块 {unknown.Key} 未在当前实例注册。", null, ct);

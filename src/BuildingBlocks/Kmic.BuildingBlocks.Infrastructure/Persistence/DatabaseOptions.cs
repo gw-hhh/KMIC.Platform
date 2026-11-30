@@ -1,6 +1,7 @@
 namespace Kmic.BuildingBlocks.Infrastructure.Persistence;
 
-/// <summary>数据库配置（连接池须满足：实例数 × (事务池 + 读池上限 + 1) + Worker 副本数 × 流式池上限 ≤ max_connections − 预留连接数）</summary>
+/// <summary>数据库连接与运行期行为配置</summary>
+/// <remarks>规划连接池上限时，需确保所有实例的事务池、读池、流式池与每实例预留连接之和不超过数据库的 max_connections。</remarks>
 public sealed class DatabaseOptions
 {
     public const string Section = "Kmic:Database";
@@ -12,17 +13,19 @@ public sealed class DatabaseOptions
         set => field = KmicConnectionString.Normalize(value);
     } = "";
 
-    /// <summary>迁移账号连接串（仅用于开发环境自动迁移，未配置时回退至运行账号；生产迁移由 Kmic.MigrationRunner 执行）</summary>
+    /// <summary>迁移账号连接串</summary>
+    /// <remarks>仅用于开发环境自动迁移，未配置时回退至运行账号；生产迁移由 Kmic.MigrationRunner 单独执行。</remarks>
     public string MigrationConnectionString
     {
         get;
         set => field = KmicConnectionString.Normalize(value);
     } = "";
 
-    /// <summary>启动时是否自动执行迁移（开发环境默认开启）</summary>
+    /// <summary>启动时是否自动执行数据库迁移，开发环境默认开启</summary>
     public bool AutoMigrate { get; set; }
 
-    /// <summary>是否检测查询漏读当前事务中未保存的修改（启用后每次查询会额外执行变更检测，生产环境应关闭）</summary>
+    /// <summary>是否检测查询漏读当前事务中未保存的修改</summary>
+    /// <remarks>启用后每次查询会额外执行变更检测，生产环境应保持关闭。</remarks>
     public bool CheckQueryVisibility { get; set; }
 
     /// <summary>HTTP 请求连接池配置</summary>

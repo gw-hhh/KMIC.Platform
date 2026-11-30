@@ -25,7 +25,7 @@ internal sealed class JobStore(ModuleFrameworkTables tables, DataSources dataSou
     {
         var jobs = tables.For(module).Jobs;
 
-        // 排队作业按提交顺序领取，占用已过期的运行中或取消中作业一并回收
+        // 按提交顺序领取排队作业或回收占用已过期的作业，SKIP LOCKED 避免多 Worker 并发锁等待
         await using var command = Database.CreateCommand(
             $"""
             WITH c AS (
@@ -132,6 +132,7 @@ internal sealed class JobStore(ModuleFrameworkTables tables, DataSources dataSou
             ],
             ct);
 
+    // 放回队列等待接手；若期间已收到取消请求则直接就地结算为已取消，避免再次入队
     public Task<UpdatedJob?> ReleaseAsync(ModuleDbContext db, string module, Guid id, Guid token, TimeSpan retention, CancellationToken ct) =>
         UpdateAsync(
             db,
@@ -147,6 +148,7 @@ internal sealed class JobStore(ModuleFrameworkTables tables, DataSources dataSou
             [new NpgsqlParameter("retention", retention), new NpgsqlParameter("id", id), new NpgsqlParameter("token", token)],
             ct);
 
+    // 排队中作业直接结算为已取消，运行中作业仅标记取消中待执行器优雅退出
     public Task<UpdatedJob?> RequestCancelAsync(ModuleDbContext db, string module, Guid id, Guid? by, TimeSpan retention, CancellationToken ct) =>
         UpdateAsync(
             db,

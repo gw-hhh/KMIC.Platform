@@ -13,7 +13,8 @@ namespace Kmic.BuildingBlocks.Infrastructure.Scheduling;
 
 public static class SchedulingServiceCollectionExtensions
 {
-    /// <summary>注册调度器客户端、定时任务目录与启动同步任务（Api 与 Worker 均需调用；Worker 须额外调用 AddKmicSchedulerWorker）</summary>
+    /// <summary>注册调度器客户端、定时任务目录与启动同步任务</summary>
+    /// <remarks>Api 与 Worker 宿主均需调用；Worker 宿主还需调用 AddKmicSchedulerWorker 以启动调度执行。</remarks>
     public static IServiceCollection AddKmicScheduler(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
@@ -52,7 +53,7 @@ public static class SchedulingServiceCollectionExtensions
         return services;
     }
 
-    /// <summary>启用本实例的定时任务调度与执行能力（供 Worker 角色调用）</summary>
+    /// <summary>注册定时任务调度后台服务，供 Worker 宿主启用执行能力</summary>
     public static IServiceCollection AddKmicSchedulerWorker(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);

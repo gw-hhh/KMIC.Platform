@@ -41,8 +41,8 @@ internal sealed class ScheduledJobControl(
             return ScheduledJobTriggerOutcome.NotFound;
         }
 
-        // Quartz 禁止同一任务并发执行，任务运行中再次触发会导致排队重复执行，因此处于忙碌状态时直接拒绝。
-        // 按任务名对手动触发操作加锁排队：依次完成状态检查与触发提交后再释放锁，确保后续请求可观测到前序排队的触发记录
+        // 同一任务禁止并发执行；用事务级咨询锁将“查忙”与“派发触发器”串行化，
+        // 防止两个并发手动触发在入队前都读到空闲而导致队列积压重复执行
         await using var connection = await dataSources.Transactions(CallOrigin.ScheduledJob).OpenConnectionAsync(ct);
         await using var transaction = await connection.BeginTransactionAsync(ct);
         await using (var command = new NpgsqlCommand("SELECT pg_advisory_xact_lock(hashtext('Kmic.ScheduledJobTrigger:' || @name))", connection, transaction))

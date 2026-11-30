@@ -7,7 +7,8 @@ namespace Kmic.BuildingBlocks.Infrastructure.Persistence;
 
 public static class EntityTypeBuilderExtensions
 {
-    /// <summary>将值对象集合映射为单个 jsonb 列（自动绑定同约定私有 List&lt;T&gt; 字段，如 Contacts 对应 _contacts）</summary>
+    /// <summary>将值对象集合映射为单个 jsonb 列</summary>
+    /// <remarks>按约定自动绑定同前缀的私有 <c>List&lt;TElement&gt;</c> 字段，例如属性 Contacts 对应字段 _contacts。</remarks>
     public static EntityTypeBuilder<TEntity> ValueObjectCollection<TEntity, TElement>(
         this EntityTypeBuilder<TEntity> builder,
         Expression<Func<TEntity, IReadOnlyList<TElement>>> property,

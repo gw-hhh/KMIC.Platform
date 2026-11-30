@@ -3,7 +3,7 @@ using Npgsql;
 
 namespace Kmic.BuildingBlocks.Infrastructure.Messaging;
 
-// 订阅路由读写（路由只增不删，停投须由运维终结）
+// 订阅路由读写；路由只增不删，停投须经待终结状态由运维确认终结
 internal sealed class MessageRoutes(NpgsqlDataSource dataSource)
 {
     public static IReadOnlyList<RouteDeclaration> Declared(SubscriptionCatalog catalog) =>
@@ -15,7 +15,7 @@ internal sealed class MessageRoutes(NpgsqlDataSource dataSource)
     public static IReadOnlyList<RouteRetirement> Retirements(SubscriptionCatalog catalog) =>
         [.. catalog.Retired.Select(r => new RouteRetirement(r.Name, r.Reason))];
 
-    // 登记路由并返回首次新增的订阅；声明的订阅已终结时抛出 InvalidOperationException
+    // 启动时登记声明与退役的订阅路由，返回首次新增的订阅名；若声明的订阅已终结则抛出异常阻止启动
     public async Task<IReadOnlyList<string>> RegisterAsync(
         IReadOnlyList<RouteDeclaration> declared, IReadOnlyList<RouteRetirement> retired, string build, CancellationToken ct)
     {

@@ -3,7 +3,7 @@ using Shouldly;
 
 namespace Kmic.BuildingBlocks.Testing.Assertions;
 
-/// <summary>Result 断言扩展。</summary>
+/// <summary>Result 断言扩展</summary>
 public static class ResultAssertions
 {
     public static void ShouldBeSuccess(this Result result)
@@ -21,7 +21,7 @@ public static class ResultAssertions
         return result.Value;
     }
 
-    /// <summary>断言失败且错误码与错误类型均匹配，返回实际错误。</summary>
+    /// <summary>断言失败且错误码与错误类型均匹配，返回实际错误</summary>
     public static Error ShouldBeFailure(this Result result, Error expected)
     {
         ArgumentNullException.ThrowIfNull(result);
@@ -39,7 +39,7 @@ public static class ResultAssertions
         return result.Error;
     }
 
-    /// <summary>断言失败且错误类型匹配（不校验错误码），返回实际错误。</summary>
+    /// <summary>断言失败且错误类型匹配，不校验错误码，返回实际错误</summary>
     public static Error ShouldBeFailure(this Result result, ErrorType expectedType)
     {
         ArgumentNullException.ThrowIfNull(result);

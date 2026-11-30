@@ -7,7 +7,7 @@ using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace Kmic.BuildingBlocks.Analyzers.General;
 
-/// <summary>KM9002：禁止使用 #pragma warning disable。</summary>
+/// <summary>KM9002：禁止使用 #pragma warning disable</summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class PragmaWarningAnalyzer : DiagnosticAnalyzer
 {

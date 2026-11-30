@@ -7,11 +7,12 @@ using Mediator;
 
 namespace Kmic.BuildingBlocks.Application.Behaviors;
 
+/// <summary>请求参数校验管道，聚合全部字段错误并返回统一校验失败结果</summary>
 public sealed class ValidationBehavior<TMessage, TResponse>(IEnumerable<IValidator<TMessage>> validators) : IPipelineBehavior<TMessage, TResponse>
     where TMessage : IMessage
     where TResponse : Result, IResultFactory<TResponse>
 {
-    // 内置规则错误码映射为短码，自定义规则通过 WithErrorCode 显式指定
+    // 将 FluentValidation 默认校验器名归一化为简短错误码，便于前后端统一识别错误类型；自定义规则通过 WithErrorCode 显式指定
     private static readonly FrozenDictionary<string, string> _builtInCodes = new Dictionary<string, string>(StringComparer.Ordinal)
     {
         ["NotNullValidator"] = "Required",
@@ -47,6 +48,7 @@ public sealed class ValidationBehavior<TMessage, TResponse>(IEnumerable<IValidat
             return await next(message, cancellationToken);
         }
 
+        // 跑完所有校验器并汇总全部失败项，方便前端一次性标出所有非法字段
         var failures = new List<ValidationFailure>();
         foreach (var validator in _validators)
         {
@@ -63,7 +65,7 @@ public sealed class ValidationBehavior<TMessage, TResponse>(IEnumerable<IValidat
         return TResponse.Fail(CommonErrors.ValidationFailedWith(fieldErrors));
     }
 
-    // 将 Items[2].Quantity 转换为 items[2].quantity，与请求 JSON 命名保持一致
+    // 逐段将帕斯卡命名转为小驼峰（如 Items[2].Quantity -> items[2].quantity），与 JSON 序列化后的请求体字段路径一致
     internal static string ToJsonPath(string propertyName) =>
         string.Join('.', propertyName.Split('.').Select(segment => segment.Length == 0 ? segment : char.ToLowerInvariant(segment[0]) + segment[1..]));
 

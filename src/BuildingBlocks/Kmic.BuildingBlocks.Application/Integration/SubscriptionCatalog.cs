@@ -62,9 +62,11 @@ public sealed class SubscriptionCatalog
         }
         else if (!useCase.AllowSystem && useCase.Requirement != AccessRequirement.SystemOnly)
         {
+            // 收件箱消费者在后台以系统身份分发命令，目标命令必须显式放行系统调用
             problems.Add($"订阅 {name} 映射的 {declared.CommandType.Name} 以系统身份执行，须标注 [SystemOnly] 或 [AllowSystem]。");
         }
 
+        // 请求型消息只能由定义模块自收，事件则禁止本模块自发自收以防绕过同事务领域事件
         if (message.IsRequest && !string.Equals(message.Module, module, StringComparison.Ordinal))
         {
             problems.Add($"{message.Name} 是请求型消息，只能由定义它的 {message.Module} 模块接收。");
@@ -105,6 +107,7 @@ public sealed class SubscriptionCatalog
         }
     }
 
+    // 请求型消息隐含点对点指令语义，必须且只能由目标模块声明唯一订阅处理
     private static void CheckRequests(List<SubscriptionDefinition> subscriptions, IntegrationMessageCatalog messages, List<string> problems)
     {
         foreach (var request in messages.All.Where(m => m.IsRequest))

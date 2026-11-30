@@ -7,7 +7,7 @@ using Microsoft.Extensions.Options;
 
 namespace Kmic.BuildingBlocks.Infrastructure.Cleanup;
 
-// 每天清理 Outbox 与 Inbox（Inbox 去重凭证须在来源 Outbox 删除后方可清理）
+// 每天清理已过补投窗口的 Outbox 与 Inbox；Inbox 去重凭证须待来源 Outbox 删除后才能清理，否则补投时失去幂等依据
 internal sealed class PurgeMessagesTask(ModuleFrameworkTables tables, DataSources dataSources, IOptions<PurgeOptions> options) : IFrameworkTask
 {
     public string Name => "Framework.PurgeMessages";
@@ -38,7 +38,7 @@ internal sealed class PurgeMessagesTask(ModuleFrameworkTables tables, DataSource
                 ct);
         }
 
-        // 来源模块未注册于当前实例的凭证无法校验来源状态，予以保留
+        // 仅遍历当前实例已注册的来源模块，未注册来源的 Inbox 凭证无法核对来源 Outbox 状态而予以保留
         long inbox = 0;
         foreach (var module in tables.Modules)
         {

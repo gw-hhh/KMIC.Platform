@@ -7,7 +7,7 @@ using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace Kmic.BuildingBlocks.Analyzers.General;
 
-/// <summary>KM9007：禁止嵌套三元条件运算符。</summary>
+/// <summary>KM9007：禁止嵌套三元条件运算符</summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class NestedConditionalAnalyzer : DiagnosticAnalyzer
 {

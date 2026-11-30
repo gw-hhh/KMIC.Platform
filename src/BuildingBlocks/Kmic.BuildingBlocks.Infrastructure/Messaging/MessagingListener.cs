@@ -134,6 +134,7 @@ internal sealed class MessagingListener(
         }
     }
 
+    // 专用长连接独立于连接池，避免归还连接后残留 LISTEN 订阅状态或长期占用池配额
     private string ConnectionString() =>
         new NpgsqlConnectionStringBuilder(database.Value.ConnectionString) { ApplicationName = ApplicationName, Pooling = false }.ConnectionString;
 }

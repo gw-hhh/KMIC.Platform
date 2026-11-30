@@ -2,7 +2,8 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Kmic.BuildingBlocks.Infrastructure.Persistence;
 
-/// <summary>数据权限配置扩展（实现 IHasOwner 或 IHasOrgUnit 的聚合根须显式调用 HasDataScope 或 HasNoDataScope）</summary>
+/// <summary>数据权限配置扩展</summary>
+/// <remarks>实现 <c>IHasOwner</c> 或 <c>IHasOrgUnit</c> 的聚合根须显式调用 <see cref="HasDataScope{TEntity}"/> 或 <see cref="HasNoDataScope{TEntity}"/>。</remarks>
 public static class DataScopeEntityTypeBuilderExtensions
 {
     /// <summary>启用按数据权限范围过滤</summary>

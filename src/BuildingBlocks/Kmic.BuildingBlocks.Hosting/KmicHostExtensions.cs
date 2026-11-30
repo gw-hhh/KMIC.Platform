@@ -13,12 +13,13 @@ using Microsoft.Extensions.Hosting;
 
 namespace Kmic.BuildingBlocks.Hosting;
 
-/// <summary>宿主装配与管道配置扩展。</summary>
+/// <summary>宿主装配与请求管道配置扩展</summary>
 public static class KmicHostExtensions
 {
     private const string ReadyTag = "ready";
 
-    /// <summary>按配置的角色装配框架服务并注册模块（管道行为由宿主在 AddMediator 中显式声明）。</summary>
+    /// <summary>按配置的角色装配框架服务并注册模块</summary>
+    /// <remarks>Mediator 管道行为由宿主在 AddMediator 中显式声明，本方法不代为注册。</remarks>
     public static WebApplicationBuilder AddKmicHost(this WebApplicationBuilder builder, Action<KmicHostBuilder> configure)
     {
         ArgumentNullException.ThrowIfNull(builder);
@@ -78,7 +79,7 @@ public static class KmicHostExtensions
         return builder;
     }
 
-    /// <summary>搭建请求管道并映射端点与健康检查。</summary>
+    /// <summary>搭建请求管道并映射业务端点与健康检查</summary>
     public static WebApplication UseKmicHost(this WebApplication app)
     {
         ArgumentNullException.ThrowIfNull(app);
@@ -87,6 +88,7 @@ public static class KmicHostExtensions
         var api = composition.Roles.HasFlag(HostRoles.Api);
         if (api)
         {
+            // 先还原可信代理转发头以获取真实客户端 IP，再附加安全响应头与全局异常处理
             app.UseKmicForwardedHeaders();
             app.UseKmicSecurityHeaders();
             app.UseKmicErrorHandling();
@@ -95,6 +97,7 @@ public static class KmicHostExtensions
         app.UseRouting();
         if (api)
         {
+            // 认证后须立即装载 AccessContext，使后续限流与授权中间件都能读取完整的当前身份与权限范围
             app.UseAuthentication();
             app.UseKmicAccessContext();
             app.UseKmicLimits();

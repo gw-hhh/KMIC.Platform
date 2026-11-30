@@ -28,6 +28,7 @@ internal static class Rules
         return IsCollectionInterface(named) || named.AllInterfaces.Any(IsCollectionInterface);
     }
 
+    // 排除 string：string 虽实现 IEnumerable，但按标量值处理
     public static bool IsCollection(ITypeSymbol type) =>
         type.SpecialType != SpecialType.System_String
         && (type is IArrayTypeSymbol

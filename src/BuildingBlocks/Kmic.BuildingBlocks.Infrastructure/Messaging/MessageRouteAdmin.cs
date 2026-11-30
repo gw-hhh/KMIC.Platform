@@ -153,8 +153,8 @@ internal sealed class MessageRouteAdmin(DataSources dataSources, ModuleFramework
         return new RedeliverResult(RouteAdminOutcome.Done, ids.Count, written);
     }
 
-    // 先锁定来源行再执行写入，与正常投递共用同一复核逻辑，防止来源行清理后产生迟到补投；
-    // 仅补投已投递消息（忽略待投递与死信），多查询一条用于判断是否超出单次补投上限
+    // 先以共享锁锁定来源 Outbox 行再写入 Inbox，防止并行清理任务删掉来源记录；多查一行用于判断是否超出补投上限
+    // 仅补投已投递消息，忽略待投递与死信记录
     private async Task<List<Guid>> LockSourceRowsAsync(
         NpgsqlConnection connection, NpgsqlTransaction transaction, string sourceModule, string messageType, long fromSeq, long toSeq, CancellationToken ct)
     {
@@ -204,6 +204,7 @@ internal sealed class MessageRouteAdmin(DataSources dataSources, ModuleFramework
         return await insert.ExecuteNonQueryAsync(ct);
     }
 
+    // 与启动期路由注册共用同一咨询锁键，避免终结、重新激活、补投与启动建路并发冲突
     private static async Task LockAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, CancellationToken ct)
     {
         await using var command = new NpgsqlCommand("SELECT pg_advisory_xact_lock(hashtext('Kmic.MessageRoutes'))", connection, transaction);

@@ -21,16 +21,18 @@ public abstract class EfRepository<TContext, TAggregate, TId>(TContext context) 
 {
     protected TContext Context => context;
 
-    /// <summary>未找到聚合时返回的错误（如 SampleErrors.NotFound）</summary>
+    /// <summary>按主键未找到聚合时返回的领域错误</summary>
     protected abstract Error NotFound { get; }
 
     private DbSet<TAggregate> Set => context.Set<TAggregate>();
 
     public async Task<Result<TAggregate>> GetForUpdateAsync(TId id, long? expectedVersion, CancellationToken ct)
     {
+        // 使用拆分查询加载聚合子集合，避免多集合联表引起笛卡尔积放大
         var aggregate = await Aggregate(Set).AsSplitQuery().SingleOrDefaultAsync(HasId(id), ct);
         if (aggregate is null)
         {
+            // 对外统一返回 NotFound 防止探测记录是否存在；同时向安全事件日志区分“确实不存在”与“被数据权限过滤”
             await RecordIfOutOfScopeAsync(id, ct);
             return NotFound;
         }
@@ -40,6 +42,7 @@ public abstract class EfRepository<TContext, TAggregate, TId>(TContext context) 
 
     public async Task<Result<TAggregate>> GetForUpdateLockedAsync(TId id, long? expectedVersion, CancellationToken ct)
     {
+        // 必须先对聚合根行加悲观行锁再执行拆分查询：若先读后锁，在 Read Committed 下会拿到加锁前的旧快照
         await LockAsync(id, ct);
         return await GetForUpdateAsync(id, expectedVersion, ct);
     }
@@ -56,7 +59,8 @@ public abstract class EfRepository<TContext, TAggregate, TId>(TContext context) 
         Set.Remove(aggregate);
     }
 
-    /// <summary>恢复已软删除的聚合（模块仓储接口声明同名方法即可暴露；聚合未实现 ISoftDeletable 时抛异常）</summary>
+    /// <summary>恢复已软删除的聚合</summary>
+    /// <remarks>模块仓储接口只需声明同名方法即可暴露；若聚合未实现 <see cref="ISoftDeletable"/> 将抛出异常。</remarks>
     public async Task<Result<TAggregate>> RestoreAsync(TId id, long? expectedVersion, CancellationToken ct)
     {
         if (!typeof(ISoftDeletable).IsAssignableFrom(typeof(TAggregate)))
@@ -64,6 +68,7 @@ public abstract class EfRepository<TContext, TAggregate, TId>(TContext context) 
             throw new InvalidOperationException($"{typeof(TAggregate).Name} 没有实现 ISoftDeletable，不能恢复。");
         }
 
+        // 仅忽略软删除过滤器而保留数据权限过滤器，确保无权访问的记录不能被越权恢复
         var aggregate = await Aggregate(Set).IgnoreQueryFilters([QueryFilters.SoftDelete]).AsSplitQuery().SingleOrDefaultAsync(HasId(id), ct);
         if (aggregate is null)
         {
@@ -86,7 +91,8 @@ public abstract class EfRepository<TContext, TAggregate, TId>(TContext context) 
     /// <summary>配置读取时包含的子实体导航，默认只读聚合根</summary>
     protected virtual IQueryable<TAggregate> Aggregate(IQueryable<TAggregate> set) => set;
 
-    /// <summary>按条件直接批量更新（须在事务内调用；同命令内勿随后再经仓储读写同一记录，以免跟踪实体持有旧值）</summary>
+    /// <summary>按条件直接批量更新聚合根</summary>
+    /// <remarks>必须在事务内调用；由于绕过变更跟踪直接执行 SQL，同命令内勿再经仓储读写同一批记录，且不会触发领域事件或审计日志。</remarks>
     protected async Task<int> UpdateWhereAsync(
         Expression<Func<TAggregate, bool>> condition,
         Action<UpdateSettersBuilder<TAggregate>> setters,
@@ -98,6 +104,7 @@ public abstract class EfRepository<TContext, TAggregate, TId>(TContext context) 
 
         var now = context.Services.Time.GetUtcNow();
         var actor = SaveRules.Actor(context.Services.Execution.User);
+        // 直接下推批量 UPDATE，绕过 EF 变更跟踪与 SaveRules，因此须手动推进审计字段与并发版本号
         return await Set.Where(condition).ExecuteUpdateAsync(
             update =>
             {
@@ -119,6 +126,7 @@ public abstract class EfRepository<TContext, TAggregate, TId>(TContext context) 
 
     private async Task RecordIfOutOfScopeAsync(TId id, CancellationToken ct)
     {
+        // 仅忽略 DataScope 过滤器而保留软删除过滤，避免已软删除记录被误报为越权访问
         var entityType = context.Model.FindEntityType(typeof(TAggregate));
         if (entityType?.GetDeclaredQueryFilters().Any(f => string.Equals(f.Key, QueryFilters.DataScope, StringComparison.Ordinal)) != true
             || !await Set.IgnoreQueryFilters([QueryFilters.DataScope]).AnyAsync(HasId(id), ct))

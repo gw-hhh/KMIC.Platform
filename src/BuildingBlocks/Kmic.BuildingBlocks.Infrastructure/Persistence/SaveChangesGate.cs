@@ -3,6 +3,7 @@ namespace Kmic.BuildingBlocks.Infrastructure.Persistence;
 /// <summary>保存入口门禁，仅在命令事务打开后允许保存</summary>
 public sealed class SaveChangesGate
 {
+    // 采用计数而非布尔值，允许嵌套打开保存闸门（例如事务保存与内部工具操作共用同一实例）
     private int _openCount;
 
     internal IDisposable Open()

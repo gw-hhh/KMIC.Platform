@@ -3,7 +3,12 @@ using Xunit;
 
 namespace Kmic.BuildingBlocks.Testing.Database;
 
-/// <summary>测试类级隔离数据库（从模板库克隆，类结束时自动删除）；同一测试类共用该库，各用例应仅断言自身写入的数据。</summary>
+/// <summary>
+/// 测试类级隔离数据库，从模板库克隆并在类结束时自动删除
+/// </summary>
+/// <remarks>
+/// 同一测试类共用该库，各用例应仅断言自身写入的数据
+/// </remarks>
 /// <typeparam name="TTemplate">模板数据库类型</typeparam>
 public sealed class ClassDatabase<TTemplate>(TTemplate template) : IAsyncLifetime
     where TTemplate : PostgresTemplateDatabase
@@ -17,7 +22,7 @@ public sealed class ClassDatabase<TTemplate>(TTemplate template) : IAsyncLifetim
 
     public string ConnectionString => template.ConnectionString(Name);
 
-    /// <summary>数据源实例，用于直接执行 SQL。</summary>
+    /// <summary>数据源实例，用于直接执行 SQL</summary>
     public NpgsqlDataSource DataSource => _dataSource ?? throw NotInitialized();
 
     public async ValueTask InitializeAsync()
@@ -26,7 +31,7 @@ public sealed class ClassDatabase<TTemplate>(TTemplate template) : IAsyncLifetim
         _dataSource = NpgsqlDataSource.Create(template.ConnectionString(_name));
     }
 
-    /// <summary>获取或创建测试类共享对象（同一类型仅创建一次，后续调用不再执行 create）。</summary>
+    /// <summary>获取或创建测试类共享对象，同一类型仅创建一次</summary>
     public T Shared<T>(Func<T> create)
         where T : class, IAsyncDisposable
     {

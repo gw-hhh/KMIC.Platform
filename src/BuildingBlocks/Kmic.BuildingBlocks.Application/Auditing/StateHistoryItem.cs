@@ -2,7 +2,7 @@ using Kmic.BuildingBlocks.Contracts.References;
 
 namespace Kmic.BuildingBlocks.Application.Auditing;
 
-/// <summary>实体状态流转历史条目。</summary>
+/// <summary>实体状态流转历史条目</summary>
 public sealed record StateHistoryItem(
     string StateName,
     string? FromCode,

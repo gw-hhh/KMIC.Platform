@@ -13,7 +13,7 @@ internal static class OperatorApp
     public static async Task<int> RunAsync(string[] args, IConfiguration configuration, TextReader input, TextWriter output, TimeProvider time, CancellationToken ct)
     {
         var context = new OperatorContext(configuration, input, output, time);
-        var root = new RootCommand("Kmic 运维命令：供人工维护或部署流程调用的命令行工具")
+        var root = new RootCommand("Kmic 运维命令行工具，供人工维护或部署流程调用")
         {
             IdentityCommands.Build(context),
             OperationsCommands.Build(context),

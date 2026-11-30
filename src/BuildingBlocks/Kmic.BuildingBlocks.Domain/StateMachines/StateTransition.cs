@@ -1,6 +1,6 @@
 namespace Kmic.BuildingBlocks.Domain.StateMachines;
 
-/// <summary>状态流转记录。</summary>
+/// <summary>状态流转记录</summary>
 /// <param name="StateName">状态属性名</param>
 /// <param name="FromCode">原状态编码，初始创建时为空</param>
 /// <param name="ToCode">新状态编码</param>
@@ -15,6 +15,6 @@ public sealed record StateTransition(
     string? Reason,
     int? Revision)
 {
-    /// <summary>初始创建时的默认动作编码。</summary>
+    /// <summary>初始创建时的默认动作编码</summary>
     public const string CreateActionCode = "Create";
 }

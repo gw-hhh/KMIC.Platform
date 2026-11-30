@@ -7,20 +7,26 @@ using Kmic.BuildingBlocks.Contracts.Messaging;
 
 namespace Kmic.BuildingBlocks.Testing.Contracts;
 
-/// <summary>集成消息契约快照校验，每条消息对应一个 JSON Schema 文件（兼容变更直接更新快照，破坏性变更须新建更高版本消息）。</summary>
+/// <summary>
+/// 集成消息契约快照校验，每条消息对应一个 JSON Schema 文件
+/// </summary>
+/// <remarks>
+/// 兼容变更可直接更新快照，破坏性变更须新建更高版本消息
+/// </remarks>
 public static class MessageContractSnapshots
 {
-    /// <summary>设为 1 时，校验会将快照文件更新为当前契约而非报告差异。</summary>
+    /// <summary>设为 1 时，校验会将快照文件更新为当前契约而非报告差异</summary>
     public const string UpdateVariable = "KMIC_UPDATE_SNAPSHOTS";
 
     private static readonly JsonSerializerOptions _writing = new() { WriteIndented = true, NewLine = "\n" };
 
-    /// <summary>从入口程序集出发，沿 Kmic 引用链收集全部契约程序集。</summary>
+    /// <summary>从入口程序集出发，沿 Kmic 引用链收集全部契约程序集</summary>
     public static IReadOnlyList<Assembly> FindContractAssemblies(Assembly entry)
     {
         ArgumentNullException.ThrowIfNull(entry);
 
         var seen = new HashSet<string>(StringComparer.Ordinal);
+        // 编译器会裁剪未直接引用成员的程序集，显式兜底纳入框架自身契约程序集
         var contracts = new List<Assembly> { typeof(IIntegrationMessage).Assembly };
         var pending = new Stack<Assembly>([entry]);
         while (pending.TryPop(out var assembly))
@@ -44,11 +50,11 @@ public static class MessageContractSnapshots
         return contracts;
     }
 
-    /// <summary>将契约消息 Schema 与快照目录比对，返回差异列表。</summary>
+    /// <summary>将契约消息 Schema 与快照目录比对，返回差异列表</summary>
     public static IReadOnlyList<string> Check(IEnumerable<Assembly> contractAssemblies, string directory) =>
         Check(contractAssemblies, directory, string.Equals(Environment.GetEnvironmentVariable(UpdateVariable), "1", StringComparison.Ordinal));
 
-    /// <summary>同 <see cref="Check(IEnumerable{Assembly}, string)" />，显式指定更新快照或仅作比对。</summary>
+    /// <summary>同 <see cref="Check(IEnumerable{Assembly}, string)" />，显式指定更新快照或仅作比对</summary>
     public static IReadOnlyList<string> Check(IEnumerable<Assembly> contractAssemblies, string directory, bool update)
     {
         ArgumentNullException.ThrowIfNull(contractAssemblies);

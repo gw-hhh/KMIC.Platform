@@ -5,7 +5,7 @@ namespace Kmic.BuildingBlocks.Infrastructure.Persistence;
 
 public static class ComplexTypePropertyBuilderExtensions
 {
-    /// <summary>映射为不限长度的文本列（仅限 string 成员）</summary>
+    /// <summary>映射为不限长度的文本列，仅限 string 成员</summary>
     public static ComplexTypePropertyBuilder<TProperty> IsUnboundedText<TProperty>(this ComplexTypePropertyBuilder<TProperty> builder)
     {
         ArgumentNullException.ThrowIfNull(builder);
@@ -13,7 +13,7 @@ public static class ComplexTypePropertyBuilderExtensions
         return builder.HasColumnType(ColumnTypes.UnboundedText);
     }
 
-    /// <summary>启用不区分大小写排序规则（仅限 string 成员）</summary>
+    /// <summary>启用不区分大小写排序规则，仅限 string 成员</summary>
     public static ComplexTypePropertyBuilder<TProperty> IsCaseInsensitive<TProperty>(this ComplexTypePropertyBuilder<TProperty> builder)
     {
         ArgumentNullException.ThrowIfNull(builder);

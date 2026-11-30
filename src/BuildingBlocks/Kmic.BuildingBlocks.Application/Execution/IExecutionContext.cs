@@ -8,7 +8,8 @@ public interface IExecutionContext
 
     ICurrentUser User { get; }
 
-    /// <summary>访问上下文；系统身份或匿名请求时为 null。</summary>
+    /// <summary>当前请求的访问上下文</summary>
+    /// <remarks>以系统身份执行或处于匿名请求时为 null。</remarks>
     IAccessContext? Access { get; }
 
     bool InCommand { get; }

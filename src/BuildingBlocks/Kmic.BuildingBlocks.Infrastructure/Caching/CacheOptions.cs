@@ -8,6 +8,6 @@ public sealed class CacheOptions
     /// <summary>本地缓存默认过期时间</summary>
     public TimeSpan DefaultLocalExpiration { get; set; } = TimeSpan.FromMinutes(10);
 
-    /// <summary>单条失效广播最大标签字节数（须小于 PostgreSQL NOTIFY 的 8000 字节上限），超出时自动分批</summary>
+    /// <summary>单条失效广播的标签字节上限，超出时自动分批发送，须小于 PostgreSQL NOTIFY 的 8000 字节限制</summary>
     public int MaxNotifyBytes { get; set; } = 7000;
 }

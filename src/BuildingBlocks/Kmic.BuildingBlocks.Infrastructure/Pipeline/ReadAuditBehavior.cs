@@ -9,11 +9,11 @@ using Microsoft.Extensions.Logging;
 
 namespace Kmic.BuildingBlocks.Infrastructure.Pipeline;
 
-/// <summary>对标注 [AuditedRead] 的查询在成功后记录读取审计（写入失败仅记日志，不影响结果返回）</summary>
+/// <summary>对标注 [AuditedRead] 的查询在成功后记录读取审计</summary>
+/// <remarks>写入失败仅记日志，不影响已获取的查询结果返回；宿主需直接引用本行为类型，因此通过 <see cref="IServiceProvider"/> 解析内部服务。</remarks>
 public sealed class ReadAuditBehavior<TMessage, TResponse>(
     UseCaseCatalog catalog,
     FrameworkMetrics metrics,
-    // 从服务容器解析框架内部服务：由于宿主需直接引用行为类型（必须为 public），构造函数无法直接注入 internal 服务
     IServiceProvider services,
     ILogger<ReadAuditBehavior<TMessage, TResponse>> logger) : IPipelineBehavior<TMessage, TResponse>
     where TMessage : IBaseQuery

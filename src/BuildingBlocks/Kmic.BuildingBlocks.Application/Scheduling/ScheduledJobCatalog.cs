@@ -15,7 +15,7 @@ public sealed class ScheduledJobCatalog
 
     public IReadOnlyList<ScheduledJobDefinition> All { get; }
 
-    /// <summary>按名称查找定时任务定义，未声明时返回 null。</summary>
+    /// <summary>按名称查找定时任务定义，未声明时返回 null</summary>
     public ScheduledJobDefinition? Find(string name) => _byName.GetValueOrDefault(name);
 
     internal static ScheduledJobCatalog Build(IEnumerable<ModuleSchedules> modules, UseCaseCatalog useCases, Func<string, string?> checkCron)
@@ -42,6 +42,7 @@ public sealed class ScheduledJobCatalog
             problems.Add($"定时任务名“{name}”须以“{module}.”开头。");
         }
 
+        // 定时任务在后台以系统身份运行，限定只能触发本模块专属的 [SystemOnly] 命令以守住模块与权限边界
         var useCase = useCases.Find(declared.CommandType);
         if (useCase is null || useCase.Kind != MessageKind.Command || !string.Equals(useCase.Module, module, StringComparison.Ordinal))
         {

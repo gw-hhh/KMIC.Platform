@@ -80,7 +80,7 @@ internal sealed class ScheduleSynchronizer(
     private static bool IsNewer(string? recorded, string build) =>
         ParseBuild(recorded) is { } theirs && ParseBuild(build) is { } ours && theirs > ours;
 
-    // 提取版本号中 '+' 或 '-' 之前的构建号；无法解析的版本（如本地开发的 unknown）不参与版本新旧比较
+    // 截取 '+' 或 '-' 之前的主版本段比较新旧；无法解析的版本（如本地构建 unknown）不阻断同步
     private static Version? ParseBuild(string? build)
     {
         if (build is null)
@@ -119,6 +119,7 @@ internal sealed class ScheduleSynchronizer(
         var current = await scheduler.GetTrigger(triggerKey, ct);
         if (setting?.Enabled == false)
         {
+            // 运维配置停用任务时仅摘除触发器并保留 JobDetail，以免丢失构建版本标记或影响手动执行记录关联
             return current is not null ? await scheduler.UnscheduleJob(triggerKey, ct) : changed;
         }
 
@@ -129,6 +130,7 @@ internal sealed class ScheduleSynchronizer(
             cron = job.Cron;
         }
 
+        // 触发规则完全一致时跳过重建，避免多实例滚动发布或重复同步时产生触发器抖动
         if (current is ICronTrigger same
             && string.Equals(same.CronExpressionString, cron, StringComparison.Ordinal)
             && string.Equals(same.TimeZone.Id, calendar.Zone.Id, StringComparison.Ordinal)

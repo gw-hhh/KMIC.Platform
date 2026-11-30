@@ -7,7 +7,7 @@ using Microsoft.Extensions.Logging;
 
 namespace Kmic.BuildingBlocks.Infrastructure.Hosting;
 
-// 宿主启动时按 Order 顺序执行全部启动任务
+// 宿主启动时按 Order 升序串行执行全部启动任务；任一任务失败或声明有误均中止启动，全部完成后才释放 StartupState 就绪信号
 internal sealed class StartupTaskRunner(
     IExecutionScopeFactory scopes,
     StartupState state,
@@ -59,6 +59,7 @@ internal sealed class StartupTaskRunner(
 
         foreach (var (name, order) in tasks)
         {
+            // 约定框架内置任务（Order < 0）始终先于所有业务模块任务（Order >= 0）执行
             if (name.StartsWith(FrameworkPrefix, StringComparison.Ordinal) != order < 0)
             {
                 problems.Add($"启动任务 {name} 的执行顺序（{order}）无效：框架任务（以 Framework. 开头）须小于 0，模块任务须大于或等于 0。");

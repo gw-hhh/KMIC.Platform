@@ -46,7 +46,7 @@ internal sealed class JobContext(
 
     public async ValueTask ReportProgressAsync(long done, long? total = null, string? message = null)
     {
-        // 节流基于真实物理耗时计算
+        // 按真实物理耗时节流写库，避免测试固定注入时钟导致进度汇报被跳过
         var now = TimeProvider.System.GetTimestamp();
         if (_lastProgress != long.MinValue && TimeProvider.System.GetElapsedTime(_lastProgress, now) < options.ProgressInterval)
         {
@@ -82,7 +82,7 @@ internal sealed class JobContext(
         }
     }
 
-    // 供框架内置作业使用：单页写入与检查点在同一事务中提交
+    // 供框架内置作业使用的单页写入入口，将业务数据与检查点放在同一事务中原子提交
     public async ValueTask<Result> WritePageAsync(Func<IServiceProvider, CancellationToken, Task> write, object checkpoint, long done)
     {
         ArgumentNullException.ThrowIfNull(write);
@@ -137,6 +137,7 @@ internal sealed class JobContext(
         var scope = scopes.CreateScope(CallOrigin.BackgroundJob, user, access);
         scope.ServiceProvider.GetRequiredService<CommandTransaction>().BeforeCommit(async (db, _, ct) =>
         {
+            // 提交业务变更前校验占用并持久化检查点；若已被其他执行器接管则中止提交
             if (await store.SaveCheckpointAsync(db, module, job.Id, token, json, done, ct))
             {
                 return null;

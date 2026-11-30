@@ -27,7 +27,7 @@ public interface IModule
     {
     }
 
-    /// <summary>注册仅在 Worker 角色运行的后台组件（如队列拉取循环）</summary>
+    /// <summary>注册仅在 Worker 角色实例运行的后台组件，例如队列拉取循环</summary>
     void AddWorkerServices(IServiceCollection services)
     {
     }

@@ -4,10 +4,11 @@ using Kmic.BuildingBlocks.Application.Files;
 
 namespace Kmic.BuildingBlocks.Application.Observability;
 
-/// <summary>框架运行时指标；标签维度须为有限枚举值，禁止包含用户 ID、资源 ID 等高基数数据。</summary>
+/// <summary>框架运行时指标</summary>
+/// <remarks>所有标签维度均须为有限枚举值，禁止写入用户 ID、资源 ID 等高基数数据。</remarks>
 public sealed class FrameworkMetrics
 {
-    /// <summary>Meter 名称，宿主按此名称订阅指标。</summary>
+    /// <summary>Meter 名称，宿主按此名称订阅指标</summary>
     public const string MeterName = "Kmic.Framework";
 
     private readonly Counter<long> _requests;
@@ -118,7 +119,8 @@ public sealed class FrameworkMetrics
         _uploadsRejected.Add(1, new TagList { { "profile", profile }, { "reason", ReasonOf(outcome) } });
     }
 
-    /// <summary>记录因客户端断开、超时或存储写入失败导致的上传中断。</summary>
+    /// <summary>记录因客户端断开、超时或存储写入失败导致的上传中断</summary>
+    /// <remarks>与业务校验拒绝分开统计，便于区分网络或存储故障与非法文件拦截。</remarks>
     public void FileUploadFailed(string profile) => _uploads.Add(1, new TagList { { "profile", profile }, { "result", "failed" } });
 
     public void CacheInvalidationBroadcast() => _cacheBroadcasts.Add(1);
@@ -134,14 +136,18 @@ public sealed class FrameworkMetrics
 
     public void SlowQuery(string module) => _slowQueries.Add(1, new TagList { { "module", module } });
 
-    /// <summary>记录容量保护拦截或跳过的消息写入；<paramref name="state"/> 为 soft/hard，<paramref name="skipped"/> 为 true 表示跳过、false 表示拒绝。</summary>
+    /// <summary>记录容量保护拦截或跳过的消息写入</summary>
+    /// <param name="state">当前容量保护状态，如 soft 或 hard</param>
+    /// <param name="origin">触发写入的调用来源</param>
+    /// <param name="skipped">true 表示跳过发送，false 表示直接拒绝请求</param>
     public void MessagingAdmissionRejected(string state, string origin, bool skipped) =>
         _admissionRejected.Add(1, new TagList { { "state", state }, { "origin", origin }, { "outcome", skipped ? "skipped" : "rejected" } });
 
-    /// <summary>注册积压指标采样回调，仅允许注册一次。</summary>
+    /// <summary>注册积压指标采样回调，仅允许注册一次</summary>
     public void ObserveBacklog(Func<BacklogSnapshot?> read)
     {
         ArgumentNullException.ThrowIfNull(read);
+        // ObservableGauge 仅创建后在底层持续回调，禁止重复登记以避免同一指标出现重复序列
         if (Interlocked.CompareExchange(ref _backlog, read, null) is not null)
         {
             throw new InvalidOperationException("积压指标量表已注册，禁止重复登记。");
@@ -149,6 +155,7 @@ public sealed class FrameworkMetrics
 
         Gauge("kmic.outbox.pending", "{message}", "待投递的消息条数", s => s.Outbox.Select(o => Measure(o.Pending, ("module", o.Module))));
         Gauge("kmic.outbox.oldest_age", "s", "最早的待投递消息产生至今时长", s => s.Outbox.Select(o => Measure(o.OldestAge.TotalSeconds, ("module", o.Module))));
+        // 待终结订阅已停止消费，积压由 retiring_pending 单独观测，避免拉高正常活跃订阅告警
         Gauge("kmic.inbox.pending", "{message}", "待处理的消息条数，不含待终结订阅", s => Active(s).Select(i => Measure(i.Pending, Subscription(i))));
         Gauge("kmic.inbox.oldest_age", "s", "最早的待处理消息接收至今时长，不含待终结订阅", s => Active(s).Select(i => Measure(i.OldestAge.TotalSeconds, Subscription(i))));
         Gauge("kmic.inbox.dead", "{message}", "死信条数", s => s.Inbox.Select(i => Measure(i.Dead, Subscription(i))));
@@ -159,7 +166,7 @@ public sealed class FrameworkMetrics
         Gauge("kmic.scheduled_job.last_success_age", "s", "定时任务距上次成功的时长", s => s.ScheduledJobs.Select(t => Measure(t.LastSuccessAge.TotalSeconds, ("task", t.Task))));
     }
 
-    /// <summary>注册容量保护状态回调，仅允许注册一次。</summary>
+    /// <summary>注册容量保护状态回调，仅允许注册一次</summary>
     public void ObserveAdmission(Func<AdmissionReading?> read)
     {
         ArgumentNullException.ThrowIfNull(read);

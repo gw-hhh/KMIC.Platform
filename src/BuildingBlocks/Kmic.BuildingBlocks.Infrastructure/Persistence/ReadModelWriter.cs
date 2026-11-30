@@ -14,6 +14,7 @@ internal sealed class ReadModelWriter<T>(ModuleWriteContexts contexts) : IReadMo
     public async Task<bool> UpsertAsync(T row, CancellationToken ct)
     {
         var (context, statement) = Prepare(row);
+        // 仅在记录尚未进入终态且输入版本更新时覆盖，防止乱序或重复消息把新状态倒灌回旧状态
         await using (statement)
         {
             return await ExecuteAsync(context, statement, $"""

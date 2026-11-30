@@ -26,7 +26,8 @@ public static class ServiceDefaultsExtensions
 
     private const int MaxUserAgentLength = 200;
 
-    /// <summary>配置结构化日志、追踪与指标（存在 OTEL_EXPORTER_OTLP_ENDPOINT 时开启 OTLP 导出）</summary>
+    /// <summary>配置结构化日志、链路追踪与指标收集</summary>
+    /// <remarks>配置了 OTEL_EXPORTER_OTLP_ENDPOINT 时会自动开启 OTLP 导出。</remarks>
     public static WebApplicationBuilder AddKmicServiceDefaults(this WebApplicationBuilder builder)
     {
         ArgumentNullException.ThrowIfNull(builder);
@@ -44,7 +45,8 @@ public static class ServiceDefaultsExtensions
         return builder;
     }
 
-    /// <summary>注册 HTTP 请求摘要日志（仅记录路由模板）；须置于全局异常处理中间件之前以确保 500 异常也能记录</summary>
+    /// <summary>注册 HTTP 请求摘要日志，仅记录路由模板而不输出具体参数值</summary>
+    /// <remarks>须置于全局异常处理中间件之前，确保未捕获的 500 异常也能输出摘要日志。</remarks>
     public static WebApplication UseKmicRequestLogging(this WebApplication app)
     {
         ArgumentNullException.ThrowIfNull(app);

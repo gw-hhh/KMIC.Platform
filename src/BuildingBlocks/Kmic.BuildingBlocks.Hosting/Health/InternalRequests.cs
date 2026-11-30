@@ -3,10 +3,10 @@ using System.Net.Sockets;
 
 namespace Kmic.BuildingBlocks.Hosting.Health;
 
-// 判断是否为内网直连请求（经反向代理转发均不视为直连）
+// 判断是否为内网直连请求；只要经过反向代理转发，即使最后一跳来自内网代理节点也不视为直连
 internal static class InternalRequests
 {
-    // 转发头中间件处理可信代理请求后会清除 X-Forwarded-For 并写入 X-Original-For，需一并识别
+    // ForwardedHeadersMiddleware 处理可信代理请求后会剥离 X-Forwarded-For 并保留 X-Original-For，须一并拦截
     private static readonly string[] _forwardingHeaders = ["X-Forwarded-For", "Forwarded", "X-Real-IP", "X-Original-For"];
 
     public static bool IsInternal(HttpContext http)
@@ -18,7 +18,8 @@ internal static class InternalRequests
             return false;
         }
 
-        // 无远端地址表明非 IP 连接（如本机套接字或进程内测试服务器）
+        // 无远端地址代表非 TCP 网络连接（如本机 Unix 套接字或进程内 TestServer），按本地调用放行；
+        // IPv4-mapped IPv6 地址先还原为 IPv4 再校验网段，防止以 ::ffff:x.x.x.x 形式绕过判断
         return http.Connection.RemoteIpAddress is not { } address || IsPrivate(address.IsIPv4MappedToIPv6 ? address.MapToIPv4() : address);
     }
 

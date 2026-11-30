@@ -7,10 +7,11 @@ using Microsoft.Extensions.Hosting;
 
 namespace Kmic.BuildingBlocks.Infrastructure.Messaging;
 
-/// <summary>消息与后台作业 DI 注册</summary>
+/// <summary>消息与后台作业依赖注入扩展</summary>
 public static class MessagingServiceCollectionExtensions
 {
-    /// <summary>注册消息投递与消费循环，仅在 Worker 角色调用（须先调用 AddKmicStartupTasks）</summary>
+    /// <summary>注册消息投递与消费后台循环，仅在 Worker 角色实例调用</summary>
+    /// <remarks>调用前须先注册启动任务，以便等待路由登记完成后再开始消费</remarks>
     public static IServiceCollection AddKmicMessagingWorker(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
@@ -20,7 +21,8 @@ public static class MessagingServiceCollectionExtensions
         return services;
     }
 
-    /// <summary>注册后台作业执行器，仅在 Worker 角色调用（须先调用 AddKmicStartupTasks）</summary>
+    /// <summary>注册后台作业消费循环与读模型重建作业处理器，仅在 Worker 角色实例调用</summary>
+    /// <remarks>调用前须先注册启动任务，以便等待就绪信号后再领取作业</remarks>
     public static IServiceCollection AddKmicJobWorker(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
@@ -31,7 +33,8 @@ public static class MessagingServiceCollectionExtensions
         return services;
     }
 
-    /// <summary>注册容量保护采样器及状态缓存（容量由 IMessagingCapacitySource 提供，未注册时不判定）</summary>
+    /// <summary>注册消息容量保护采样器与本地状态缓存</summary>
+    /// <remarks>总容量由可选的 IMessagingCapacitySource 提供，未注册时保持原状不触发熔断</remarks>
     public static IServiceCollection AddKmicMessagingAdmission(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);

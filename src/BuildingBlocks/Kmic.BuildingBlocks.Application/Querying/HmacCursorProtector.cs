@@ -6,7 +6,7 @@ using Microsoft.Extensions.Options;
 
 namespace Kmic.BuildingBlocks.Application.Querying;
 
-/// <summary><see cref="ICursorProtector" /> 默认实现：Base64Url 编码“排序键 + ID”并附带 HMAC-SHA256 签名。</summary>
+/// <summary><see cref="ICursorProtector" /> 的默认实现，采用 Base64Url 编码载荷并附带 HMAC-SHA256 签名</summary>
 public sealed class HmacCursorProtector : ICursorProtector
 {
     private const char Separator = '.';
@@ -14,7 +14,8 @@ public sealed class HmacCursorProtector : ICursorProtector
 
     private readonly byte[] _key;
 
-    /// <summary>优先使用配置密钥，未配置时生成进程内随机密钥。</summary>
+    /// <summary>初始化游标签名器</summary>
+    /// <remarks>优先使用配置中的签名密钥；未配置时自动生成进程内随机密钥，仅适用于单实例开发或测试环境。</remarks>
     public HmacCursorProtector(IOptions<CursorOptions> options)
     {
         ArgumentNullException.ThrowIfNull(options);
@@ -28,7 +29,7 @@ public sealed class HmacCursorProtector : ICursorProtector
     {
         ArgumentNullException.ThrowIfNull(key);
 
-        // 排序键在前、ID 在后，以换行符分隔（排序键本身不含换行符）
+        // 排序键在前、ID 在后，以换行符分隔（排序键仅限数值或 ISO 时间文本，不含换行符）
         var payload = Base64Url.EncodeToString(Encoding.UTF8.GetBytes(string.Create(CultureInfo.InvariantCulture, $"{key}\n{id:N}")));
         return payload + Separator + Base64Url.EncodeToString(Sign(payload));
     }
@@ -37,11 +38,13 @@ public sealed class HmacCursorProtector : ICursorProtector
     {
         key = string.Empty;
         id = Guid.Empty;
+        // 限制最大游标长度，拦截超长恶意输入消耗解码与 HMAC 计算资源
         if (string.IsNullOrEmpty(cursor) || cursor.Length > 512)
         {
             return false;
         }
 
+        // 先使用定长比较验证 HMAC 签名，防止计时侧信道探测并确保未被篡改后再解码载荷
         var parts = cursor.Split(Separator);
         if (parts.Length != 2 || !TryDecode(parts[1], out var signature) || !CryptographicOperations.FixedTimeEquals(signature, Sign(parts[0])))
         {

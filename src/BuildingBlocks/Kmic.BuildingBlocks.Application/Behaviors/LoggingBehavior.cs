@@ -8,7 +8,7 @@ using Microsoft.Extensions.Options;
 
 namespace Kmic.BuildingBlocks.Application.Behaviors;
 
-/// <summary>记录请求日志与耗时指标，不记录消息载荷。</summary>
+/// <summary>记录请求日志、追踪活动与耗时指标，不记录消息载荷</summary>
 public sealed class LoggingBehavior<TMessage, TResponse>(
     UseCaseCatalog catalog,
     IExecutionContext context,

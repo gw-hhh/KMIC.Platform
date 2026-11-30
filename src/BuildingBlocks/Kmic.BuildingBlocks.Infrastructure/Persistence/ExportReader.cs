@@ -27,7 +27,7 @@ internal sealed class ExportReader<TQueryDb, TQueryContext>(
         PersistenceServiceCollectionExtensions.AddFrameworkExtensions(services, builder.UseNpgsql(dataSources.Stream));
         await using var context = ActivatorUtilities.CreateInstance<TQueryContext>(services, builder.Options);
 
-        // 多读取一行用于判断是否超出最大导出行数限制
+        // 尝试多读取 1 行以检测是否超限，避免先执行一次全量 COUNT 查询
         var limit = options.Value.ExportMaxRows;
         long count = 0;
         await foreach (var row in query(context).Take(limit + 1).AsAsyncEnumerable().WithCancellation(ct))

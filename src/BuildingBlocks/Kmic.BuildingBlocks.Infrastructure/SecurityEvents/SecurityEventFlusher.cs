@@ -26,6 +26,7 @@ internal sealed class SecurityEventFlusher(
 
     private SecurityEventOptions Options => options.Value;
 
+    // 按批次上限分段出队并立即写库，既防止内存积压也避免单次 NpgsqlBatch 过大
     public async Task FlushAsync()
     {
         var batch = new List<SecurityEventRecord>(Options.BatchSize);
@@ -70,6 +71,7 @@ internal sealed class SecurityEventFlusher(
 
     private async Task WriteWithRetryAsync(List<SecurityEventRecord> batch)
     {
+        // 数据库或连接瞬时故障时按秒级线性退避重试；耗尽次数后放弃该批并记录错误，防止阻塞后续事件消费
         for (var attempt = 1; attempt <= MaxAttempts; attempt++)
         {
             try

@@ -3,7 +3,7 @@ using Kmic.BuildingBlocks.Domain.Identifiers;
 
 namespace Kmic.BuildingBlocks.Testing.Identity;
 
-/// <summary>测试组织树，支持按名称建树与查询组织单元 ID。</summary>
+/// <summary>测试组织树，支持按名称建树与查询组织单元 ID</summary>
 /// <example>
 /// <code>
 /// var org = TestOrgTree.Create(t => t.Unit("总部", hq => hq.Unit("华东", east => east.Unit("上海").Unit("杭州"))));
@@ -26,11 +26,11 @@ public sealed class TestOrgTree : IOrgHierarchy
 
     public long Version { get; }
 
-    /// <summary>按名称获取组织单元 ID。</summary>
+    /// <summary>按名称获取组织单元 ID</summary>
     public OrgUnitId this[string name] =>
         _byName.TryGetValue(name, out var id) ? id : throw new KeyNotFoundException($"测试组织树中没有“{name}”。");
 
-    /// <summary>创建组织树，同一树内节点名称不可重复。</summary>
+    /// <summary>创建组织树，同一树内节点名称不可重复</summary>
     public static TestOrgTree Create(Action<TestOrgTreeBuilder> build, long version = 1)
     {
         ArgumentNullException.ThrowIfNull(build);

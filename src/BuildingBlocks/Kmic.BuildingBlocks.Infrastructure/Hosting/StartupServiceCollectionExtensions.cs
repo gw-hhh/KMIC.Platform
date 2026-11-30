@@ -9,8 +9,8 @@ namespace Kmic.BuildingBlocks.Infrastructure.Hosting;
 /// <summary>启动任务 DI 注册</summary>
 public static class StartupServiceCollectionExtensions
 {
-    /// <summary>注册启动任务运行器及框架内置启动任务（Api 与 Worker 均须调用）</summary>
-    /// <remarks>须在注册后台处理组件之前调用</remarks>
+    /// <summary>注册启动任务运行器及迁移检查、消息路由注册、读模型重建等框架内置启动任务</summary>
+    /// <remarks>Api 与 Worker 实例均须注册，且须早于依赖 StartupState 等待就绪的后台组件</remarks>
     public static IServiceCollection AddKmicStartupTasks(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);

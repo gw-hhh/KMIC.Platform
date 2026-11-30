@@ -4,7 +4,7 @@ using Kmic.BuildingBlocks.Domain.Results;
 
 namespace Kmic.BuildingBlocks.Application.Errors;
 
-/// <summary>汇总各 *Errors 静态类中声明的错误定义。</summary>
+/// <summary>汇总各 *Errors 静态类中声明的错误定义</summary>
 public sealed class ErrorCatalog
 {
     private readonly FrozenDictionary<string, ErrorDefinition> _byCode;
@@ -12,7 +12,7 @@ public sealed class ErrorCatalog
     private ErrorCatalog(IEnumerable<ErrorDefinition> definitions) =>
         _byCode = definitions.ToFrozenDictionary(d => d.Code, StringComparer.Ordinal);
 
-    /// <summary>全部错误定义，按错误码排序。</summary>
+    /// <summary>全部错误定义，按错误码字典序排列</summary>
     public IReadOnlyCollection<ErrorDefinition> All => [.. _byCode.Values.OrderBy(d => d.Code, StringComparer.Ordinal)];
 
     public static ErrorCatalog FromAssemblies(IEnumerable<Assembly> assemblies)
@@ -30,6 +30,7 @@ public sealed class ErrorCatalog
             .SelectMany(ErrorsOf)
             .ToList();
 
+        // 允许多个属性转发同一 Error 实例，但同一错误码对应不同 Error 定义时阻止启动
         var problems = errors
             .GroupBy(e => e.Error.Code, StringComparer.Ordinal)
             .Where(g => g.Select(e => e.Error).Distinct().Count() > 1)

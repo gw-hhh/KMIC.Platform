@@ -16,8 +16,8 @@ internal static class IdentityCommands
     {
         var account = new Option<string>("--account") { Description = "管理员账号", Required = true };
         var name = new Option<string>("--name") { Description = "管理员姓名", Required = true };
-        var rootUnit = new Option<string?>("--root-unit-name") { Description = "组织树根节点名称；未指定或为空白时默认为“总部”" };
-        var command = new Command("bootstrap", "初始化首个系统管理员（创建内置管理员角色、账号、角色授权及组织树根节点）。仅在系统尚无普通用户时允许执行；密码从标准输入读取")
+        var rootUnit = new Option<string?>("--root-unit-name") { Description = "组织树根节点名称，未指定或为空白时默认为“总部”" };
+        var command = new Command("bootstrap", "初始化首个系统管理员、内置角色及组织树根节点；仅系统尚无普通用户时可执行，密码从标准输入读取")
         {
             account,
             name,
@@ -37,7 +37,7 @@ internal static class IdentityCommands
     private static Command ResetAdminPassword(OperatorContext context)
     {
         var account = new Option<string>("--account") { Description = "管理员账号", Required = true };
-        var command = new Command("reset-admin-password", "应急重置管理员密码，同时吊销关联会话、清除登录限制并记录安全事件。仅适用于受保护角色成员，不会重新启用已禁用账号；新密码从标准输入读取")
+        var command = new Command("reset-admin-password", "应急重置受保护管理员密码并吊销现有会话、清除登录限制，新密码从标准输入读取")
         {
             account,
         };

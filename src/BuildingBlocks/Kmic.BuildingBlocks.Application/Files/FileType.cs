@@ -1,6 +1,6 @@
 namespace Kmic.BuildingBlocks.Application.Files;
 
-/// <summary>内置文件类型编码，用于上传白名单与文件元数据。</summary>
+/// <summary>内置文件类型编码，用于上传白名单与文件元数据</summary>
 public static class FileType
 {
     public const string Pdf = "pdf";

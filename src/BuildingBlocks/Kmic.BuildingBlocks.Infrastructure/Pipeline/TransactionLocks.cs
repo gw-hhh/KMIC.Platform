@@ -26,10 +26,12 @@ internal sealed class TransactionLocks(IExecutionContext execution, CommandTrans
             return Result.Success();
         }
 
+        // 去重并按咨询锁键升序加锁，消除多资源并发场景下的环形等待死锁
         var keys = ids.Distinct().Select(id => LockKeys.Of(scope, id)).Distinct().Order().ToList();
         var database = contexts.Get(module).Database;
 
-        // 超时设置仅在获取锁期间生效，取锁后立即恢复原值，避免影响同一事务内的后续语句
+        // set_config(..., true) 仅对当前事务局部生效，取锁完成后立即恢复原值，避免影响同事务后续语句；
+        // 若加锁超时抛出 55P03，命令事务将随后回滚，无需在异常路径手工还原
         var previous = (await database.SqlQuery<string>($"SELECT current_setting('lock_timeout') AS \"Value\"").ToListAsync(ct)).Single();
         await database.ExecuteSqlAsync($"SELECT set_config({TimeoutSetting}, {timeout.TotalMilliseconds.ToString("0", CultureInfo.InvariantCulture) + "ms"}, true)", ct);
         try
@@ -59,6 +61,7 @@ internal sealed class TransactionLocks(IExecutionContext execution, CommandTrans
 
         var database = contexts.Get(module).Database;
         var acquired = new HashSet<Guid>();
+        // 按咨询锁键升序尝试拿锁，维持全局一致的锁获取顺序
         foreach (var id in ids.Distinct().OrderBy(i => LockKeys.Of(scope, i)))
         {
             var key = LockKeys.Of(scope, id);
@@ -72,7 +75,7 @@ internal sealed class TransactionLocks(IExecutionContext execution, CommandTrans
         return acquired;
     }
 
-    // 55P03（lock_not_available）：等待锁超时（超过 lock_timeout）
+    // PostgreSQL 55P03（lock_not_available）表示等锁耗时超过当前 lock_timeout
     private static bool IsLockTimeout(Exception exception) =>
         exception is PostgresException { SqlState: "55P03" } || exception.InnerException is PostgresException { SqlState: "55P03" };
 }

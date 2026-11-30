@@ -1,13 +1,18 @@
 namespace Kmic.BuildingBlocks.Testing.Waiting;
 
-/// <summary>异步轮询等待辅助工具（按系统真实时间轮询，不受宿主内 FakeTimeProvider 影响）。</summary>
+/// <summary>
+/// 异步轮询等待辅助工具
+/// </summary>
+/// <remarks>
+/// 按系统真实时间轮询，不受宿主内 FakeTimeProvider 影响
+/// </remarks>
 public static class Eventually
 {
     public static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(10);
 
     private static readonly TimeSpan _interval = TimeSpan.FromMilliseconds(50);
 
-    /// <summary>周期性探测直至结果满足条件并返回最终结果，超时时抛出 <see cref="TimeoutException" />。</summary>
+    /// <summary>周期性探测直至结果满足条件并返回最终结果，超时时抛出 <see cref="TimeoutException" /></summary>
     public static async Task<T> UntilAsync<T>(
         Func<CancellationToken, Task<T>> probe,
         Func<T, bool> done,
@@ -37,7 +42,7 @@ public static class Eventually
         }
     }
 
-    /// <summary>周期性检查直至条件成立，超时时抛出 <see cref="TimeoutException" />。</summary>
+    /// <summary>周期性检查直至条件成立，超时时抛出 <see cref="TimeoutException" /></summary>
     public static Task UntilAsync(
         Func<CancellationToken, Task<bool>> condition,
         string because,

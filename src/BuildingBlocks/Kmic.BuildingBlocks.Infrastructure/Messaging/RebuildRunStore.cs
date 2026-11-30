@@ -92,7 +92,6 @@ internal sealed class RebuildRunStore(ModuleFrameworkTables tables, DataSources 
         await command.ExecuteNonQueryAsync(ct);
     }
 
-
     // 结束本轮并清除初始化标记
     public async Task CompleteAsync(string module, string subscription, Guid runId, long scanned, long missing, CancellationToken ct)
     {

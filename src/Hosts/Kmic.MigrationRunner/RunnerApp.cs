@@ -28,7 +28,7 @@ internal static class RunnerApp
         CancellationToken ct)
     {
         var context = new RunnerContext(configuration, modules.For(production), output, time);
-        var root = new RootCommand("Kmic 数据库迁移工具：使用迁移账号执行模块迁移及数据库维护操作")
+        var root = new RootCommand("Kmic 数据库迁移工具，使用迁移账号执行模块迁移及维护操作")
         {
             MigrateCommand(context),
             StatusCommand(context),
@@ -53,7 +53,7 @@ internal static class RunnerApp
 
     private static Command MigrateCommand(RunnerContext context)
     {
-        var command = new Command("migrate", "执行所有模块的待处理迁移。先完成数据库级初始化（如不区分大小写排序规则），再按模块名称依次执行");
+        var command = new Command("migrate", "执行所有模块的待处理迁移，先完成排序规则等库级初始化，再按模块名依次执行");
         command.SetAction((_, ct) => context.GuardedAsync(async () =>
         {
             var connection = context.ConnectionString();
@@ -71,7 +71,7 @@ internal static class RunnerApp
 
     private static Command StatusCommand(RunnerContext context)
     {
-        var command = new Command("status", "列出待执行的迁移（只读检查）；存在待执行迁移时返回退出码 3，供部署流程判断");
+        var command = new Command("status", "检查并列出待执行的迁移，存在待执行迁移时返回退出码 3 供部署脚本判断");
         command.SetAction((_, ct) => context.GuardedAsync(async () =>
         {
             await using var services = context.Services();
@@ -102,16 +102,16 @@ internal static class RunnerApp
         table.AcceptOnlyFromAmong([.. AppendOnlyPurge.Targets.Keys]);
         var days = new Option<int>("--older-than-days")
         {
-            Description = "数据保留天数，清理早于该截止时间的记录；须按运维规范显式指定，无默认值",
+            Description = "保留天数，清理早于该截止时间的历史记录；无默认值，须显式传入",
             Required = true,
         };
         var batch = new Option<int>("--batch-size")
         {
-            Description = "每批删除的行数",
+            Description = "单批删除的最大行数",
             DefaultValueFactory = _ => DefaultBatchSize,
         };
 
-        var command = new Command("purge", "分批清理只追加表（审计日志、安全事件）中超出保留期的记录；应用运行账号无删除权限，须由迁移账号执行")
+        var command = new Command("purge", "分批清理只追加表（审计日志与安全事件）中超出保留期的记录，由迁移账号执行")
         {
             table,
             days,

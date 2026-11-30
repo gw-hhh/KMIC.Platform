@@ -1,6 +1,6 @@
 namespace Kmic.BuildingBlocks.Application.Jobs;
 
-/// <summary>后台作业状态视图（不含参数与检查点）。</summary>
+/// <summary>后台作业状态视图，不包含入参载荷与检查点明细</summary>
 public sealed record JobView(
     Guid Id,
     string Module,

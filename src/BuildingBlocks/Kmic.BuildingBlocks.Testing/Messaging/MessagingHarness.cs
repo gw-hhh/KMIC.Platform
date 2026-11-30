@@ -6,12 +6,17 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Kmic.BuildingBlocks.Testing.Messaging;
 
-/// <summary>测试进程内跨模块消息驱动辅助工具。</summary>
+/// <summary>测试进程内跨模块消息驱动辅助工具</summary>
 public static class MessagingHarness
 {
     private const int MaxRounds = 20;
 
-    /// <summary>循环投递与处理消息直至全部模块清空（不含处于退避等待期的消息；超过最大轮次仍有新消息时抛出异常）。</summary>
+    /// <summary>
+    /// 循环投递与处理消息直至全部模块清空
+    /// </summary>
+    /// <remarks>
+    /// 不含处于退避等待期的消息；超过最大轮次仍有新消息时抛出异常
+    /// </remarks>
     public static async Task DrainAsync(this IServiceProvider services, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(services);

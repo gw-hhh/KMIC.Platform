@@ -36,6 +36,7 @@ public sealed partial class PermissionCatalog
             problems.Add($"权限点 {duplicated.Key} 重复声明。");
         }
 
+        // 校验历史更名映射：旧编码必须已停用且不得被多个现行权限点同时继承，避免启动同步时映射歧义
         var codes = permissions.Select(p => p.Code).ToHashSet(StringComparer.Ordinal);
         foreach (var renamed in permissions.Where(p => p.RenamedFrom is not null))
         {
@@ -69,7 +70,7 @@ public sealed partial class PermissionCatalog
 
     public bool Contains(string code) => _byCode.ContainsKey(code);
 
-    /// <summary>核对用例与外部引用的权限点是否存在，并校验敏感权限是否已声明审计。</summary>
+    /// <summary>核对用例与外部引用的权限点是否存在，并校验敏感权限是否已声明审计</summary>
     public void Verify(UseCaseCatalog useCases, IEnumerable<PermissionReference> references)
     {
         ArgumentNullException.ThrowIfNull(useCases);
@@ -91,7 +92,7 @@ public sealed partial class PermissionCatalog
             }
             else if (permission.Sensitive && !IsAudited(useCase))
             {
-                // 敏感操作必须留下审计记录
+                // 敏感权限点必须强制留存审计轨迹，且命令与查询使用不同的审计特性
                 var required = useCase.Kind == MessageKind.Command ? "[Audited]" : "[AuditedRead]";
                 problems.Add($"{useCase.Name}：需要敏感权限点 {code}，必须 {required}。");
             }
@@ -106,6 +107,7 @@ public sealed partial class PermissionCatalog
             }
         }
 
+        // 拒绝孤立声明的权限点，防止权限点改名或下线后在目录中遗留死代码
         problems.AddRange(_byCode.Keys.Where(code => !used.Contains(code)).Order(StringComparer.Ordinal)
             .Select(code => $"权限点 {code} 没有被任何用例或资源动作使用。"));
 

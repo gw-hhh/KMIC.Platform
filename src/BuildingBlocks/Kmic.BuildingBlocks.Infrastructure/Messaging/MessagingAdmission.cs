@@ -3,7 +3,7 @@ using Kmic.BuildingBlocks.Application.Observability;
 
 namespace Kmic.BuildingBlocks.Infrastructure.Messaging;
 
-// 本地缓存的容量保护状态（采样失败时沿用上次状态，避免误解除熔断）
+// 本地缓存的容量保护状态，采样失败时沿用上次读数以避免误解除熔断
 internal sealed class MessagingAdmission(TimeProvider time)
 {
     private volatile Reading? _latest;

@@ -8,6 +8,6 @@ internal enum AdmissionMode
     // 豁免软线，仅硬线拒绝
     ExemptFromSoftLine,
 
-    // 硬线时静默跳过写入，避免主事务回滚（适用于通知类消息）
+    // 豁免软线，仅在硬线时静默跳过写入而非抛异常，适用于可丢失的通知类消息
     SkipWhenSuspended,
 }

@@ -1,6 +1,6 @@
 namespace Kmic.BuildingBlocks.Application;
 
-/// <summary>模块声明校验失败时抛出的异常，用于阻止宿主启动。</summary>
+/// <summary>模块声明校验失败时抛出的异常，用于阻止宿主启动</summary>
 public sealed class DeclarationException : InvalidOperationException
 {
     public DeclarationException(string subject, IReadOnlyList<string> problems)

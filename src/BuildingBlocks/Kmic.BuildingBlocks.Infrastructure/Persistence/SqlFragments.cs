@@ -3,7 +3,8 @@ using System.Text;
 
 namespace Kmic.BuildingBlocks.Infrastructure.Persistence;
 
-/// <summary>参数化 SQL 片段拼接工具（防止 FormattableString 直接嵌套时内层被整体当成单个参数）</summary>
+/// <summary>参数化 SQL 片段拼接工具</summary>
+/// <remarks>避免直接嵌套 <see cref="FormattableString"/> 时，内层整段被 EF Core 当作单个字符串参数。</remarks>
 public static class SqlFragments
 {
     /// <summary>按顺序拼接多个 SQL 片段，自动顺延参数占位符编号并保留参数值</summary>

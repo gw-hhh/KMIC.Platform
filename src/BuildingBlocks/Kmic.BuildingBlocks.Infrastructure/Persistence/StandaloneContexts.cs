@@ -6,10 +6,11 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Kmic.BuildingBlocks.Infrastructure.Persistence;
 
-/// <summary>在 DI 容器之外独立创建模块上下文（默认使用系统身份）</summary>
+/// <summary>在 DI 容器之外独立创建模块上下文的工具，默认使用系统身份</summary>
 public static class StandaloneContexts
 {
-    /// <summary>按指定连接串创建模块写入上下文（持久化须调用 SaveForToolAsync，业务代码禁止使用）</summary>
+    /// <summary>按指定连接串创建模块写入上下文</summary>
+    /// <remarks>仅供迁移工具与测试初始化使用，需持久化时请调用 SaveForToolAsync，业务代码中严禁使用。</remarks>
     public static TContext Create<TContext>(string connectionString)
         where TContext : ModuleDbContext
     {

@@ -4,7 +4,7 @@ using Kmic.BuildingBlocks.Contracts.Notifications;
 
 namespace Kmic.BuildingBlocks.Application.Notifications;
 
-/// <summary>代码中声明的通知模板目录。</summary>
+/// <summary>代码中声明的通知模板目录</summary>
 public sealed class NotificationTemplateCatalog
 {
     private static readonly MethodInfo _read = typeof(NotificationTemplateCatalog).GetMethod(nameof(ReadModel), BindingFlags.NonPublic | BindingFlags.Static)
@@ -17,7 +17,7 @@ public sealed class NotificationTemplateCatalog
 
     public IReadOnlyCollection<NotificationTemplateDefinition> All => _byKey.Values;
 
-    /// <summary>按键查找模板定义，不存在时返回 null。</summary>
+    /// <summary>按键查找模板定义，不存在时返回 null</summary>
     public NotificationTemplateDefinition? Find(string key) => _byKey.GetValueOrDefault(key);
 
     public static NotificationTemplateCatalog FromAssemblies(IEnumerable<Assembly> assemblies)

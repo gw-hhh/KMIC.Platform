@@ -37,12 +37,14 @@ internal static class AuditChanges
         {
             var kind = KindOf(entry);
             var fields = kind is ChangeKind.Added or ChangeKind.Modified ? Fields(entry, kind == ChangeKind.Added, maxValueLength) : [];
+            // 仅变更了审计字段或并发版本号而业务字段无实质改动时，不产生空变更记录
             if (kind == ChangeKind.Modified && fields.Count == 0)
             {
                 continue;
             }
 
             changes.Add(new EntityChange(entry.Metadata.ClrType.Name, IdOf(entry), kind, fields));
+            // 变更明细记在当前实体，审计目标汇总到所属聚合根以便按主单据检索
             var root = SaveRules.RootOf(context, entry);
             var target = new AuditTarget(root.Metadata.ClrType.Name, IdOf(root));
             if (!targets.Contains(target))
@@ -166,10 +168,10 @@ internal static class AuditChanges
     private static string? Format(object? value, ValueConverter? converter) =>
         AuditValues.Format(value is null || converter is null ? value : converter.ConvertToProvider(value));
 
-
-    // 值对象集合映射私有字段 _watchers，对外暴露为属性 Watchers
+    // EF 复杂集合映射为私有字段（如 _items），审计展示时还原为对应的公开属性名
     private static string PropertyNameOf(string name) =>
         name.Length > 1 && name[0] == '_' ? char.ToUpperInvariant(name[1]) + name[2..] : name;
+
     private static string? Json(object? value) => value is null ? null : JsonSerializer.Serialize(value, value.GetType(), KmicJsonOptions.Stored);
 
     private static bool IsSkipped(IProperty property) =>

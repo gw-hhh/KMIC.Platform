@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Kmic.BuildingBlocks.Infrastructure.History;
 
-// 状态流转历史记录器（每次状态机流转后写入只追加记录）
+// 状态流转历史记录器，每次保存前将聚合根暂存的状态变更写入只追加记录
 internal static class StateHistory
 {
     // 建表迁移据此回收运行账号的 UPDATE/DELETE 权限
@@ -104,6 +104,7 @@ internal static class StateHistory
                 });
             }
 
+            // 清空已暂存的流转记录，防止同一实体在同一上下文再次保存时重复落库
             root.Entity.ClearStateTransitions();
         }
     }
