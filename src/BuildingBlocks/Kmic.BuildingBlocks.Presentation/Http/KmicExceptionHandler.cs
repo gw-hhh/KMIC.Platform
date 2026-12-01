@@ -28,12 +28,12 @@ internal sealed class KmicExceptionHandler(IProblemDetailsService problems) : IE
         return true;
     }
 
-    // 请求体反序列化失败时仅返回字段路径；原始异常消息可能暴露内部类型名，不透传给调用方
+    // 仅返回字段路径，防原始异常消息暴露内部类型
     private static IReadOnlyList<FieldError>? FieldErrorsOf(BadHttpRequestException bad) =>
         bad.InnerException is JsonException { Path: { } path }
             ? [new FieldError(ClientPath(path), "Malformed", "格式不正确")]
             : null;
 
-    // System.Text.Json 路径以 $ 开头（如 $.items[2].quantity），移除前缀以对齐字段名；根节点异常时为空字符串
+    // 去掉 $.items[2].quantity 前的 $ 或 $. 以对齐字段名（根节点时为空）
     private static string ClientPath(string path) => path.TrimStart('$').TrimStart('.');
 }

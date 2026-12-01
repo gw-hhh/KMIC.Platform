@@ -13,7 +13,7 @@ public sealed class ToolModules
         return this;
     }
 
-    /// <summary>按名称排序获取当前环境需处理的模块列表，仅按非生产标记过滤，不排除已禁用模块</summary>
+    /// <summary>按名称排序获取待处理模块（不排除已禁用模块）</summary>
     public IReadOnlyList<IModule> For(bool production) =>
     [
         .. _modules

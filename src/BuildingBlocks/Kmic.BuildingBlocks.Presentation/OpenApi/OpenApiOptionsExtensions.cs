@@ -9,13 +9,12 @@ namespace Kmic.BuildingBlocks.Presentation.OpenApi;
 
 public static class OpenApiOptionsExtensions
 {
-    /// <summary>注册框架 OpenAPI 约定，须由宿主在 AddOpenApi 中直接调用以确保加载 XML 注释</summary>
+    /// <summary>注册 OpenAPI 约定，须由宿主在 AddOpenApi 中调用</summary>
     public static OpenApiOptions AddKmicConventions(this OpenApiOptions options)
     {
         ArgumentNullException.ThrowIfNull(options);
 
-        // 智能枚举须独立纳入 components 架构（x-kmic-enums 以架构名为键），强类型 ID 则内联为 UUID 字符串；
-        // 架构名同时对应前端生成类型名且需全局唯一，若发生同名冲突则直接拒绝生成文档而非静默合并
+        // 架构名对应前端类型名且须全局唯一，冲突时直接抛错而非静默合并
         var names = new ConcurrentDictionary<string, Type>(StringComparer.Ordinal);
         options.CreateSchemaReferenceId = type =>
         {
@@ -37,8 +36,7 @@ public static class OpenApiOptionsExtensions
             return type.Type.Name;
         }
 
-        // 强类型 ID 固定映射为 UUID 字符串，JsonElement 表示任意 JSON 值，二者均直接内联而不生成独立架构；
-        // 可空与非空 JsonElement 归为同一底层类型处理，避免因命名冲突导致文档生成失败
+        // 强类型 ID 与 JsonElement 直接内联不建架构；取底层类型避免可空 JsonElement 冲突
         var underlying = Nullable.GetUnderlyingType(type.Type) ?? type.Type;
         return typeof(IStronglyTypedId).IsAssignableFrom(underlying) || underlying == typeof(JsonElement)
             ? null

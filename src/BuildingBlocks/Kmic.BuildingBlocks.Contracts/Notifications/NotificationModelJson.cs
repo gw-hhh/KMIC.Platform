@@ -2,12 +2,7 @@ using System.Text.Json;
 
 namespace Kmic.BuildingBlocks.Contracts.Notifications;
 
-/// <summary>
-/// 通知数据模型的 JSON 序列化配置
-/// </summary>
-/// <remarks>
-/// 发送方与 Notifications 模块必须共用同一份选项
-/// </remarks>
+/// <summary>通知模型 JSON 序列化配置，与 Notifications 共用</summary>
 public static class NotificationModelJson
 {
     /// <summary>共用序列化选项</summary>

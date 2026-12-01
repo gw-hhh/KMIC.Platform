@@ -14,7 +14,6 @@ using Microsoft.Extensions.Options;
 namespace Kmic.BuildingBlocks.Infrastructure.Pipeline;
 
 /// <summary>确保同一幂等键仅执行一次，重复请求直接返回首次执行结果</summary>
-/// <remarks>宿主需直接引用本行为类型（必须为 public），因此通过 <see cref="IServiceProvider"/> 解析框架内部服务。</remarks>
 public sealed class IdempotencyBehavior<TMessage, TResponse>(
     UseCaseCatalog catalog,
     IServiceProvider services) : IPipelineBehavior<TMessage, TResponse>
@@ -55,7 +54,7 @@ public sealed class IdempotencyBehavior<TMessage, TResponse>(
 
         var (id, token) = (claim.Id, claim.Token);
         var time = services.GetRequiredService<TimeProvider>();
-        // 在业务事务提交前将幂等记录推进为已完成；若期间租约已被过期接管则令牌失配，触发整个业务事务回滚
+        // 提交前完成幂等记录；若租约已被接管则令牌失配触发回滚
         services.GetRequiredService<CommandTransaction>().BeforeCommit(async (db, value, ct) =>
             await store.TryCompleteAsync(db, id, token, Serialize(value), time.GetUtcNow(), ct) ? null : _inProgress);
 
@@ -66,9 +65,7 @@ public sealed class IdempotencyBehavior<TMessage, TResponse>(
         }
         catch (CommitOutcomeUnknownException)
         {
-            // 提交结果未知时尝试删除 Processing 状态的幂等记录：
-            // 若删除失败且查库发现记录已为 Completed，说明业务事务实际已提交，直接重放首次结果；
-            // 若成功删除（返回 null），说明事务确定未提交，继续向外抛出异常以提示调用方用原幂等键重试
+            // 结果未知时尝试释放 Processing 记录；已 Completed 则重放，已释放则外抛提示重试
             if (await ResolveAsync(store, id, token, failure: null) is { } resolved)
             {
                 return resolved;
@@ -78,7 +75,7 @@ public sealed class IdempotencyBehavior<TMessage, TResponse>(
         }
         catch
         {
-            // 包括客户端断开导致的取消：此时业务事务已回滚，释放幂等记录后即可使用同一幂等键立即重试
+            // 含客户端断连取消：事务已回滚，释放记录以允许原键立即重试
             await TryReleaseAsync(store, id, token);
             throw;
         }
@@ -88,7 +85,7 @@ public sealed class IdempotencyBehavior<TMessage, TResponse>(
 
     private static string? Serialize(object? value) => value is null ? null : JsonSerializer.Serialize(value, value.GetType(), KmicJsonOptions.Stored);
 
-    // 执行失败时删除当前请求的幂等记录；若删除失败则重新读取记录状态以确定结果，不做猜测
+    // 失败时尝试释放记录，失败则反查状态确定结果
     private async Task<TResponse?> ResolveAsync(IdempotencyStore store, Guid id, Guid token, TResponse? failure)
     {
         try
@@ -112,7 +109,7 @@ public sealed class IdempotencyBehavior<TMessage, TResponse>(
         }
     }
 
-    // 尝试清理幂等记录；若清理失败，则等待占用过期后由同一幂等键的后续请求接管
+    // 清理失败时等待占用过期再由后续请求接管
     private static async Task TryReleaseAsync(IdempotencyStore store, Guid id, Guid token)
     {
         try
@@ -121,7 +118,7 @@ public sealed class IdempotencyBehavior<TMessage, TResponse>(
         }
         catch (DbException)
         {
-            // 保留并重新抛出原始异常
+            // 吞掉释放异常以抛出原始异常
         }
     }
 

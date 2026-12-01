@@ -65,7 +65,7 @@ internal sealed class JobExecutor(
             return await FailAsync(module, job, token, CommonErrors.JobFailed.WithDetail($"当前实例无法识别作业 {job.JobType} 的版本 {job.SchemaVersion}。"));
         }
 
-        // 原执行器失联后回收的作业：仅可续跑且总执行次数未超限（含首次共 MaxResumeAttempts + 1 次）时继续
+        // 失联回收的作业：仅可续跑且总次数未超限（含首次）才继续
         if (job.Previous == JobStatus.Running && (!type.Attribute.Resumable || job.Attempts > Options.MaxResumeAttempts + 1))
         {
             return await FailAsync(module, job, token, CommonErrors.JobInterrupted);
@@ -90,7 +90,8 @@ internal sealed class JobExecutor(
         return await ExecuteAsync(module, job, token, type, args, identity.Value, shutdown);
     }
 
-    // 请求取消作业：排队中直接取消并发送结束事件，运行中则置为取消中待执行器退出；已结束返回 false，提交结果未知时抛出 CommitOutcomeUnknownException
+    // 排队中直接取消，运行中标记 Cancelling 待退出，已结束返回 false
+    // 提交结果未知时抛出 CommitOutcomeUnknownException
     public async Task<bool> RequestCancelAsync(string module, Guid jobId, UserId? by, CancellationToken ct) =>
         await UpdateAsync(module, jobId, db => store.RequestCancelAsync(db, module, jobId, by?.Value, Options.ResultRetention, ct)) is not null;
 
@@ -114,14 +115,14 @@ internal sealed class JobExecutor(
 
         if (context.OutcomeUnknown)
         {
-            // 批次提交结果未知时保留占用直到过期，不写终态或释放队列，防止其他实例提前接管导致重复写入
+            // 提交结果未知时保留占用至过期，防止其他实例提前接管
             JobsLog.BatchOutcomeUnknown(logger, job.Id, job.JobType);
             return JobRunResult.OutcomeUnknown;
         }
 
         if (shutdown.IsCancellationRequested)
         {
-            // 宿主停机中断：不可续跑作业直接判为中断失败，可续跑作业放回队列等待其他实例从检查点接手
+            // 停机中断：不可续跑判失败，可续跑放回队列待接手
             if (!type.Attribute.Resumable)
             {
                 return await FailAsync(module, job, token, CommonErrors.JobInterrupted);
@@ -153,7 +154,7 @@ internal sealed class JobExecutor(
         return finished;
     }
 
-    // 调用作业处理器并定时续期占用，捕获所有处理器异常与取消信号，由调用方统一判定最终状态
+    // 执行处理器并定时续期，捕获异常与取消信号交由外层结算
     [SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "单次作业处理器异常仅标记当前作业失败并记录详细日志，不中断执行器继续处理后续作业")]
     private async Task<(Result<JobOutcome>? Result, Exception? Failure)> InvokeAsync(
         string module,
@@ -183,7 +184,7 @@ internal sealed class JobExecutor(
         }
         catch (Exception) when (stop.IsCancellationRequested)
         {
-            // 取消令牌已触发时忽略处理器随后抛出的中断异常，统一由外层按取消原因或接管状态结算
+            // 已触发取消时忽略中断异常，由外层统一结算
         }
         finally
         {
@@ -220,7 +221,7 @@ internal sealed class JobExecutor(
     }
 
     // 每隔占用时长的 1/3 续期一次，并同步检测取消请求、超时及提交人状态
-    // 占用过期以数据库时钟为准，此处按真实物理时间等待，避免使用测试中可能被固定的注入时钟
+    // 占用过期以数据库为准，按真实物理时钟等待（防测试固定时钟）
     [SuppressMessage("Design", "CA1031:Do not catch general exception types", Justification = "占用续期异常仅记录日志，占用过期前仍有两次重试机会，过期后将由其他实例接管")]
     private async Task RenewAsync(string module, ClaimedJob job, Guid token, JobContext context, IAccessContext? access, CancellationToken ct)
     {
@@ -272,7 +273,7 @@ internal sealed class JobExecutor(
         return access is not null && access.Permissions.Contains(type.Attribute.Permission) ? (CurrentUser.From(access), access) : null;
     }
 
-    // 仅校验提交人是否仍有效，不复核权限变更，作业全程沿用启动时加载的权限快照
+    // 仅校验提交人仍有效，作业全程沿用启动时权限快照
     private async Task<bool> SubmitterActiveAsync(IAccessContext access, CancellationToken ct) =>
         await Loader.LoadForJobAsync(access.UserId, access.RoleId, ct) is not null;
 
@@ -325,7 +326,7 @@ internal sealed class JobExecutor(
         }
     }
 
-    // 作业状态与结束事件在同一事务中写入，确保结果落库前不发通知且同一结果仅通知一次
+    // 状态与结束事件同事务写入，保证结果落库后仅通知一次
     private async Task<UpdatedJob?> UpdateAsync(string module, Guid jobId, Func<ModuleDbContext, Task<UpdatedJob?>> update)
     {
         await using var scope = scopes.CreateScope(CallOrigin.BackgroundJob, CurrentUser.System(), null);
@@ -355,7 +356,7 @@ internal sealed class JobExecutor(
             };
             using (db.Services.SaveGate.Open())
             {
-                // 结束通知豁免软线并在硬线时静默跳过，避免容量保护阻断作业终态落库
+                // 结束通知豁免软线并在硬线静默跳过，避免阻断作业终态落库
                 await scope.ServiceProvider.GetRequiredService<OutboxWriter>().WriteAsync(
                     db, module, [new PendingMessage(finished, messages.Describe(typeof(BackgroundJobFinished)))], AdmissionMode.SkipWhenSuspended, CancellationToken.None);
             }

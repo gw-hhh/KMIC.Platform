@@ -83,7 +83,7 @@ internal sealed class CacheInvalidator(
         }
     }
 
-    // 按 UTF-8 字节上限分批拼装通知载荷，换行符作为分隔符禁止出现在标签内
+    // 按 UTF-8 字节上限分批拼装，标签禁止含换行符
     private static IEnumerable<string> Split(IReadOnlyCollection<string> tags, int maxBytes)
     {
         var current = new StringBuilder();

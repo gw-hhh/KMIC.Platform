@@ -8,7 +8,7 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Kmic.BuildingBlocks.Analyzers.Generators;
 
-/// <summary>实体列注释生成器，收集实体与记录类型属性的 XML summary 生成静态字典，供 EF 配置读取</summary>
+/// <summary>实体列注释生成器，收集实体及记录属性 summary</summary>
 [Generator(LanguageNames.CSharp)]
 public sealed class EntityCommentGenerator : IIncrementalGenerator
 {

@@ -4,8 +4,7 @@ using Kmic.BuildingBlocks.Domain.Results;
 
 namespace Kmic.BuildingBlocks.Application.Querying;
 
-/// <summary>列表枚举筛选辅助工具</summary>
-/// <remarks>将编码字符串列表转换为强类型枚举值，供 LINQ 中直接执行 <c>values.Contains(x.Status)</c>。</remarks>
+/// <summary>枚举筛选辅助，将编码列表转为强类型供 LINQ Contains 过滤</summary>
 public static class EnumerationFilter
 {
     public static Result<IReadOnlyList<TEnumeration>> Parse<TEnumeration>(IReadOnlyList<string>? codes, string field)

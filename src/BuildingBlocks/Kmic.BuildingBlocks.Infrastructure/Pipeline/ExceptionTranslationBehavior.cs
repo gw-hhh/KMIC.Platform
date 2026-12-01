@@ -15,8 +15,8 @@ using Npgsql;
 
 namespace Kmic.BuildingBlocks.Infrastructure.Pipeline;
 
-/// <summary>将并发冲突、唯一约束、消息暂停及提交结果未知等底层异常转换为统一领域错误</summary>
-/// <remarks>须注册在事务行为外层，才能捕获提交阶段及保存时抛出的异常。</remarks>
+/// <summary>将底层数据库与消息异常转换为统一领域错误</summary>
+/// <remarks>须注册在事务行为外层，以捕获提交和保存异常</remarks>
 public sealed class ExceptionTranslationBehavior<TMessage, TResponse>(
     UseCaseCatalog catalog,
     IExecutionContext execution,
@@ -47,8 +47,7 @@ public sealed class ExceptionTranslationBehavior<TMessage, TResponse>(
         }
         catch (CommitOutcomeUnknownException exception)
         {
-            // 内层幂等行为未拦截住此异常时，说明非幂等命令结果未知，或幂等命令已确认未提交（幂等记录已释放）
-            // 仅幂等命令允许调用方使用原幂等键重试，非幂等命令需提示刷新确认
+            // 未被幂等行为拦截表示非幂等结果未知或幂等已确认未提交；仅幂等允许原键重试
             metrics.CommitOutcomeUnknown(execution.Origin.ToString());
             PipelineLog.CommitOutcomeUnknown(logger, exception, typeof(TMessage).Name);
             return TResponse.Fail(CommonErrors.ResultUnknown.WithMetadata(ErrorMetadataKeys.Retryable, catalog.Get(typeof(TMessage)).Idempotent));

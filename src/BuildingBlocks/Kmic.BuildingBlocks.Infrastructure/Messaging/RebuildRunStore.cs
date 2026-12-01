@@ -109,7 +109,7 @@ internal sealed class RebuildRunStore(ModuleFrameworkTables tables, DataSources 
         {
             AddCounts(complete, runId, scanned, missing);
 
-            // 若当前轮次已被运维放弃或标记失败，则不再变更订阅状态，保留初始化标记供后续轮次处理
+            // 轮次已被放弃或失败时，保留初始化标记供后续处理
             if (await complete.ExecuteNonQueryAsync(ct) == 0)
             {
                 return;

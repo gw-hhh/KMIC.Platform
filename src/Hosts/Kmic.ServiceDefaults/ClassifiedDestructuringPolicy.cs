@@ -38,7 +38,7 @@ internal sealed class ClassifiedDestructuringPolicy : IDestructuringPolicy
         return true;
     }
 
-    // 仅处理标注了数据分类的普通对象；基元类型、字符串、集合与枚举交由默认解构策略处理
+    // 仅处理带数据分类的普通对象，其余走默认解构
     private static ClassifiedType? Read(Type type)
     {
         if (type.IsPrimitive || type.IsEnum || type == typeof(string) || type.IsArray || typeof(System.Collections.IEnumerable).IsAssignableFrom(type))

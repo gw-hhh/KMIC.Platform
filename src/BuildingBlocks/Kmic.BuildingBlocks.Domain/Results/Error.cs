@@ -3,12 +3,8 @@ using System.Text.RegularExpressions;
 
 namespace Kmic.BuildingBlocks.Domain.Results;
 
-/// <summary>
-/// 业务错误描述
-/// </summary>
-/// <remarks>
-/// 仅限在各模块的 *Errors 静态类中创建
-/// </remarks>
+/// <summary>业务错误描述</summary>
+/// <remarks>仅限在各模块的 *Errors 静态类中创建</remarks>
 public sealed partial record Error
 {
     private Error(string code, ErrorType type, string message, IReadOnlyList<FieldError> fieldErrors)
@@ -26,39 +22,25 @@ public sealed partial record Error
         FieldErrors = fieldErrors;
     }
 
-    /// <summary>
-    /// 错误码（例如 Sample.NoItems）
-    /// </summary>
+    /// <summary>错误码，如 Sample.NoItems</summary>
     public string Code { get; }
 
-    /// <summary>
-    /// 错误类型
-    /// </summary>
+    /// <summary>错误类型</summary>
     public ErrorType Type { get; }
 
-    /// <summary>
-    /// 面向调用方的提示信息
-    /// </summary>
+    /// <summary>面向调用方的提示信息</summary>
     public string Message { get; }
 
-    /// <summary>
-    /// 错误详情说明
-    /// </summary>
+    /// <summary>错误详情说明</summary>
     public string? Detail { get; private init; }
 
-    /// <summary>
-    /// 错误详情模板参数
-    /// </summary>
+    /// <summary>错误详情模板参数</summary>
     public IReadOnlyList<object?> DetailArgs { get; private init; } = [];
 
-    /// <summary>
-    /// 字段级校验错误列表
-    /// </summary>
+    /// <summary>字段级校验错误列表</summary>
     public IReadOnlyList<FieldError> FieldErrors { get; }
 
-    /// <summary>
-    /// 附加元数据
-    /// </summary>
+    /// <summary>附加元数据</summary>
     public IReadOnlyDictionary<string, object?> Metadata { get; private init; } = FrozenDictionary<string, object?>.Empty;
 
     /// <summary>创建参数校验失败错误，对应 HTTP 400</summary>
@@ -83,7 +65,7 @@ public sealed partial record Error
     /// <summary>创建未认证或凭据无效错误，对应 HTTP 401，仅用于认证流程</summary>
     public static Error Unauthenticated(string code, string message) => new(code, ErrorType.Unauthenticated, message, []);
 
-    /// <summary>创建限流错误，对应 HTTP 429，需等待 <paramref name="retryAfter" /> 后重试</summary>
+    /// <summary>创建限流错误，对应 HTTP 429</summary>
     public static Error TooManyRequests(string code, string message, TimeSpan retryAfter) =>
         // HTTP Retry-After 须为整数秒，向上取整避免短间隔被截断为 0
         new Error(code, ErrorType.TooManyRequests, message, []).WithMetadata(ErrorMetadataKeys.RetryAfterSeconds, (int)Math.Ceiling(retryAfter.TotalSeconds));

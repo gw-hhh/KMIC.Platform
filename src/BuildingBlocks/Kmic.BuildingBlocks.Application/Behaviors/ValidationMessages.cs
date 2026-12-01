@@ -8,7 +8,7 @@ using FluentValidation.Resources;
 namespace Kmic.BuildingBlocks.Application.Behaviors;
 
 // 配置中文校验提示，并从编译期生成的 DisplayNames 字典解析字段中文名
-// 若校验规则显式调用了 WithName 或 WithMessage，FluentValidation 会优先使用自定义文案
+// 显式调用 WithName 或 WithMessage 时优先使用自定义文案
 internal static class ValidationMessages
 {
     private const string GeneratedTypeName = "Kmic.Generated.DisplayNames";

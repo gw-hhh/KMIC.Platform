@@ -2,12 +2,7 @@ using Kmic.BuildingBlocks.Contracts.Messaging;
 
 namespace Kmic.BuildingBlocks.Contracts.Jobs;
 
-/// <summary>
-/// 用户提交的后台作业完成事件
-/// </summary>
-/// <remarks>
-/// 系统自动提交的作业不发布此事件
-/// </remarks>
+/// <summary>用户提交的后台作业完成事件，系统自动提交的作业不发布</summary>
 [IntegrationMessage("Framework.BackgroundJobFinished")]
 public sealed record BackgroundJobFinished : IIntegrationEvent
 {

@@ -12,7 +12,6 @@ public interface IModuleJobStore
     /// <summary>按 ID 获取作业详情，不存在时返回 null</summary>
     Task<JobView?> FindAsync(Guid id, CancellationToken ct);
 
-    /// <summary>请求取消指定作业</summary>
-    /// <remarks>若作业已处于终态或不存在，返回 false。</remarks>
+    /// <summary>请求取消指定作业，已终态或不存在时返回 false</summary>
     Task<bool> RequestCancelAsync(Guid id, UserId by, CancellationToken ct);
 }

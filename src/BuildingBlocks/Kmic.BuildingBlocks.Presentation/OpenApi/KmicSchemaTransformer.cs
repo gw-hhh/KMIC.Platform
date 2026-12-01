@@ -15,7 +15,7 @@ internal sealed class KmicSchemaTransformer : IOpenApiSchemaTransformer
     {
         var underlying = Nullable.GetUnderlyingType(context.JsonTypeInfo.Type);
         var type = underlying ?? context.JsonTypeInfo.Type;
-        // 具备自定义 JSON 转换器的值类型不会自动生成 schema.Type，需结合 Nullable<T> 判断可空性
+        // 自定义转换器的值类型无自动 schema.Type，需结合 Nullable<T> 判空
         var nullable = underlying is not null || (schema.Type is { } existing && existing.HasFlag(JsonSchemaType.Null));
         MarkDictionaryField(schema, context.JsonPropertyInfo);
         if (type.IsValueType && typeof(IStronglyTypedId).IsAssignableFrom(type))
@@ -51,7 +51,7 @@ internal sealed class KmicSchemaTransformer : IOpenApiSchemaTransformer
         schema.Items = null;
     }
 
-    // 标记 [Dictionary] 的属性用于前端字典编码翻译；对于主构造函数位置参数，特性位于关联构造函数参数上，需一并读取
+    // 主构造函数参数上的 [Dictionary] 挂在关联参数上，需一并读取
     private static void MarkDictionaryField(OpenApiSchema schema, JsonPropertyInfo? property)
     {
         var declared = property?.AttributeProvider?.GetCustomAttributes(typeof(DictionaryAttribute), inherit: false)

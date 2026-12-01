@@ -7,7 +7,7 @@ namespace Kmic.BuildingBlocks.Infrastructure.Persistence;
 
 internal static class UniqueConstraintErrors
 {
-    // 避免存入模型注解而污染迁移快照；由于 EF Core 在进程生命周期内仅构建一次模型且仅收集一次，故缓存于静态字段中
+    // 缓存于静态字段而非模型注解，避免污染迁移快照
     private static readonly ConcurrentDictionary<(string Schema, string Constraint), Error> _errors = new();
 
     public static Error? Find(string? schema, string? constraint) =>

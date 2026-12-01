@@ -41,8 +41,7 @@ internal sealed class ScheduledJobControl(
             return ScheduledJobTriggerOutcome.NotFound;
         }
 
-        // 同一任务禁止并发执行；用事务级咨询锁将“查忙”与“派发触发器”串行化，
-        // 防止两个并发手动触发在入队前都读到空闲而导致队列积压重复执行
+        // 咨询锁串行化“查忙”与“派发”，防并发手动触发重复入队
         await using var connection = await dataSources.Transactions(CallOrigin.ScheduledJob).OpenConnectionAsync(ct);
         await using var transaction = await connection.BeginTransactionAsync(ct);
         await using (var command = new NpgsqlCommand("SELECT pg_advisory_xact_lock(hashtext('Kmic.ScheduledJobTrigger:' || @name))", connection, transaction))
@@ -89,7 +88,7 @@ internal sealed class ScheduledJobControl(
         return new CronPreview(null, times);
     }
 
-    // 查询集群共享表以覆盖跨实例场景：检查任务是否已被领取、正在执行（含即将按计划触发）或存在待执行的手动触发
+    // 查集群共享表确认是否正在执行或存在待执行触发
     private static async Task<bool> IsBusyAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, string name, CancellationToken ct)
     {
         await using var command = new NpgsqlCommand(

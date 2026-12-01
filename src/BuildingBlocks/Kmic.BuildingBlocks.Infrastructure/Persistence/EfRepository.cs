@@ -32,7 +32,7 @@ public abstract class EfRepository<TContext, TAggregate, TId>(TContext context) 
         var aggregate = await Aggregate(Set).AsSplitQuery().SingleOrDefaultAsync(HasId(id), ct);
         if (aggregate is null)
         {
-            // 对外统一返回 NotFound 防止探测记录是否存在；同时向安全事件日志区分“确实不存在”与“被数据权限过滤”
+            // 统一返回 NotFound 防探测，安全日志区分不存在与越权
             await RecordIfOutOfScopeAsync(id, ct);
             return NotFound;
         }
@@ -42,7 +42,7 @@ public abstract class EfRepository<TContext, TAggregate, TId>(TContext context) 
 
     public async Task<Result<TAggregate>> GetForUpdateLockedAsync(TId id, long? expectedVersion, CancellationToken ct)
     {
-        // 必须先对聚合根行加悲观行锁再执行拆分查询：若先读后锁，在 Read Committed 下会拿到加锁前的旧快照
+        // 先加行锁再拆分查询，防 Read Committed 下读到旧快照
         await LockAsync(id, ct);
         return await GetForUpdateAsync(id, expectedVersion, ct);
     }
@@ -60,7 +60,7 @@ public abstract class EfRepository<TContext, TAggregate, TId>(TContext context) 
     }
 
     /// <summary>恢复已软删除的聚合</summary>
-    /// <remarks>模块仓储接口只需声明同名方法即可暴露；若聚合未实现 <see cref="ISoftDeletable"/> 将抛出异常。</remarks>
+    /// <remarks>仓储接口声明同名方法即可暴露；未实现 ISoftDeletable 时抛异常</remarks>
     public async Task<Result<TAggregate>> RestoreAsync(TId id, long? expectedVersion, CancellationToken ct)
     {
         if (!typeof(ISoftDeletable).IsAssignableFrom(typeof(TAggregate)))
@@ -92,7 +92,7 @@ public abstract class EfRepository<TContext, TAggregate, TId>(TContext context) 
     protected virtual IQueryable<TAggregate> Aggregate(IQueryable<TAggregate> set) => set;
 
     /// <summary>按条件直接批量更新聚合根</summary>
-    /// <remarks>必须在事务内调用；由于绕过变更跟踪直接执行 SQL，同命令内勿再经仓储读写同一批记录，且不会触发领域事件或审计日志。</remarks>
+    /// <remarks>须在事务内调用；绕过跟踪直推 SQL，同命令勿再读写同批记录，不触发事件与审计</remarks>
     protected async Task<int> UpdateWhereAsync(
         Expression<Func<TAggregate, bool>> condition,
         Action<UpdateSettersBuilder<TAggregate>> setters,
@@ -104,7 +104,7 @@ public abstract class EfRepository<TContext, TAggregate, TId>(TContext context) 
 
         var now = context.Services.Time.GetUtcNow();
         var actor = SaveRules.Actor(context.Services.Execution.User);
-        // 直接下推批量 UPDATE，绕过 EF 变更跟踪与 SaveRules，因此须手动推进审计字段与并发版本号
+        // 直推批量 UPDATE 绕过变更跟踪，须手动推进审计字段与版本号
         return await Set.Where(condition).ExecuteUpdateAsync(
             update =>
             {

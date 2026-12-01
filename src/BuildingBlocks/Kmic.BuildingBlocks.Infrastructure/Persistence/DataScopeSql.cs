@@ -31,7 +31,7 @@ internal sealed partial class DataScopeSql(IDataScope scope) : IDataScopeSql
             arguments.Add(owner.Value);
         }
 
-        // 若指定了组织列则始终附加过滤条件：当范围中无可用组织时数组为空，条件恒为假，与实体过滤器的 Contains 语义一致
+        // 无可用组织时为空数组使条件恒假，与实体过滤器 Contains 语义一致
         if (orgUnitColumn is not null)
         {
             parts.Add($"{orgUnitColumn} = ANY({{{arguments.Count}}})");

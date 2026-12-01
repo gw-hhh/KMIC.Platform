@@ -4,12 +4,8 @@ using Kmic.BuildingBlocks.Domain.Results;
 
 namespace Kmic.BuildingBlocks.Domain.StateMachines;
 
-/// <summary>
-/// 聚合根状态机
-/// </summary>
-/// <remarks>
-/// 应在聚合根中声明为 private static readonly 字段
-/// </remarks>
+/// <summary>聚合根状态机</summary>
+/// <remarks>应在聚合根中声明为 private static readonly 字段</remarks>
 public sealed class StateMachine<TAggregate, TState, TAction>
     where TAggregate : class, IAggregateRoot
     where TState : notnull
@@ -32,12 +28,8 @@ public sealed class StateMachine<TAggregate, TState, TAction>
         Record(aggregate, null, StateCodes.Of(_definition.Initial), StateTransition.CreateActionCode, reason);
     }
 
-    /// <summary>
-    /// 执行状态流转动作
-    /// </summary>
-    /// <remarks>
-    /// 仅变更状态并记录流转，不自动发布领域事件，需由聚合根自行调用 Raise
-    /// </remarks>
+    /// <summary>执行状态流转</summary>
+    /// <remarks>仅变更状态并记录流转，不自动发布领域事件，须由聚合根自行调用 Raise</remarks>
     public Result Fire(TAggregate aggregate, TAction action, string? reason)
     {
         ArgumentNullException.ThrowIfNull(aggregate);

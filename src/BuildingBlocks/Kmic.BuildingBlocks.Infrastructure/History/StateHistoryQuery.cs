@@ -16,7 +16,7 @@ internal sealed class StateHistoryQuery(ModuleQueryContexts contexts, IActorRefe
         where TAggregate : IAggregateRoot
     {
         var db = contexts.Get(ModuleNames.Of(typeof(TAggregate)));
-        // 同毫秒内可能连续发生多次流转，追加 UUID v7 主键排序以保证时间线稳定
+        // 追加 UUID v7 主键排序，保证同毫秒内多次流转的顺序稳定
         var rows = await db.Set<StateHistoryRecord>(StateHistory.TableName(typeof(TAggregate)))
             .Where(r => r.AggregateId == aggregateId)
             .OrderBy(r => r.OccurredAt)

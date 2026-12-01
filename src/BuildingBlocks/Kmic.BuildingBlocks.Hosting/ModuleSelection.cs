@@ -7,8 +7,8 @@ namespace Kmic.BuildingBlocks.Hosting;
 
 internal static class ModuleSelection
 {
-    // checkAssemblyNames 仅用于测试，因测试模块无法置于 Kmic.{模块}.Application 程序集中
-    // 参考模块仅限开发与测试环境注册，即使未声明 onlyIn 也禁止在生产环境启用
+    // checkAssemblyNames 仅供测试跳过程序集名校验
+    // 参考模块禁止在生产环境启用，即使未传 onlyIn
     private const string ReferenceModule = "Sample";
 
     public static IReadOnlyList<HostModule> Select(IReadOnlyList<HostModule> registered, IHostEnvironment environment, IConfiguration configuration, bool checkAssemblyNames = true)

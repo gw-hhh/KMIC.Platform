@@ -9,7 +9,7 @@ public static class FrameworkProblems
     /// <summary>未登录或登录已失效</summary>
     public static readonly FrameworkProblem Unauthenticated = new("Common.Unauthenticated", StatusCodes.Status401Unauthorized, "请先登录");
 
-    /// <summary>当前角色不可用，仅 me 与 switch-role 允许访问，Identity 模块不得重复声明</summary>
+    /// <summary>当前角色不可用，Identity 模块不得重复声明</summary>
     public static readonly FrameworkProblem CurrentRoleUnavailable = new("Identity.CurrentRoleUnavailable", StatusCodes.Status403Forbidden, "当前角色已不可用，请重新选择角色");
 
     /// <summary>请求体无法解析、类型不符、含未知字段或路由参数格式错误</summary>

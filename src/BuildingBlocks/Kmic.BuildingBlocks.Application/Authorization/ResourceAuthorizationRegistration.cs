@@ -5,7 +5,6 @@ namespace Kmic.BuildingBlocks.Application.Authorization;
 
 internal static class ResourceAuthorizationRegistration
 {
-    // 注册策略、授权器和可用动作，返回动作目录引用的权限点
     public static IReadOnlyList<PermissionReference> AddResourceAuthorization(this IServiceCollection services, IEnumerable<Type> types)
     {
         var candidates = types.Where(t => t is { IsClass: true, IsAbstract: false, IsGenericTypeDefinition: false }).Distinct().ToList();

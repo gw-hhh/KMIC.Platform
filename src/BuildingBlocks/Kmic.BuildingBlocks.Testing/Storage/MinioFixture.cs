@@ -5,12 +5,8 @@ using Xunit;
 
 namespace Kmic.BuildingBlocks.Testing.Storage;
 
-/// <summary>
-/// 测试用 MinIO 容器夹具，供 S3 存储测试共用
-/// </summary>
-/// <remarks>
-/// 可通过环境变量 KMIC_TEST_MINIO_IMAGE 覆盖默认镜像
-/// </remarks>
+/// <summary>测试用 MinIO 容器夹具</summary>
+/// <remarks>可通过 KMIC_TEST_MINIO_IMAGE 覆盖默认镜像</remarks>
 public sealed class MinioFixture : IAsyncLifetime
 {
     private const string DefaultImage = "kmic/minio:RELEASE.2025-10-15T17-29-55Z";

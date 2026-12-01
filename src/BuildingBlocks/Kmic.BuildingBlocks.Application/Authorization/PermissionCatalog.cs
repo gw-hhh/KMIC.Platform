@@ -36,7 +36,7 @@ public sealed partial class PermissionCatalog
             problems.Add($"权限点 {duplicated.Key} 重复声明。");
         }
 
-        // 校验历史更名映射：旧编码必须已停用且不得被多个现行权限点同时继承，避免启动同步时映射歧义
+        // 历史旧编码须已停用且不可被多个权限点继承，避免同步歧义
         var codes = permissions.Select(p => p.Code).ToHashSet(StringComparer.Ordinal);
         foreach (var renamed in permissions.Where(p => p.RenamedFrom is not null))
         {
@@ -70,7 +70,7 @@ public sealed partial class PermissionCatalog
 
     public bool Contains(string code) => _byCode.ContainsKey(code);
 
-    /// <summary>核对用例与外部引用的权限点是否存在，并校验敏感权限是否已声明审计</summary>
+    /// <summary>校验引用权限点是否存在，以及敏感权限是否已声明审计</summary>
     public void Verify(UseCaseCatalog useCases, IEnumerable<PermissionReference> references)
     {
         ArgumentNullException.ThrowIfNull(useCases);

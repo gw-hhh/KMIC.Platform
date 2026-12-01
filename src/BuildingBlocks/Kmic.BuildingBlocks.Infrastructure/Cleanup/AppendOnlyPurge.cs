@@ -23,7 +23,7 @@ public static class AppendOnlyPurge
         ["security-event"] = SecurityEvent,
     };
 
-    /// <summary>分批删除早于 before 的记录并每批独立提交，目标表尚未创建时返回 null</summary>
+    /// <summary>分批删除早于 before 的记录，表不存在时返回 null</summary>
     public static async Task<long?> RunAsync(NpgsqlDataSource database, string table, DateTimeOffset before, int batchSize, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(database);

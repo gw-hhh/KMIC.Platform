@@ -9,6 +9,6 @@ public sealed class ExternalClientOptions
     /// <summary>单次请求尝试超时时间</summary>
     public TimeSpan AttemptTimeout { get; set; } = TimeSpan.FromSeconds(10);
 
-    /// <summary>GET 与 HEAD 读请求失败时是否自动重试，写请求不重试</summary>
+    /// <summary>是否自动重试 GET/HEAD 读请求（写请求不重试）</summary>
     public bool RetryReads { get; set; } = true;
 }

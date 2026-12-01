@@ -3,7 +3,7 @@ using Kmic.BuildingBlocks.Domain.Results;
 namespace Kmic.BuildingBlocks.Application.Jobs;
 
 /// <summary>后台作业处理器</summary>
-/// <remarks>外层不持有数据库事务，处理器须通过 ISender 发送查询与命令，或通过 <see cref="IJobContext.SendBatchAsync"/> 分批提交。</remarks>
+/// <remarks>外层无数据库事务，须通过 ISender 或 <see cref="IJobContext.SendBatchAsync"/> 提交</remarks>
 public interface IJobHandler<in TJob>
     where TJob : IBackgroundJob
 {

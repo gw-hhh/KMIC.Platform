@@ -30,7 +30,7 @@ internal sealed class MessagingAdmission(TimeProvider time)
         AdmissionState.Normal => true,
         AdmissionState.Hard => false,
 
-        // 软线仅拦截 HTTP 请求与后台作业，允许消息处理衍生消息（确保队列排空）及定时清理任务继续执行
+        // 软线仅拦截 HTTP 与后台作业，放行消息衍生与清理任务
         _ => exemptFromSoftLine || origin is not (CallOrigin.Http or CallOrigin.BackgroundJob),
     };
 

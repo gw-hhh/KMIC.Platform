@@ -44,7 +44,7 @@ public sealed record TestIdentity : IAccessContext
 
     public bool PasswordChangeRequired { get; init; }
 
-    /// <summary>创建新用户，默认无权限点、仅本人数据范围且不属于任何组织</summary>
+    /// <summary>创建新用户，默认无权限、仅本人范围且无组织</summary>
     public static TestIdentity User(string displayName)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(displayName);
@@ -64,7 +64,7 @@ public sealed record TestIdentity : IAccessContext
             ? this with { OrgUnitId = orgUnit }
             : throw new ArgumentException("组织单元不在当前测试组织树中，请先调用 InTree。", nameof(orgUnit));
 
-    /// <summary>切换为新角色，自动更新角色 ID 与授权版本号，并保留原有范围起点</summary>
+    /// <summary>切换为新角色，更新角色 ID 与授权版本并保留范围起点</summary>
     public TestIdentity WithRole(Action<TestRoleBuilder> configure)
     {
         ArgumentNullException.ThrowIfNull(configure);
@@ -91,7 +91,7 @@ public sealed record TestIdentity : IAccessContext
     /// <summary>标记用户必须先修改密码</summary>
     public TestIdentity MustChangePassword() => this with { PasswordChangeRequired = true };
 
-    /// <summary>返回清空角色权限后的身份副本，用于模拟当前角色被收回后的用户上下文</summary>
+    /// <summary>返回清空角色权限后的身份副本，模拟角色被收回</summary>
     public TestIdentity WithoutRolePrivileges() =>
         this with
         {

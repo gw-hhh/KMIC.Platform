@@ -9,7 +9,6 @@ public sealed class PermissionAttribute(string displayName) : Attribute
     /// <summary>是否属于物理删除、模拟登录、全量导出等高风险敏感操作</summary>
     public bool Sensitive { get; init; }
 
-    /// <summary>权限点更名前的旧编码</summary>
-    /// <remarks>用于多环境启动同步时平滑迁移历史授权，待所有环境完成一次同步后方可移除。</remarks>
+    /// <summary>权限点更名前的旧编码，供启动同步迁移授权，各环境同步完成后可移除</summary>
     public string? RenamedFrom { get; init; }
 }

@@ -1,10 +1,10 @@
 namespace Kmic.BuildingBlocks.Contracts.Notifications;
 
-/// <summary>声明通知模板，标注于模板数据模型之上</summary>
+/// <summary>声明通知模板</summary>
 [AttributeUsage(AttributeTargets.Class, AllowMultiple = false, Inherited = false)]
 public sealed class NotificationTemplateAttribute(string key, string displayName) : Attribute
 {
-    /// <summary>默认发件账号配置名，对应部署配置 Notifications:Email:Senders 下的节点</summary>
+    /// <summary>默认发件账号名，对应 Notifications:Email:Senders</summary>
     public const string DefaultSenderProfile = "Default";
 
     /// <summary>模板键</summary>
@@ -19,11 +19,7 @@ public sealed class NotificationTemplateAttribute(string key, string displayName
     /// <summary>发件账号名，仅对邮件渠道生效</summary>
     public string SenderProfile { get; init; } = DefaultSenderProfile;
 
-    /// <summary>
-    /// 是否含短时凭据，例如验证码
-    /// </summary>
-    /// <remarks>
-    /// 启用时仅限通过 <c>SendSecretNotification</c> 发送
-    /// </remarks>
+    /// <summary>是否含短时凭据，如验证码</summary>
+    /// <remarks>启用时仅限通过 SendSecretNotification 发送</remarks>
     public bool CarriesSecret { get; init; }
 }

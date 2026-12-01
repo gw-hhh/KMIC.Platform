@@ -14,7 +14,7 @@ public static class BackgroundProcessingServiceCollectionExtensions
     /// <remarks>须赋给 HostOptions.ShutdownTimeout，且容器停止宽限期应大于此值</remarks>
     public static readonly TimeSpan ShutdownTimeout = TimeSpan.FromSeconds(45);
 
-    /// <summary>解析逗号分隔的实例角色配置，如 Api,Worker，未配置或含未知角色时拒绝启动</summary>
+    /// <summary>解析逗号分隔的角色配置，无效时拒绝启动</summary>
     public static HostRoles ParseRoles(string? configured)
     {
         var roles = HostRoles.None;
@@ -31,8 +31,8 @@ public static class BackgroundProcessingServiceCollectionExtensions
         return roles == HostRoles.None ? throw new InvalidOperationException("未配置 Kmic:Roles，至少须包含 Api 或 Worker 之一。") : roles;
     }
 
-    /// <summary>按实例角色注册启动任务、实例心跳、积压采样、准入控制、调度器及后台工作器</summary>
-    /// <remarks>未启用 Worker 角色时不会运行后台消费者，并会将 Worker 数据库连接池上限置 0</remarks>
+    /// <summary>按角色注册启动任务与全部后台基础设施服务</summary>
+    /// <remarks>未启用 Worker 时不运行消费者，且将 Worker 连接池置 0</remarks>
     public static IServiceCollection AddKmicBackgroundProcessing(this IServiceCollection services, HostRoles roles)
     {
         ArgumentNullException.ThrowIfNull(services);
@@ -56,7 +56,7 @@ public static class BackgroundProcessingServiceCollectionExtensions
         }
         else
         {
-            // 纯 Api 实例不运行后台工作器，关闭 Worker 连接池以避免占用空闲连接
+            // 纯 Api 实例关闭 Worker 连接池，避免占用空闲连接
             services.Configure<DatabaseOptions>(o => o.Worker.StreamMaxPoolSize = 0);
         }
 

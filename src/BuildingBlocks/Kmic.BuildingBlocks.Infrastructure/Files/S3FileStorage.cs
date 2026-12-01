@@ -6,7 +6,7 @@ using Amazon.S3.Model;
 
 namespace Kmic.BuildingBlocks.Infrastructure.Files;
 
-/// <summary>S3 兼容对象存储，生产环境对接阿里云 OSS，开发与测试环境对接 MinIO</summary>
+/// <summary>S3 兼容对象存储（生产对接 OSS，开发测试对接 MinIO）</summary>
 public sealed class S3FileStorage : IFileStorage, IDisposable
 {
     private readonly AmazonS3Client _client;
@@ -32,7 +32,7 @@ public sealed class S3FileStorage : IFileStorage, IDisposable
                 AuthenticationRegion = options.Region,
                 ForcePathStyle = options.ForcePathStyle,
                 UseHttp = _plainHttp,
-                // 仅在接口明确要求时计算或校验请求摘要，兼容 MinIO 与阿里云 OSS 的 S3 协议实现
+                // 仅在接口要求时计算/校验摘要，兼容 MinIO 与 OSS
                 RequestChecksumCalculation = RequestChecksumCalculation.WHEN_REQUIRED,
                 ResponseChecksumValidation = ResponseChecksumValidation.WHEN_REQUIRED,
             });
@@ -98,7 +98,7 @@ public sealed class S3FileStorage : IFileStorage, IDisposable
             Expires = _time.GetUtcNow().UtcDateTime + validFor,
             ResponseHeaderOverrides = new ResponseHeaderOverrides
             {
-                // 强制以附件形式下载并按 RFC 5987 编码文件名，避免浏览器直接内联渲染不可信内容
+                // 强制附件下载并按 RFC 5987 编码文件名，防浏览器内联渲染
                 ContentDisposition = $"attachment; filename*=UTF-8''{Uri.EscapeDataString(downloadName)}",
             },
         });

@@ -8,7 +8,6 @@ public interface IAccessContextLoader
     /// <summary>为已认证请求加载访问上下文</summary>
     Task<AccessLoadResult> LoadForRequestAsync(UserId user, SessionId session, RoleId role, CancellationToken ct);
 
-    /// <summary>后台作业启动时按提交人及提交时角色重新加载访问上下文</summary>
-    /// <remarks>若用户已禁用、已锁定或提交时角色已被收回，则返回 null。</remarks>
+    /// <summary>为后台作业加载访问上下文，用户不可用或角色失效时返回 null</summary>
     Task<IAccessContext?> LoadForJobAsync(UserId user, RoleId role, CancellationToken ct);
 }

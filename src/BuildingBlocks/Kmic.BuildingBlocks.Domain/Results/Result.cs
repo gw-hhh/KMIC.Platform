@@ -7,7 +7,7 @@ public class Result : IResultFactory<Result>
 
     private readonly Error? _error;
 
-    /// <summary>初始化操作结果，<paramref name="error" /> 为 null 表示成功</summary>
+    /// <summary>构造操作结果，error 为 null 时表示成功</summary>
     protected Result(Error? error) => _error = error;
 
     public bool IsSuccess => _error is null;

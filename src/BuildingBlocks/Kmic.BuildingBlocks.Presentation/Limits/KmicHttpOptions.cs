@@ -4,7 +4,7 @@ using Kmic.BuildingBlocks.Application.Time;
 
 namespace Kmic.BuildingBlocks.Presentation.Limits;
 
-/// <summary>接口层运行与限流部署配置，按单实例本地计数，多实例部署时整体上限按实例数倍增</summary>
+/// <summary>接口层运行与限流配置，按单实例本地计数</summary>
 public sealed class KmicHttpOptions : IValidatableObject
 {
     public const string Section = "Kmic:Http";
@@ -29,7 +29,7 @@ public sealed class KmicHttpOptions : IValidatableObject
     [Range(1024, 100_000_000)]
     public long MaxRequestBodyBytes { get; init; } = 1_048_576;
 
-    /// <summary>可信代理 CIDR 网段列表，如 10.0.0.0/16，为空时不采信转发头</summary>
+    /// <summary>可信代理 CIDR 列表，为空时不采信转发头</summary>
     public IReadOnlyList<string> TrustedProxies { get; init; } = [];
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)

@@ -87,7 +87,7 @@ internal sealed class OutboxDispatcher(
             .Where(r => string.Equals(r.MessageType, message.MessageType, StringComparison.Ordinal))
             .GroupBy(r => r.Module, StringComparer.Ordinal)
             .ToList();
-        // 任一订阅方模块未在当前实例注册时拒绝部分投递，记为失败以便后续重试或告警
+        // 任一订阅模块未注册时拒绝部分投递，记为失败以待重试
         if (targets.FirstOrDefault(t => !tables.Contains(t.Key)) is { } unknown)
         {
             return await RecordFailureAsync(module, message, token, $"订阅方模块 {unknown.Key} 未在当前实例注册。", null, ct);
@@ -118,7 +118,7 @@ internal sealed class OutboxDispatcher(
         await using var connection = await Database.OpenConnectionAsync(ct);
         await using var transaction = await connection.BeginTransactionAsync(ct);
 
-        // 行锁持续至事务提交，确保复核通过后该记录不会被其他实例接管、标记或清理
+        // 行锁持续至提交，防止复核后被其他实例接管或清理
         await using (var recheck = new NpgsqlCommand(
             $"""
             SELECT 1 FROM {tables.For(module).Outbox}

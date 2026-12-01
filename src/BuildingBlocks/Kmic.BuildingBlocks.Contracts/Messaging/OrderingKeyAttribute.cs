@@ -1,11 +1,6 @@
 namespace Kmic.BuildingBlocks.Contracts.Messaging;
 
-/// <summary>
-/// 业务事实事件的顺序键
-/// </summary>
-/// <remarks>
-/// 快照事件无需标注，默认以 SourceId 作为顺序键
-/// </remarks>
+/// <summary>声明业务事实事件的顺序键，快照事件默认以 SourceId 为顺序键</summary>
 [AttributeUsage(AttributeTargets.Class, AllowMultiple = false, Inherited = false)]
 public sealed class OrderingKeyAttribute(string propertyName) : Attribute
 {

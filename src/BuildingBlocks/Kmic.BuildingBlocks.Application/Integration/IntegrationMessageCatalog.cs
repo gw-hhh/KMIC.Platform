@@ -52,8 +52,7 @@ public sealed class IntegrationMessageCatalog
         return problems.Count > 0 ? throw new DeclarationException("集成消息声明", problems) : new IntegrationMessageCatalog(messages);
     }
 
-    /// <summary>判断管理视图是否允许展示指定消息载荷</summary>
-    /// <remarks>携带敏感凭据的消息或目录中未登记的消息类型均隐藏载荷，避免凭据泄露或暴露未知格式。</remarks>
+    /// <summary>判断是否允许展示消息载荷，含敏感凭据或未登记类型均隐藏</summary>
     public bool CanShowPayload(string name, int version) => Find(name, version) is { CarriesSecret: false };
 
     internal IntegrationMessageType Describe(Type messageType) =>

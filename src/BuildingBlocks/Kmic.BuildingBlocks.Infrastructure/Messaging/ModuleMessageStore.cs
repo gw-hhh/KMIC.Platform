@@ -58,7 +58,7 @@ internal sealed class ModuleMessageStore(string module, ModuleFrameworkTables ta
                 catalog.All.Any(s => s.IsOrdered && string.Equals(s.Name, subscription, StringComparison.Ordinal)) ? inboxReader.GetInt64(5) : 0);
         }
 
-        // 补全当前实例已声明但尚无收件箱记录的订阅，以便监控看板区分“无积压”与“订阅不存在”
+        // 补全已声明但无记录的订阅，区分“无积压”与“不存在”
         foreach (var declared in catalog.All.Where(s => string.Equals(s.Module, module, StringComparison.Ordinal)).Select(s => s.Name).Distinct(StringComparer.Ordinal))
         {
             rows.TryAdd(declared, new SubscriptionBacklogInfo(declared, 0, TimeSpan.Zero, 0, 0, 0));
@@ -186,7 +186,7 @@ internal sealed class ModuleMessageStore(string module, ModuleFrameworkTables ta
         ArgumentNullException.ThrowIfNull(ids);
         ArgumentException.ThrowIfNullOrWhiteSpace(reason);
 
-        // 收件箱未设独立的“放弃原因”列，放弃原因将连同历史错误一并记录至错误说明字段
+        // 无独立放弃原因列，将原因追加到 LastError 前部
         await using var command = Writes.CreateCommand(
             $"""
             UPDATE {Tables.Inbox}

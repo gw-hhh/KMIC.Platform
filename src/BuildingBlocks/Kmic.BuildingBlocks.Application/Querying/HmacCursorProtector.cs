@@ -14,8 +14,7 @@ public sealed class HmacCursorProtector : ICursorProtector
 
     private readonly byte[] _key;
 
-    /// <summary>初始化游标签名器</summary>
-    /// <remarks>优先使用配置中的签名密钥；未配置时自动生成进程内随机密钥，仅适用于单实例开发或测试环境。</remarks>
+    /// <summary>初始化游标签名器，未配密钥时生成随机密钥（仅限单实例开发测试）</summary>
     public HmacCursorProtector(IOptions<CursorOptions> options)
     {
         ArgumentNullException.ThrowIfNull(options);

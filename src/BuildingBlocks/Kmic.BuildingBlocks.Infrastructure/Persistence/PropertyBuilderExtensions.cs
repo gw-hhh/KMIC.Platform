@@ -6,7 +6,7 @@ namespace Kmic.BuildingBlocks.Infrastructure.Persistence;
 public static class PropertyBuilderExtensions
 {
     /// <summary>映射为不限长度的文本列，仅限 string 属性</summary>
-    /// <remarks>模型校验要求所有字符串属性必须显式设置最大长度或调用此方法。</remarks>
+    /// <remarks>模型校验要求 string 属性须设最大长度或调用此方法</remarks>
     public static PropertyBuilder<TProperty> IsUnboundedText<TProperty>(this PropertyBuilder<TProperty> builder)
     {
         ArgumentNullException.ThrowIfNull(builder);
@@ -15,7 +15,7 @@ public static class PropertyBuilderExtensions
     }
 
     /// <summary>启用不区分大小写排序规则，仅限 string 属性</summary>
-    /// <remarks>此排序规则为非确定性规则，模糊匹配须使用 KmicFunctions 而不能直接调用 ILIKE。</remarks>
+    /// <remarks>非确定性排序规则，模糊匹配须用 KmicFunctions 禁直调 ILIKE</remarks>
     public static PropertyBuilder<TProperty> IsCaseInsensitive<TProperty>(this PropertyBuilder<TProperty> builder)
     {
         ArgumentNullException.ThrowIfNull(builder);
@@ -23,7 +23,7 @@ public static class PropertyBuilderExtensions
         return builder.UseCollation(Collations.CaseInsensitive);
     }
 
-    /// <summary>按预设配置小数精度，例如 <see cref="Precisions.Amount"/></summary>
+    /// <summary>按预设配置小数精度（如 Precisions.Amount）</summary>
     public static PropertyBuilder<TProperty> HasPrecision<TProperty>(this PropertyBuilder<TProperty> builder, DecimalPrecision precision)
     {
         ArgumentNullException.ThrowIfNull(builder);

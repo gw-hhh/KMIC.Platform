@@ -11,11 +11,11 @@ public abstract class ModuleEndpoints
     {
     }
 
-    /// <summary>发现当前模块的端点类型，默认扫描所在程序集全部 IEndpoint 实现，仅测试场景需重写</summary>
+    /// <summary>发现模块端点类型，默认扫描当前程序集全部 IEndpoint</summary>
     protected virtual IEnumerable<Type> FindEndpointTypes() =>
         GetType().Assembly.GetTypes().Where(t => t is { IsClass: true, IsAbstract: false } && typeof(IEndpoint).IsAssignableFrom(t));
 
-    // 按类型全名排序，确保注册顺序稳定，不受反射枚举顺序影响
+    // 按类型全名排序保证注册顺序稳定
     internal IEnumerable<IEndpoint> CreateEndpoints() => FindEndpointTypes()
         .OrderBy(t => t.FullName, StringComparer.Ordinal)
         .Select(t => (IEndpoint)(Activator.CreateInstance(t, nonPublic: true) ?? throw new InvalidOperationException($"无法创建端点 {t.FullName}。")));

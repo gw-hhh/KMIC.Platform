@@ -1,6 +1,5 @@
 namespace Kmic.BuildingBlocks.Application.UseCases;
 
-/// <summary>允许在强制修改密码状态下执行，如修改密码或退出登录</summary>
-/// <remarks>仅可与 [AllowAuthenticated] 组合使用。</remarks>
+/// <summary>允许强制改密状态下执行（如改密、登出），仅限与 [AllowAuthenticated] 叠加</summary>
 [AttributeUsage(AttributeTargets.Class, AllowMultiple = false, Inherited = false)]
 public sealed class AllowWhenPasswordChangeRequiredAttribute : Attribute;

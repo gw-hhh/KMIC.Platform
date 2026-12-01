@@ -153,7 +153,7 @@ internal sealed class MessageRouteAdmin(DataSources dataSources, ModuleFramework
         return new RedeliverResult(RouteAdminOutcome.Done, ids.Count, written);
     }
 
-    // 先以共享锁锁定来源 Outbox 行再写入 Inbox，防止并行清理任务删掉来源记录；多查一行用于判断是否超出补投上限
+    // 共享锁锁住来源 Outbox 防并行清理；多查一行以判定是否超限
     // 仅补投已投递消息，忽略待投递与死信记录
     private async Task<List<Guid>> LockSourceRowsAsync(
         NpgsqlConnection connection, NpgsqlTransaction transaction, string sourceModule, string messageType, long fromSeq, long toSeq, CancellationToken ct)
@@ -181,7 +181,7 @@ internal sealed class MessageRouteAdmin(DataSources dataSources, ModuleFramework
         return ids;
     }
 
-    // 写入列与正常投递保持一致并沿用来源发布序号，重复投递由 (消息, 订阅) 唯一约束拦截
+    // 沿用来源发布序号，重复投递由 (MessageId, Subscription) 唯一约束拦截
     private async Task<long> InsertAsync(
         NpgsqlConnection connection, NpgsqlTransaction transaction, string sourceModule, string targetModule, string subscription, List<Guid> ids, CancellationToken ct)
     {
@@ -204,7 +204,7 @@ internal sealed class MessageRouteAdmin(DataSources dataSources, ModuleFramework
         return await insert.ExecuteNonQueryAsync(ct);
     }
 
-    // 与启动期路由注册共用同一咨询锁键，避免终结、重新激活、补投与启动建路并发冲突
+    // 与启动路由注册共用咨询锁，防并发冲突
     private static async Task LockAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, CancellationToken ct)
     {
         await using var command = new NpgsqlCommand("SELECT pg_advisory_xact_lock(hashtext('Kmic.MessageRoutes'))", connection, transaction);
@@ -223,7 +223,7 @@ internal sealed class MessageRouteAdmin(DataSources dataSources, ModuleFramework
         return await reader.ReadAsync(ct) ? new RouteState(reader.GetInt16(0), reader.GetString(1)) : null;
     }
 
-    // 基于实例心跳登记的订阅清单执行包含匹配，超时未上报心跳的实例不计入活跃实例
+    // 匹配活跃实例（未超时心跳）的订阅清单
     private async Task<bool> IsDeclaredByLiveInstanceAsync(
         NpgsqlConnection connection, NpgsqlTransaction transaction, string messageType, string subscription, TimeSpan aliveWithin, CancellationToken ct)
     {

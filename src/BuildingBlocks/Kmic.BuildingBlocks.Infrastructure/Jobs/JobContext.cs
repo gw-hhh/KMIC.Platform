@@ -37,7 +37,7 @@ internal sealed class JobContext(
     // 占用已被其他执行器接管，立即中止本地执行并不再写入任何结果
     public bool TakenOver { get; private set; }
 
-    // 批次提交结果未知时立即中止，避免重复提交；后续由领取流程按是否支持续跑决定恢复策略
+    // 提交结果未知时立即中止，交由领取流程按能否续跑决定恢复
     public bool OutcomeUnknown { get; private set; }
 
     public T? GetCheckpoint<T>()
@@ -46,7 +46,7 @@ internal sealed class JobContext(
 
     public async ValueTask ReportProgressAsync(long done, long? total = null, string? message = null)
     {
-        // 按真实物理耗时节流写库，避免测试固定注入时钟导致进度汇报被跳过
+        // 按真实物理时钟节流写库，防测试固定时钟跳过进度汇报
         var now = TimeProvider.System.GetTimestamp();
         if (_lastProgress != long.MinValue && TimeProvider.System.GetElapsedTime(_lastProgress, now) < options.ProgressInterval)
         {
@@ -82,7 +82,7 @@ internal sealed class JobContext(
         }
     }
 
-    // 供框架内置作业使用的单页写入入口，将业务数据与检查点放在同一事务中原子提交
+    // 内置作业单页写入入口，业务数据与检查点同事务原子提交
     public async ValueTask<Result> WritePageAsync(Func<IServiceProvider, CancellationToken, Task> write, object checkpoint, long done)
     {
         ArgumentNullException.ThrowIfNull(write);
@@ -137,7 +137,7 @@ internal sealed class JobContext(
         var scope = scopes.CreateScope(CallOrigin.BackgroundJob, user, access);
         scope.ServiceProvider.GetRequiredService<CommandTransaction>().BeforeCommit(async (db, _, ct) =>
         {
-            // 提交业务变更前校验占用并持久化检查点；若已被其他执行器接管则中止提交
+            // 提交前校验占用并存检查点，已被接管则中止
             if (await store.SaveCheckpointAsync(db, module, job.Id, token, json, done, ct))
             {
                 return null;

@@ -19,8 +19,7 @@ namespace Kmic.BuildingBlocks.Infrastructure.Hosting;
 /// <summary>框架配置选项 DI 注册</summary>
 public static class FrameworkOptionsServiceCollectionExtensions
 {
-    /// <summary>将框架内置配置类绑定到对应配置节</summary>
-    /// <remarks>宿主启动时须调用，否则部署配置不会生效</remarks>
+    /// <summary>绑定框架内置配置节（宿主启动时须调用）</summary>
     public static IServiceCollection AddKmicFrameworkOptions(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
@@ -37,7 +36,7 @@ public static class FrameworkOptionsServiceCollectionExtensions
         services.AddOptions<SecurityEventOptions>().BindConfiguration(SecurityEventOptions.Section);
         services.AddOptions<DatabaseDiagnosticsOptions>().BindConfiguration(DatabaseDiagnosticsOptions.Section);
 
-        // 多实例间游标签名密钥必须保持一致，生产环境强制配置；开发与测试环境未配置时由各进程随机生成
+        // 游标签名密钥生产环境强制配置（多实例须一致），开发测试可自动生成
         services.AddOptions<CursorOptions>()
             .BindConfiguration(CursorOptions.Section)
             .Validate<IHostEnvironment>(

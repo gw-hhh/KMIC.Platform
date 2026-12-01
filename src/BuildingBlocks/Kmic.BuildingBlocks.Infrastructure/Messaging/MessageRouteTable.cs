@@ -28,7 +28,7 @@ public static class MessageRouteTable
     /// <summary>使用中</summary>
     public const short Active = 0;
 
-    /// <summary>待终结，代码已移除该订阅但仍继续投递，等待运维确认终结</summary>
+    /// <summary>待终结（代码已移除但仍投递，待运维确认）</summary>
     public const short Retiring = 1;
 
     /// <summary>已终结，停止向该订阅投递新消息</summary>

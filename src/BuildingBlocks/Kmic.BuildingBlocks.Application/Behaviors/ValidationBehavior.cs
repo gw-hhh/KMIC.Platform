@@ -12,7 +12,7 @@ public sealed class ValidationBehavior<TMessage, TResponse>(IEnumerable<IValidat
     where TMessage : IMessage
     where TResponse : Result, IResultFactory<TResponse>
 {
-    // 将 FluentValidation 默认校验器名归一化为简短错误码，便于前后端统一识别错误类型；自定义规则通过 WithErrorCode 显式指定
+    // 归一化内置校验器名为短错误码，自定义规则由 WithErrorCode 指定
     private static readonly FrozenDictionary<string, string> _builtInCodes = new Dictionary<string, string>(StringComparer.Ordinal)
     {
         ["NotNullValidator"] = "Required",
@@ -65,7 +65,7 @@ public sealed class ValidationBehavior<TMessage, TResponse>(IEnumerable<IValidat
         return TResponse.Fail(CommonErrors.ValidationFailedWith(fieldErrors));
     }
 
-    // 逐段将帕斯卡命名转为小驼峰（如 Items[2].Quantity -> items[2].quantity），与 JSON 序列化后的请求体字段路径一致
+    // 逐段转小驼峰（如 Items[2].Quantity -> items[2].quantity），对齐 JSON 路径
     internal static string ToJsonPath(string propertyName) =>
         string.Join('.', propertyName.Split('.').Select(segment => segment.Length == 0 ? segment : char.ToLowerInvariant(segment[0]) + segment[1..]));
 

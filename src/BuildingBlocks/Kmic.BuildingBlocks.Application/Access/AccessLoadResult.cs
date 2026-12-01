@@ -22,8 +22,7 @@ public sealed record AccessLoadResult
         return new AccessLoadResult { Status = AccessLoadStatus.Loaded, Access = access };
     }
 
-    /// <summary>构造“当前角色不可用”结果</summary>
-    /// <remarks>返回上下文中仅保留查看个人信息与切换角色所需权限。</remarks>
+    /// <summary>构造“当前角色不可用”结果，仅保留个人信息与切换角色权限</summary>
     public static AccessLoadResult CurrentRoleUnavailable(IAccessContext access)
     {
         ArgumentNullException.ThrowIfNull(access);

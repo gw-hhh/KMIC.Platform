@@ -35,7 +35,7 @@ internal sealed class OutboxWriter(
     public Task WriteAsync(ModuleDbContext context, string module, IReadOnlyList<PendingMessage> pending, CancellationToken ct) =>
         WriteAsync(context, module, pending, AdmissionMode.Enforce, ct);
 
-    // 写入待发消息到当前事务；触发容量保护时按 mode 决定抛出 MessagingSuspendedException 回滚事务或静默跳过
+    // 写入待发消息；触发容量保护时按 mode 决定抛异常或静默跳过
     public async Task WriteAsync(ModuleDbContext context, string module, IReadOnlyList<PendingMessage> pending, AdmissionMode mode, CancellationToken ct)
     {
         if (pending.Count == 0)
@@ -90,11 +90,11 @@ internal sealed class OutboxWriter(
 
         await context.SaveChangesAsync(ct);
 
-        // 通知于事务提交后送达，确保投递程序唤醒时能够读取到这批消息
+        // 通知在提交后送达，确保唤醒时消息已可见
         await context.Database.ExecuteSqlAsync($"SELECT pg_notify({MessagingChannels.Outbox}, {module})", ct);
     }
 
-    // 返回 false 表示跳过写入（仅限 SkipWhenSuspended 模式）；其余拒绝情况均抛出异常以回滚业务事务
+    // 返回 false 仅限 SkipWhenSuspended 跳过，其余拒绝均抛异常回滚
     private bool IsAdmitted(string module, int count, AdmissionMode mode)
     {
         if (admission.IsAllowed(execution.Origin, mode != AdmissionMode.Enforce))
@@ -125,7 +125,7 @@ internal sealed class OutboxWriter(
             Purged: false);
     }
 
-    // 同一命令内对同一聚合根多次发布同类型同版本快照事件时，仅保留最后一次最终快照
+    // 同命令对同聚合根多次发同版本快照时，仅保留最后一次
     private static IEnumerable<PendingMessage> LatestSnapshots(IReadOnlyList<PendingMessage> pending)
     {
         var latest = new Dictionary<(string, int, Guid), int>();

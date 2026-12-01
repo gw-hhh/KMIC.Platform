@@ -20,7 +20,7 @@ internal sealed class AccessContextMiddleware(RequestDelegate next)
         var claims = ReadClaims(context.User);
         if (claims is null)
         {
-            // 令牌有效但缺少用户、会话或角色声明时同样按未登录处理，避免授权阶段误放行
+            // 缺少关键声明时按未登录处理，防授权误放行
             if (context.User.Identity is { IsAuthenticated: true })
             {
                 context.User = new ClaimsPrincipal(new ClaimsIdentity());
@@ -62,7 +62,6 @@ internal sealed class AccessContextMiddleware(RequestDelegate next)
         await next(context);
     }
 
-    // 令牌须包含有效的用户、会话与角色 ID，缺少任一声明均按未登录处理
     private static (UserId User, SessionId Session, RoleId Role)? ReadClaims(ClaimsPrincipal principal)
     {
         if (principal.Identity is not { IsAuthenticated: true })

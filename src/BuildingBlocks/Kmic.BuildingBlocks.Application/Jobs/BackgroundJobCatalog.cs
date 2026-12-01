@@ -65,8 +65,7 @@ public sealed class BackgroundJobCatalog
 
     internal BackgroundJobType? Find(string name, int version) => _byName.GetValueOrDefault((name, version));
 
-    /// <summary>按作业类型名获取显示名称</summary>
-    /// <remarks>目录中未定义该作业类型时，原样返回传入的类型名。</remarks>
+    /// <summary>按作业类型名获取显示名称，未定义时原样返回类型名</summary>
     public string DisplayNameOf(string jobType)
     {
         ArgumentNullException.ThrowIfNull(jobType);

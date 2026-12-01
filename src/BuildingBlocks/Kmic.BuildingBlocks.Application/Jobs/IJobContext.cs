@@ -15,15 +15,14 @@ public interface IJobContext
     T? GetCheckpoint<T>()
         where T : class;
 
-    /// <summary>上报执行进度</summary>
-    /// <remarks>执行期按限流频率（最高每秒一次）独立写入进度表，不与业务事务绑定。</remarks>
+    /// <summary>上报执行进度（最高每秒写一次独立进度表，不绑定业务事务）</summary>
     ValueTask ReportProgressAsync(long done, long? total = null, string? message = null);
 
-    /// <summary>分批发送有返回值命令，使业务数据、新检查点与进度在同一事务中原子提交</summary>
-    /// <remarks>若返回提交结果未知错误，禁止在同一轮执行中重试当前批次，应直接返回失败以免重复执行产生脏数据。</remarks>
+    /// <summary>分批发送有返回值命令，业务数据、检查点与进度同事务提交</summary>
+    /// <remarks>返回提交结果未知错误时禁止重试当前批次，须直接失败以免重复执行</remarks>
     ValueTask<Result<TResponse>> SendBatchAsync<TResponse>(ICommand<TResponse> command, object checkpoint, long done);
 
-    /// <summary>分批发送无返回值命令，使业务数据、新检查点与进度在同一事务中原子提交</summary>
-    /// <remarks>若返回提交结果未知错误，禁止在同一轮执行中重试当前批次，应直接返回失败以免重复执行产生脏数据。</remarks>
+    /// <summary>分批发送无返回值命令，业务数据、检查点与进度同事务提交</summary>
+    /// <remarks>返回提交结果未知错误时禁止重试当前批次，须直接失败以免重复执行</remarks>
     ValueTask<Result> SendBatchAsync(ICommand command, object checkpoint, long done);
 }

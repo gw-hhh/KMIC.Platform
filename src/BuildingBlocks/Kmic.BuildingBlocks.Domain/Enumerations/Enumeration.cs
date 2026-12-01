@@ -4,12 +4,8 @@ using System.Reflection;
 
 namespace Kmic.BuildingBlocks.Domain.Enumerations;
 
-/// <summary>
-/// 智能枚举基类
-/// </summary>
-/// <remarks>
-/// 派生类须声明为 sealed 且构造函数私有，枚举取值须为 public static readonly 字段
-/// </remarks>
+/// <summary>智能枚举基类</summary>
+/// <remarks>派生类须 sealed 且构造函数私有，枚举值为 public static readonly 字段</remarks>
 [SuppressMessage(
     "Design",
     "CA1000:Do not declare static members on generic types",

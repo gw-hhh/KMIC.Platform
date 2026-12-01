@@ -4,7 +4,7 @@ namespace Kmic.BuildingBlocks.Presentation.Endpoints;
 
 internal static class RouteNames
 {
-    // 将 PascalCase 模块名转换为全小写连字符路由段（如 AfterSales → after-sales）
+    // PascalCase 模块名转小写连字符路由段（如 AfterSales → after-sales）
     public static string Segment(string module)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(module);

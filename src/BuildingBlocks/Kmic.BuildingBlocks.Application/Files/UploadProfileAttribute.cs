@@ -1,7 +1,6 @@
 namespace Kmic.BuildingBlocks.Application.Files;
 
-/// <summary>声明文件上传策略配置</summary>
-/// <remarks>须指定文件大小上限、允许的类型编码及所需权限点，权限点应选用对应业务对象的编辑类权限。</remarks>
+/// <summary>声明文件上传配置，须指定大小上限、类型编码与对应对象的编辑权限点</summary>
 [AttributeUsage(AttributeTargets.Class, AllowMultiple = true, Inherited = false)]
 public sealed class UploadProfileAttribute(string name, string displayName) : Attribute
 {

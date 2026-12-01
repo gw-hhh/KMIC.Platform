@@ -6,7 +6,7 @@ using Microsoft.Extensions.Compliance.Classification;
 namespace Kmic.BuildingBlocks.Infrastructure.Persistence;
 
 /// <summary>属性审计脱敏与数据分类扩展</summary>
-/// <remarks>未标记的属性在审计时默认记录修改前后完整值，敏感字段须显式标注脱敏规则。</remarks>
+/// <remarks>未标记属性默认记明文前后值，敏感字段须显式标注</remarks>
 public static class AuditPropertyBuilderExtensions
 {
     /// <summary>审计时按掩码部分遮盖，例如手机号 138****1234</summary>

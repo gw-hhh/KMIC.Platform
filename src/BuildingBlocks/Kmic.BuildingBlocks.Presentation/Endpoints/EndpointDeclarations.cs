@@ -73,7 +73,7 @@ internal static partial class EndpointDeclarations
         }
     }
 
-    // 若两个端点的方法与路径相同，默认直到首次请求匹配时才触发歧义异常，需在启动期提前拦截
+    // 方法与路径相同的路由默认运行时才报错，需在启动期提前拦截
     private static void CheckDuplicateRoutes(List<RouteEndpoint> endpoints, List<string> problems)
     {
         var duplicates = endpoints
@@ -92,7 +92,7 @@ internal static partial class EndpointDeclarations
     private static string Describe(RouteEndpoint endpoint) =>
         $"端点 {string.Join('/', MethodsOf(endpoint))} {endpoint.RoutePattern.RawText}";
 
-    // 路由匹配忽略参数名与约束（如 {id}、{sampleId}、{id:guid} 视为同一路由），需先归一化再判重
+    // 路由匹配忽略参数名与约束，判重前先归一化参数占位符
     [GeneratedRegex(@"\{[^}]+\}", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 100)]
     private static partial Regex RouteParameter();
 }

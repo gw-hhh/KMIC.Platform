@@ -3,13 +3,8 @@ using Xunit;
 
 namespace Kmic.BuildingBlocks.Testing.Database;
 
-/// <summary>
-/// 测试类级隔离数据库，从模板库克隆并在类结束时自动删除
-/// </summary>
-/// <remarks>
-/// 同一测试类共用该库，各用例应仅断言自身写入的数据
-/// </remarks>
-/// <typeparam name="TTemplate">模板数据库类型</typeparam>
+/// <summary>测试类级隔离数据库，从模板库克隆并在类结束时删除</summary>
+/// <remarks>同一测试类共用该库，各用例应仅断言自身写入的数据</remarks>
 public sealed class ClassDatabase<TTemplate>(TTemplate template) : IAsyncLifetime
     where TTemplate : PostgresTemplateDatabase
 {

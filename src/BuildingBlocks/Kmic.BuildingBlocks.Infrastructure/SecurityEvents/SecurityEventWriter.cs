@@ -46,7 +46,7 @@ internal sealed class SecurityEventWriter(
             Type = Cut(securityEvent.Type, 100)!,
             Severity = (short)securityEvent.Severity,
             Reason = Cut(securityEvent.Reason, 200),
-            // 登录失败等未认证场景允许事件自带目标用户 ID；若为管理员代理操作，则额外保留实际操作人
+            // 未认证场景允许自带目标用户，代理操作保留实际操作人
             UserId = securityEvent.UserId ?? user.UserId?.Value,
             ActualUserId = user.ActualUserId?.Value,
             RoleId = user.RoleId?.Value,

@@ -4,7 +4,7 @@ using System.Text;
 namespace Kmic.BuildingBlocks.Infrastructure.Persistence;
 
 /// <summary>参数化 SQL 片段拼接工具</summary>
-/// <remarks>避免直接嵌套 <see cref="FormattableString"/> 时，内层整段被 EF Core 当作单个字符串参数。</remarks>
+/// <remarks>避免直接嵌套 FormattableString 被 EF Core 当作单个字符串参数</remarks>
 public static class SqlFragments
 {
     /// <summary>按顺序拼接多个 SQL 片段，自动顺延参数占位符编号并保留参数值</summary>
@@ -28,7 +28,7 @@ public static class SqlFragments
         return FormattableStringFactory.Create(format.ToString(), [.. arguments]);
     }
 
-    // 逐字符扫描格式化模板：转义花括号 {{ 与 }} 原样保留，占位符 {n}、{n,对齐}、{n:格式} 中的索引 n 按当前参数偏移量递增
+    // 保留转义 {{ }}，将占位符 {n...} 索引加上当前参数偏移
     private static void AppendRenumbered(StringBuilder target, string format, int offset)
     {
         var i = 0;

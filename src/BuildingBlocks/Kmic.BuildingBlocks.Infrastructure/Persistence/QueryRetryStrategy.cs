@@ -9,7 +9,7 @@ internal sealed class QueryRetryStrategy(ExecutionStrategyDependencies dependenc
 {
     public static bool IsPoolExhausted(Exception? exception)
     {
-        // Npgsql 未对此场景提供独立异常类型，仅能通过异常消息识别；已有测试覆盖该消息格式，升级 Npgsql 版本时需注意兼容性
+        // Npgsql 无独立异常类型仅能匹配消息（有测试覆盖，升版本须复查）
         for (var current = exception; current is not null; current = current.InnerException)
         {
             if (current is NpgsqlException && current.Message.StartsWith("The connection pool has been exhausted", StringComparison.Ordinal))
@@ -21,6 +21,6 @@ internal sealed class QueryRetryStrategy(ExecutionStrategyDependencies dependenc
         return false;
     }
 
-    // 连接池耗尽时不重试：此时继续等待重试只会加剧排队雪崩，应立即失败交由上层降级
+    // 连接池耗尽时不重试，防排队雪崩应立即失败降级
     protected override bool ShouldRetryOn(Exception? exception) => !IsPoolExhausted(exception) && base.ShouldRetryOn(exception);
 }

@@ -38,7 +38,7 @@ public static class PresentationServiceCollectionExtensions
             }
         });
 
-        // 请求体大小默认限制为 1 MB，防止大请求体耗尽匿名接口资源；上传等端点按需自行放宽
+        // 请求体默认限制 1 MB，防止大请求耗尽资源；上传端点自行放宽
         services.AddOptions<KestrelServerOptions>().Configure<IOptions<KmicHttpOptions>>((kestrel, http) =>
         {
             kestrel.Limits.MaxRequestBodySize = http.Value.MaxRequestBodyBytes;
@@ -48,7 +48,7 @@ public static class PresentationServiceCollectionExtensions
         // ASP.NET Core 默认选项较框架约定宽松，需逐项显式覆盖
         services.ConfigureHttpJsonOptions(options => KmicJsonOptions.Configure(options.SerializerOptions));
 
-        // 请求体解析失败时抛出 BadHttpRequestException，以便提取字段路径并转换为 400 响应
+        // 解析失败时抛出 BadHttpRequestException，以便提取字段路径转 400
         services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = true);
 
         // 仅保留自定义 ProblemDetails 写出器，确保所有错误响应格式一致
@@ -60,7 +60,7 @@ public static class PresentationServiceCollectionExtensions
         services.AddRateLimiter(RateLimitPolicies.Configure);
         services.AddSingleton<ConcurrencyLimiters>();
 
-        // 请求超时时触发取消令牌，处理器应在等待过程中响应取消；未及写入响应时返回 504
+        // 超时触发取消令牌，未写入响应时返回 504
         services.AddRequestTimeouts();
         services.AddOptions<RequestTimeoutOptions>().Configure<IOptions<KmicHttpOptions>>((timeouts, http) =>
             timeouts.DefaultPolicy = new RequestTimeoutPolicy
@@ -87,7 +87,7 @@ public static class PresentationServiceCollectionExtensions
         return app.UseMiddleware<SecurityHeadersMiddleware>();
     }
 
-    /// <summary>最外层错误处理：注入 X-Trace-Id、兜底未处理异常并统一 4xx 错误响应</summary>
+    /// <summary>错误处理：注入 X-Trace-Id、兜底异常并统一 4xx 响应</summary>
     public static IApplicationBuilder UseKmicErrorHandling(this IApplicationBuilder app)
     {
         ArgumentNullException.ThrowIfNull(app);

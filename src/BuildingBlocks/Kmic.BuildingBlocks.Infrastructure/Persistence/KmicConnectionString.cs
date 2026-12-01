@@ -7,7 +7,7 @@ public static class KmicConnectionString
     private const string GssEncryptionKey = "Gss Encryption Mode";
 
     /// <summary>规范化并校验数据库连接串</summary>
-    /// <remarks>未显式指定时默认禁用 GSS 加密协商；若启用了 Include Error Detail 将直接抛异常，防止错误行数据随异常写入日志。</remarks>
+    /// <remarks>默认禁用 GSS；若开启 Include Error Detail 则抛异常防泄露行数据</remarks>
     public static string Normalize(string connectionString)
     {
         if (string.IsNullOrWhiteSpace(connectionString))

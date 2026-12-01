@@ -14,7 +14,7 @@ internal sealed class ReadModelWriter<T>(ModuleWriteContexts contexts) : IReadMo
     public async Task<bool> UpsertAsync(T row, CancellationToken ct)
     {
         var (context, statement) = Prepare(row);
-        // 仅在记录尚未进入终态且输入版本更新时覆盖，防止乱序或重复消息把新状态倒灌回旧状态
+        // 仅非终态且版本更新时覆盖，防乱序或重复消息倒灌
         await using (statement)
         {
             return await ExecuteAsync(context, statement, $"""
@@ -50,7 +50,7 @@ internal sealed class ReadModelWriter<T>(ModuleWriteContexts contexts) : IReadMo
         var (context, statement) = Prepare(row);
         await using (statement)
         {
-            // 当本地版本号不高于扫描版本时覆盖全部业务字段；否则仅更新重建轮次，确保版本不回退
+            // 本版本不高于扫描版本才覆业务字段，否则仅更新轮次防回退
             var run = statement.Column(nameof(IReadModel.RebuildRunId));
             var runValue = statement.Parameter(nameof(IReadModel.RebuildRunId), runId);
             var version = statement.Version;
@@ -107,7 +107,7 @@ internal sealed class ReadModelWriter<T>(ModuleWriteContexts contexts) : IReadMo
             var at = statement.Column(nameof(IReadModel.TerminalAt));
             var confirmed = statement.Parameter(nameof(IReadModel.TerminalReason), ReadModelTerminalReason.ConfirmedMissing);
 
-            // 校验版本号一致性：跳过在选为候选后已被实时事件更新的记录
+            // 跳过选后已被实时事件更新的记录
             var sql = $"""
                 UPDATE {statement.Table} AS r
                 SET {statement.Terminal} = true, {reason} = {confirmed}, {at} = clock_timestamp(), {statement.Synced} = clock_timestamp()

@@ -5,7 +5,7 @@ using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace Kmic.BuildingBlocks.Analyzers.Domain;
 
-/// <summary>KM0103～KM0105：规范实体的构造方式、属性只读性与集合封装</summary>
+/// <summary>KM0103～KM0105：检查实体构造、只读属性与集合封装</summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class EntityShapeAnalyzer : DiagnosticAnalyzer
 {
@@ -63,7 +63,7 @@ public sealed class EntityShapeAnalyzer : DiagnosticAnalyzer
                 || (type.IsAbstract && constructor.DeclaredAccessibility is Accessibility.Protected or Accessibility.ProtectedAndInternal);
             if (!allowed)
             {
-                // 未显式声明构造函数时，编译器会生成隐式 public 无参构造函数，此时将诊断定位到类型声明处
+                // 编译器生成的隐式构造函数无源码位置，改定位到类型声明
                 var location = constructor.IsImplicitlyDeclared ? type.Locations[0] : constructor.Locations[0];
                 context.ReportDiagnostic(Diagnostic.Create(NonPrivateConstructor, location, type.Name));
             }

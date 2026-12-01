@@ -2,7 +2,7 @@ namespace Kmic.BuildingBlocks.Application.Integration;
 
 public interface IReadModelRebuildAdmin
 {
-    /// <summary>查询各订阅方模块的重建轮次，按时间倒序且每个订阅仅保留最近若干轮</summary>
+    /// <summary>查询各订阅方重建轮次，按时间倒序且仅保留最近若干轮</summary>
     Task<IReadOnlyList<RebuildRunInfo>> ListAsync(CancellationToken ct);
 
     /// <summary>为指定订阅手动触发一轮重建</summary>

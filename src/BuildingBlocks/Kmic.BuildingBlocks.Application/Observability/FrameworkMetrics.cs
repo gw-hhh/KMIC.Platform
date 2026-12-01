@@ -4,8 +4,7 @@ using Kmic.BuildingBlocks.Application.Files;
 
 namespace Kmic.BuildingBlocks.Application.Observability;
 
-/// <summary>框架运行时指标</summary>
-/// <remarks>所有标签维度均须为有限枚举值，禁止写入用户 ID、资源 ID 等高基数数据。</remarks>
+/// <summary>框架运行时指标，标签维度禁写高基数数据（如用户或资源 ID）</summary>
 public sealed class FrameworkMetrics
 {
     /// <summary>Meter 名称，宿主按此名称订阅指标</summary>
@@ -119,8 +118,7 @@ public sealed class FrameworkMetrics
         _uploadsRejected.Add(1, new TagList { { "profile", profile }, { "reason", ReasonOf(outcome) } });
     }
 
-    /// <summary>记录因客户端断开、超时或存储写入失败导致的上传中断</summary>
-    /// <remarks>与业务校验拒绝分开统计，便于区分网络或存储故障与非法文件拦截。</remarks>
+    /// <summary>记录上传中断（断开、超时或写入失败），与业务拒绝分开统计</summary>
     public void FileUploadFailed(string profile) => _uploads.Add(1, new TagList { { "profile", profile }, { "result", "failed" } });
 
     public void CacheInvalidationBroadcast() => _cacheBroadcasts.Add(1);
@@ -137,8 +135,7 @@ public sealed class FrameworkMetrics
     public void SlowQuery(string module) => _slowQueries.Add(1, new TagList { { "module", module } });
 
     /// <summary>记录容量保护拦截或跳过的消息写入</summary>
-    /// <param name="state">当前容量保护状态，如 soft 或 hard</param>
-    /// <param name="origin">触发写入的调用来源</param>
+    /// <param name="state">容量保护状态（如 soft、hard）</param>
     /// <param name="skipped">true 表示跳过发送，false 表示直接拒绝请求</param>
     public void MessagingAdmissionRejected(string state, string origin, bool skipped) =>
         _admissionRejected.Add(1, new TagList { { "state", state }, { "origin", origin }, { "outcome", skipped ? "skipped" : "rejected" } });

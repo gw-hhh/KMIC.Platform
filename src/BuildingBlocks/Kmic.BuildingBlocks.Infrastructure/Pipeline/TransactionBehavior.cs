@@ -17,7 +17,6 @@ using Microsoft.Extensions.Logging;
 namespace Kmic.BuildingBlocks.Infrastructure.Pipeline;
 
 /// <summary>将命令执行、领域事件分发、变更持久化与发件箱写入包裹在同一事务中</summary>
-/// <remarks>宿主需直接引用本行为类型（必须为 public），因此通过 <see cref="IServiceProvider"/> 解析框架内部服务。</remarks>
 public sealed class TransactionBehavior<TMessage, TResponse>(
     UseCaseCatalog catalog,
     IServiceProvider services,
@@ -44,7 +43,7 @@ public sealed class TransactionBehavior<TMessage, TResponse>(
         }
         catch
         {
-            // 发生异常时同步丢弃未保存修改、待执行动作及未发布消息，数据库事务由 await using 自动回滚
+            // 异常时丢弃未保存修改与待执行动作，数据库事务自动回滚
             context.ChangeTracker.Clear();
             transaction.Discard();
             services.GetRequiredService<OutboxWriter>().Discard();
@@ -74,11 +73,11 @@ public sealed class TransactionBehavior<TMessage, TResponse>(
 
         if (catalog.Get(typeof(TMessage)) is { Audited: true } audited)
         {
-            // 须在保存前采集变更并生成审计消息：SaveChangesAsync 后变更跟踪器会接受更改并丢失原始值
+            // 保存前采集变更生成审计（SaveChangesAsync 后会丢失原始值）
             services.GetRequiredService<AuditRecorder>().Publish(context, audited);
         }
 
-        // 打开保存闸门后统一落库业务实体与发件箱消息，保证二者处于同一数据库事务边界内
+        // 开闸后统一落库实体与 Outbox，保证同事务边界
         using (context.Services.SaveGate.Open())
         {
             await context.SaveChangesAsync(ct);
@@ -86,7 +85,7 @@ public sealed class TransactionBehavior<TMessage, TResponse>(
             await services.GetRequiredService<OutboxWriter>().WriteAsync(context, useCase.Module, useCase.ExemptFromMessagingSuspension, ct);
         }
 
-        // 先回填最新并发版本号再运行提交前钩子（如幂等快照序列化），确保对外响应与幂等缓存均携带保存后的版本
+        // 先回填新版本号再跑提交前钩子，确保响应与幂等缓存一致
         response = WithSavedVersion(context, response);
         if (await transaction.RunBeforeCommitAsync(context, ResponseValues<TResponse>.Read(response), ct) is { } hookFailure)
         {
@@ -95,12 +94,12 @@ public sealed class TransactionBehavior<TMessage, TResponse>(
         }
 
         await CommandCommit.CommitAsync(context.Database.CurrentTransaction ?? throw new InvalidOperationException("事务在提交前已结束，处理器不能自己提交或回滚。"));
-        // 提交后动作（如缓存失效）在事务已提交后执行，单步失败仅记告警而不推翻已提交结果
+        // 提交后动作单步失败仅记告警，不推翻已提交事务
         await RunAfterCommitAsync(transaction.TakeAfterCommit());
         return response;
     }
 
-    // 并发版本号在保存阶段才会递增，因此需在保存完成后回填至响应结果
+    // 版本号在保存时递增，完成后须回填至响应
     private static TResponse WithSavedVersion(ModuleDbContext context, TResponse response)
     {
         if (ResponseValues<TResponse>.Read(response) is not IHasConcurrencyVersion receipt)
@@ -115,7 +114,7 @@ public sealed class TransactionBehavior<TMessage, TResponse>(
             : ResponseValues<TResponse>.Create(receipt.WithConcurrencyVersion(aggregate.Entity.ConcurrencyVersion));
     }
 
-    // 事件处理器可能修改其他聚合根并产生衍生领域事件，需循环分发直至无新增事件
+    // 循环分发直至无衍生领域事件
     private async Task<Error?> DispatchDomainEventsAsync(ModuleDbContext context, CancellationToken ct)
     {
         var dispatcher = services.GetRequiredService<DomainEventDispatcher>();

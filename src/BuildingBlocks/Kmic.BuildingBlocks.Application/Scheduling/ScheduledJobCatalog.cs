@@ -42,7 +42,7 @@ public sealed class ScheduledJobCatalog
             problems.Add($"定时任务名“{name}”须以“{module}.”开头。");
         }
 
-        // 定时任务在后台以系统身份运行，限定只能触发本模块专属的 [SystemOnly] 命令以守住模块与权限边界
+        // 定时任务以系统身份运行，仅允许触发本模块 [SystemOnly] 命令
         var useCase = useCases.Find(declared.CommandType);
         if (useCase is null || useCase.Kind != MessageKind.Command || !string.Equals(useCase.Module, module, StringComparison.Ordinal))
         {

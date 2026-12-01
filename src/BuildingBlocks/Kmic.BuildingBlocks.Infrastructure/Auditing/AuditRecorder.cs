@@ -32,7 +32,7 @@ internal sealed class AuditRecorder(
         _details[key] = AuditValues.Truncate(value, options.Value.MaxValueLength)!;
     }
 
-    // 须在 SaveChanges 前调用，未保存前的变更跟踪状态才完整
+    // 须在 SaveChanges 前调用以保留未保存的跟踪状态
     public void Publish(ModuleDbContext context, UseCase useCase)
     {
         var (changes, targets) = AuditChanges.Collect(context, options.Value.MaxValueLength);

@@ -27,7 +27,7 @@ internal sealed class MessagingWorker(
         // 订阅路由登记等启动任务完成后才开始投递
         await startup.WaitAsync(stoppingToken);
 
-        // 停机时停止领取新消息，给予进行中的任务一定时间收尾；超时取消后事务回滚，待占用过期由其他实例接管
+        // 停机时停止领取，给予 ShutdownGrace 收尾；超时取消后待占用过期接管
         using var processing = new CancellationTokenSource();
         await using var grace = stoppingToken.Register(() => processing.CancelAfter(options.Value.ShutdownGrace));
 

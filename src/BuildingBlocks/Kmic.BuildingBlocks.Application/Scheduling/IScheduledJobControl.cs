@@ -13,8 +13,7 @@ public interface IScheduledJobControl
     /// <summary>将代码默认值与设置表覆盖值同步至集群触发器</summary>
     Task SyncAsync(CancellationToken ct);
 
-    /// <summary>手动触发一次定时任务</summary>
-    /// <remarks>若任务正在执行或已有触发在排队，将拒绝本次触发并返回对应状态。</remarks>
+    /// <summary>手动触发一次定时任务，正在执行或排队中时拒绝触发</summary>
     Task<ScheduledJobTriggerOutcome> TriggerAsync(string name, UserId by, CancellationToken ct);
 
     /// <summary>校验 Cron 表达式并按业务时区计算后续触发时间</summary>

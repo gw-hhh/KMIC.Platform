@@ -16,7 +16,7 @@ internal static class SaveRules
             .Where(e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted && EntityKinds.IsBusinessEntity(e.Metadata.ClrType))
             .ToList();
 
-        // 优先处理软删除：将删除状态转换为修改后，后续审计字段与并发版本号才能按修改操作统一更新
+        // 先将软删除转为修改，以便后续统一更新审计与版本号
         foreach (var entry in changed.Where(e => e is { State: EntityState.Deleted, Entity: ISoftDeletable }))
         {
             entry.State = EntityState.Modified;
@@ -32,20 +32,20 @@ internal static class SaveRules
 
         foreach (var root in AffectedRoots(context, changed))
         {
-            // 仅修改子实体时亦视为聚合根变更：同步递增并发版本号并更新修改人与修改时间
+            // 仅改子实体也视为聚合根变更，须更新修改信息
             if (root.State == EntityState.Unchanged)
             {
                 root.Property(AuditColumns.UpdatedAt).CurrentValue = now;
                 root.Property(AuditColumns.UpdatedBy).CurrentValue = actor;
             }
 
-            // 以 OriginalValue 为基准递增并发版本号，确保生成的 UPDATE ... WHERE ConcurrencyVersion = @old 与加载快照一致
+            // 基于 OriginalValue 递增版本号，确保 WHERE ConcurrencyVersion = @old 匹配加载快照
             var version = root.Property(nameof(IAggregateRoot.ConcurrencyVersion));
             version.CurrentValue = (long)version.OriginalValue! + 1;
         }
     }
 
-    // 模拟身份操作时记录实际操作人，系统身份及匿名请求（如登录）则记录系统用户
+    // 模拟身份取实际操作人，系统或匿名请求取系统用户
     public static UserId Actor(ICurrentUser user) => user.ActualUserId ?? user.UserId ?? UserId.System;
 
     private static void StampAudit(EntityEntry entry, UserId actor, DateTimeOffset now)
@@ -62,10 +62,10 @@ internal static class SaveRules
         }
     }
 
-    // 新增与物理删除的聚合根不递增版本号：新增记录初始版本为 0，物理删除通过 DELETE 语句中的原版本号条件检测并发冲突
+    // 新增与物理删除不递增版本号（新增为 0，物理删除靠 DELETE 原版本判冲突）
     private static List<EntityEntry> AffectedRoots(DbContext context, List<EntityEntry> changed)
     {
-        // 通过 ReferenceEquals 按实体实例去重，避免同一聚合根下多个子实体变更时重复递增版本号
+        // 按实例引用去重，防止多子实体变更时重复递增版本号
         var roots = new List<EntityEntry>();
         foreach (var entry in changed)
         {
@@ -107,7 +107,7 @@ internal static class SaveRules
             && foreignKey.PrincipalKey.Properties.Select(p => e.Property(p.Name).CurrentValue).SequenceEqual(parentKey));
     }
 
-    // 从集合移除的子实体在保存前可能处于 Modified 状态且外键已置空，需通过外键原始值追溯其所属聚合根
+    // 移出集合的子实体可能外键已置空，需用外键原始值追溯聚合根
     private static object? ParentKeyValue(PropertyEntry foreignKey) =>
         foreignKey.EntityEntry.State == EntityState.Deleted || foreignKey.CurrentValue is null ? foreignKey.OriginalValue : foreignKey.CurrentValue;
 }

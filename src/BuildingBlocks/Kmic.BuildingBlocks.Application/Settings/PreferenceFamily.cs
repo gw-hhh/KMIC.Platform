@@ -2,8 +2,7 @@ using System.Text.RegularExpressions;
 
 namespace Kmic.BuildingBlocks.Application.Settings;
 
-/// <summary>偏好族：键名带动态后缀的透传配置，后端不解析内容</summary>
-/// <remarks>用于纯前端界面偏好，如表格列配置、界面外壳设置。</remarks>
+/// <summary>偏好族（键带动态后缀，后端透传不解析，用于界面偏好）</summary>
 public sealed partial class PreferenceFamily
 {
     private readonly Regex _keyPattern;

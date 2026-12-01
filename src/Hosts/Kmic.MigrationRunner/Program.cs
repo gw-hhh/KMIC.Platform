@@ -8,10 +8,11 @@ using Kmic.Operations.Infrastructure;
 using Kmic.Sample.Infrastructure;
 using Microsoft.Extensions.Hosting;
 
-// 环境名称取自 DOTNET_ENVIRONMENT（默认 Production）；配置依次读取 appsettings、开发用户机密与环境变量
+// 环境取自 DOTNET_ENVIRONMENT（默认 Production）
+// 配置依次读取 appsettings、用户机密与环境变量
 var builder = Host.CreateApplicationBuilder();
 
-// 模块清单与 Kmic.Api 的 Program.cs 保持一致；Sample 为参考模块，不在生产环境执行迁移
+// 模块清单同 Kmic.Api；Sample 仅在非生产环境迁移
 var modules = new ToolModules()
     .Add<NotificationsModule>()
     .Add<FilesModule>()

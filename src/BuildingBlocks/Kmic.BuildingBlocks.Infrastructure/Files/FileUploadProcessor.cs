@@ -42,7 +42,7 @@ public sealed class FileUploadProcessor(IFileStorage storage, FrameworkMetrics m
             return UploadResult.Refused(UploadOutcome.TypeNotAllowed);
         }
 
-        // 将已探测的文件头与剩余流拼接为单次顺序流，避免底层流不支持 Seek 导致重复读取
+        // 拼接文件头与剩余流为单次顺序流，兼容不可 Seek 流
         await using var source = new UploadSourceStream(header, content, profile.MaxBytes);
         StoredObject stored;
         try

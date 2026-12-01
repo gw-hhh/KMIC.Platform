@@ -7,12 +7,8 @@ using Kmic.BuildingBlocks.Contracts.Messaging;
 
 namespace Kmic.BuildingBlocks.Testing.Contracts;
 
-/// <summary>
-/// 集成消息契约快照校验，每条消息对应一个 JSON Schema 文件
-/// </summary>
-/// <remarks>
-/// 兼容变更可直接更新快照，破坏性变更须新建更高版本消息
-/// </remarks>
+/// <summary>集成消息契约快照校验，每条消息对应一个 JSON Schema</summary>
+/// <remarks>兼容变更可直接更新快照，破坏性变更须新建更高版本消息</remarks>
 public static class MessageContractSnapshots
 {
     /// <summary>设为 1 时，校验会将快照文件更新为当前契约而非报告差异</summary>
@@ -54,7 +50,7 @@ public static class MessageContractSnapshots
     public static IReadOnlyList<string> Check(IEnumerable<Assembly> contractAssemblies, string directory) =>
         Check(contractAssemblies, directory, string.Equals(Environment.GetEnvironmentVariable(UpdateVariable), "1", StringComparison.Ordinal));
 
-    /// <summary>同 <see cref="Check(IEnumerable{Assembly}, string)" />，显式指定更新快照或仅作比对</summary>
+    /// <summary>比对或更新契约快照</summary>
     public static IReadOnlyList<string> Check(IEnumerable<Assembly> contractAssemblies, string directory, bool update)
     {
         ArgumentNullException.ThrowIfNull(contractAssemblies);

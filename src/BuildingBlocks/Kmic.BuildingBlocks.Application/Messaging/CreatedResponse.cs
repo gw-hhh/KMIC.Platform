@@ -3,8 +3,7 @@ using Kmic.BuildingBlocks.Domain.Identifiers;
 
 namespace Kmic.BuildingBlocks.Application.Messaging;
 
-/// <summary>创建操作返回值</summary>
-/// <remarks>若新建对象为子实体，须通过 <paramref name="OwnerId" /> 指定所属聚合根，以便回填保存后的并发版本号。</remarks>
+/// <summary>创建返回值，子实体须传 <paramref name="OwnerId" /> 以回填聚合根版本号</summary>
 public sealed record CreatedResponse<TId>(TId Id, [property: JsonPropertyName("version")] long ConcurrencyVersion = 0, [property: JsonIgnore] Guid? OwnerId = null) : IHasConcurrencyVersion
     where TId : struct, IStronglyTypedId
 {

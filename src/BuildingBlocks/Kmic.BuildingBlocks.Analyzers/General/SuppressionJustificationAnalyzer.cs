@@ -7,7 +7,7 @@ using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace Kmic.BuildingBlocks.Analyzers.General;
 
-/// <summary>KM9001：[SuppressMessage] 必须通过 Justification 说明豁免原因</summary>
+/// <summary>KM9001：告警豁免必须写明 Justification</summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class SuppressionJustificationAnalyzer : DiagnosticAnalyzer
 {

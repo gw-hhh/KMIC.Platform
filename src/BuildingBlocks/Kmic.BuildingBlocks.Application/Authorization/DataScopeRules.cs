@@ -3,7 +3,7 @@ using Kmic.BuildingBlocks.Domain.Identifiers;
 
 namespace Kmic.BuildingBlocks.Application.Authorization;
 
-/// <summary>数据范围计算规则，供数据过滤与授权诊断共用以保证判定一致</summary>
+/// <summary>数据范围计算规则，供数据过滤与授权诊断共用</summary>
 public static class DataScopeRules
 {
     /// <summary>获取角色对指定范围对象的有效数据范围等级</summary>
@@ -14,8 +14,7 @@ public static class DataScopeRules
         return grant.Overrides.TryGetValue(scopeObject, out var overridden) ? overridden : grant.DefaultLevel;
     }
 
-    /// <summary>获取组织范围起点</summary>
-    /// <remarks>优先使用显式配置的锚点组织，未配置时回退为用户所属组织。</remarks>
+    /// <summary>获取组织范围起点，优先取显式锚点组织，未配置时回退为用户所属组织</summary>
     public static IReadOnlyList<OrgUnitId> AnchorsOf(IAccessContext access)
     {
         ArgumentNullException.ThrowIfNull(access);

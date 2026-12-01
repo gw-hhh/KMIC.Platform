@@ -10,7 +10,7 @@ namespace Kmic.BuildingBlocks.Infrastructure.Persistence;
 public static class StandaloneContexts
 {
     /// <summary>按指定连接串创建模块写入上下文</summary>
-    /// <remarks>仅供迁移工具与测试初始化使用，需持久化时请调用 SaveForToolAsync，业务代码中严禁使用。</remarks>
+    /// <remarks>仅供迁移与测试初始化；持久化用 SaveForToolAsync，业务禁调</remarks>
     public static TContext Create<TContext>(string connectionString)
         where TContext : ModuleDbContext
     {
@@ -18,7 +18,7 @@ public static class StandaloneContexts
         return (TContext)Activator.CreateInstance(typeof(TContext), options, Services(typeof(TContext)))!;
     }
 
-    // 模型校验需核对数据范围对象定义，从上下文所在程序集及其引用的 Kmic.* 程序集中扫描读取
+    // 扫描当前与引用的 Kmic.* 程序集，供模型校验核对数据范围
     private static ModuleDbContextServices Services(Type contextType)
     {
         var execution = new ExecutionScope();

@@ -24,7 +24,7 @@ internal sealed class UploadSourceStream(ReadOnlyMemory<byte> header, Stream res
         set => throw new NotSupportedException();
     }
 
-    // 返回小写十六进制 SHA-256 摘要并重置哈希器，仅可调用一次
+    // 返回小写 SHA-256 并重置哈希器，仅可调用一次
     public string FinishHash() => Convert.ToHexStringLower(_hash.GetHashAndReset());
 
     public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)

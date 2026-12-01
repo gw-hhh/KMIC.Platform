@@ -2,7 +2,7 @@ using Microsoft.Extensions.Compliance.Redaction;
 
 namespace Kmic.BuildingBlocks.Application.Observability;
 
-/// <summary>Personal 数据脱敏器，按 <see cref="PartialMask" /> 规则部分遮盖</summary>
+/// <summary>个人数据脱敏器，按 <see cref="PartialMask" /> 规则遮盖</summary>
 public sealed class PersonalRedactor : Redactor
 {
     public override int GetRedactedLength(ReadOnlySpan<char> input) => input.IsEmpty ? 0 : PartialMask.Of(input.ToString()).Length;

@@ -63,7 +63,7 @@ internal sealed class BacklogSampler : BackgroundService
         }
     }
 
-    // 超过三个采样间隔未刷新则视为过期并停止输出，防止故障期间持续上报陈旧指标
+    // 超过 3 个采样间隔未刷新视为过期，停止上报防陈旧指标
     public BacklogSnapshot? Latest => _latest is { } latest && IsFresh(latest.At) ? latest.Snapshot : null;
 
     public async Task SampleAsync(CancellationToken ct)
@@ -92,7 +92,7 @@ internal sealed class BacklogSampler : BackgroundService
     {
         try
         {
-            // 等待启动任务完成（迁移检查通过且路由表注册完毕），确保相关表已就绪
+            // 等待启动任务完成，确保迁移和路由表就绪
             await _startup.WaitAsync(stoppingToken);
             var modules = _tables.Modules.Count();
             ObservabilityLog.BacklogSamplingStarted(_logger, _options.Value.BacklogSampleInterval.TotalSeconds, modules);
@@ -216,7 +216,7 @@ internal sealed class BacklogSampler : BackgroundService
                 module, subscription, reader.GetInt64(1), TimeSpan.FromSeconds(reader.GetDouble(2)), reader.GetInt64(3), BlockedKeys(subscription, reader.GetInt64(4)), retiring.Contains(subscription));
         }
 
-        // 按声明的订阅列表补齐零积压条目，使监控能够区分“无积压”与“尚未完成采样”
+        // 补齐零积压条目，区分“无积压”与“未完成采样”
         foreach (var declared in _subscriptions.All.Where(s => string.Equals(s.Module, module, StringComparison.Ordinal)))
         {
             rows.TryAdd(declared.Name, new InboxBacklog(module, declared.Name, 0, TimeSpan.Zero, 0, 0, retiring.Contains(declared.Name)));

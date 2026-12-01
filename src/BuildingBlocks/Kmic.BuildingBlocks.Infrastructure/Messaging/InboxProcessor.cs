@@ -52,8 +52,8 @@ internal sealed class InboxProcessor(
             return [];
         }
 
-        // 仅领取当前实例已注册的订阅消息，未知或新增订阅留待对应版本的实例处理
-        // 有序订阅：若同一顺序键存在尚未完成或已进入死信的前置消息，则暂不领取后续消息
+        // 仅领取本实例已注册的订阅
+        // 有序订阅：同顺序键存在未完成或死信的前置消息时不领后续
         var inbox = tables.For(module).Inbox;
         await using var command = Database.CreateCommand(
             $"""
@@ -144,7 +144,7 @@ internal sealed class InboxProcessor(
         current.MessageId = message.MessageId;
         scope.ServiceProvider.GetRequiredService<CommandTransaction>().BeforeCommit(async (db, _, hookCt) =>
         {
-            // 提交业务变更前校验占用并将收件箱置为已完成，若已被接管则标记并中止提交
+            // 提交前校验占用并将收件箱置为完成，已被接管则中止
             if (await MarkProcessedAsync(db, module, message, token, hookCt))
             {
                 return null;
@@ -180,7 +180,7 @@ internal sealed class InboxProcessor(
             return InboxResult.TakenOver;
         }
 
-        // 因容量保护拒绝写入衍生消息时，原消息本身无异常，不计入重试次数且不进入死信
+        // 衍生消息因容量保护被拒时，不计入重试也不进死信
         if (string.Equals(result.Error.Code, CommonErrors.MessagingSuspended.Code, StringComparison.Ordinal))
         {
             return await RecordFailureAsync(module, message, token, $"{result.Error.Code}：{result.Error.Message}", dead: false, null, ct, suspended: true);
@@ -224,7 +224,7 @@ internal sealed class InboxProcessor(
         var inbox = tables.For(module).Inbox;
         try
         {
-            // 准入暂停属于外部容量保护而非消息处理失败，回退已递增的尝试次数并按采样间隔延后重试
+            // 准入暂停非处理失败，回退尝试次数并按采样间隔延后
             await using var command = Database.CreateCommand(
                 $"""
                 UPDATE {inbox} SET "Status" = @status, "NextAttemptAt" = clock_timestamp() + @delay, "LeaseUntil" = NULL, "LastError" = @error,
@@ -258,7 +258,7 @@ internal sealed class InboxProcessor(
         return InboxResult.Failed;
     }
 
-    // 更新失败状态未命中行时重新读取实际状态，不猜测也不重复执行
+    // 未命中行时反查实际状态，避免猜测或重复执行
     private async Task<InboxResult> ClassifyAsync(string inbox, ClaimedInboxMessage message, Guid token, CancellationToken ct)
     {
         await using var command = Database.CreateCommand($"""SELECT "Status", "LeaseToken" FROM {inbox} WHERE "Id" = @id""");

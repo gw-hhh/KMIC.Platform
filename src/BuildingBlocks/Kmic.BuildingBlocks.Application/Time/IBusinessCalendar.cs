@@ -1,7 +1,6 @@
 namespace Kmic.BuildingBlocks.Application.Time;
 
-/// <summary>业务日历</summary>
-/// <remarks>领域层不直接处理时区，仅接收此处换算后的业务日期或 UTC 区间。</remarks>
+/// <summary>业务日历，负责将时区换算为业务日期或 UTC 区间供领域层使用</summary>
 public interface IBusinessCalendar
 {
     TimeZoneInfo Zone { get; }

@@ -16,7 +16,7 @@ internal sealed class ReadAuditWriter(AuditRecorder recorder, IntegrationMessage
     {
         var context = contexts.Get(module);
         await using var transaction = await context.Database.BeginTransactionAsync(ct);
-        // 敏感查询与作业结算不走命令工作单元，此处显式打开 SaveGate 才能写入 Outbox
+        // 查询与作业结算不走工作单元，需手动打开 SaveGate
         using (context.Services.SaveGate.Open())
         {
             await outbox.WriteAsync(context, module, [new PendingMessage(audit, messages.Describe(typeof(AuditRecorded)))], ct);

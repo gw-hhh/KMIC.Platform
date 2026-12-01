@@ -9,7 +9,8 @@ using Kmic.BuildingBlocks.Domain.Results;
 
 namespace Kmic.BuildingBlocks.Infrastructure.Messaging;
 
-// 按消息类型与版本查找可选的 IAbandonPolicy<T> 校验是否允许放弃，未注册策略时默认放行，消息未知或载荷损坏时拒绝
+// 按类型与版本查找 IAbandonPolicy<T> 校验能否放弃
+// 未注册策略默认放行，消息未知或载荷损坏则拒绝
 internal sealed class AbandonGuard(IntegrationMessageCatalog messages, IExecutionScopeFactory scopes) : IAbandonGuard
 {
     private static readonly ConcurrentDictionary<Type, (Type Policy, MethodInfo Check)> _policies = new();

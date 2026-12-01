@@ -12,7 +12,7 @@ internal sealed class SecurityEventQueue
     {
         ArgumentNullException.ThrowIfNull(options);
 
-        // 使用 Wait 模式：仅调用 TryWrite，队列满时返回 false 且不阻塞；DropWrite 模式下队满仍返回 true，无法判断是否发生丢弃
+        // 用 Wait 模式仅调 TryWrite，队满返回 false；DropWrite 无法感知丢弃
         _channel = Channel.CreateBounded<SecurityEventRecord>(new BoundedChannelOptions(options.Value.QueueCapacity)
         {
             FullMode = BoundedChannelFullMode.Wait,

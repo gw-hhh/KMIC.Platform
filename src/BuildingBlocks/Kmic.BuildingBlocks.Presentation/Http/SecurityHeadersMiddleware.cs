@@ -21,7 +21,7 @@ internal sealed class SecurityHeadersMiddleware(RequestDelegate next)
                 headers.TryAdd("X-Frame-Options", "DENY");
                 headers.TryAdd("Referrer-Policy", "no-referrer");
 
-                // API 默认返回用户态数据，禁止浏览器及中间代理缓存；需协商缓存的端点（如带 ETag 的字典）会自行设置 Cache-Control
+                // API 默认禁缓存；需协商缓存的端点自行设 Cache-Control
                 if (http.Request.Path.StartsWithSegments(ApiPrefix.TrimEnd('/'), StringComparison.Ordinal))
                 {
                     headers.TryAdd("Cache-Control", "no-store");

@@ -7,8 +7,7 @@ using Kmic.BuildingBlocks.Domain.Results;
 
 namespace Kmic.BuildingBlocks.Application.Querying;
 
-/// <summary>列表允许排序的字段白名单映射</summary>
-/// <remarks>基于投影后的列表项类型定义，该类型须包含公开的 Id 属性作为排序值相同时的稳定决胜键。</remarks>
+/// <summary>可排序字段白名单映射，列表项须含公开 Id 属性作稳定决胜键</summary>
 [SuppressMessage("Design", "CA1000:Do not declare static members on generic types", Justification = "采用 SortMap<TItem>.Field(...) 声明语法，由外层泛型类固定列表项类型，避免调用处重复指定类型参数")]
 public sealed class SortMap<T>
 {
@@ -22,7 +21,7 @@ public sealed class SortMap<T>
         _tieBreaker = IdSelector();
         Fields = [.. fields.Keys];
         DefaultSort = defaultSort;
-        // 构造阶段即校验默认排序表达式，确保拼写错误在启动或静态初始化期暴露
+        // 构造时即校验默认排序表达式，及早暴露拼写错误
         _default = Parse(defaultSort).Match(
             terms => terms,
             error => throw new DeclarationException($"{typeof(T).Name} 的默认排序“{defaultSort}”不合法：{error.FieldErrors[0].Message}"));

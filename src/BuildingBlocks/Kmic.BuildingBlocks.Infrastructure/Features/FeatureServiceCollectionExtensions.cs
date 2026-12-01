@@ -9,7 +9,7 @@ namespace Kmic.BuildingBlocks.Infrastructure.Features;
 /// <summary>功能开关 DI 注册</summary>
 public static class FeatureServiceCollectionExtensions
 {
-    /// <summary>功能开关配置节名称，读取 Kmic:Features:{开关名} 下的布尔值或 Feature Management 过滤器</summary>
+    /// <summary>功能开关配置节（读取 Kmic:Features 下布尔值或过滤器）</summary>
     public const string Section = "Kmic:Features";
 
     /// <summary>注册基于部署配置的功能开关服务，配置变更后须重启生效</summary>

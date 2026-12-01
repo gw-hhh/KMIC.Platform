@@ -8,8 +8,7 @@ using Mediator;
 
 namespace Kmic.BuildingBlocks.Application.Behaviors;
 
-/// <summary>用例访问与权限点校验管道</summary>
-/// <remarks>仅校验入口访问级别与权限点，数据权限与资源级策略由处理器内部自行校验。</remarks>
+/// <summary>用例访问与权限点校验管道，数据权限与资源策略由处理器自行校验</summary>
 public sealed class AuthorizationBehavior<TMessage, TResponse>(
     UseCaseCatalog catalog,
     IExecutionContext context,

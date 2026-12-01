@@ -6,7 +6,7 @@ using Microsoft.CodeAnalysis.Operations;
 
 namespace Kmic.BuildingBlocks.Analyzers.Domain;
 
-/// <summary>KM0102：领域层仅允许抛出参数异常、InvalidOperationException 和 DomainInvariantException</summary>
+/// <summary>KM0102：领域层禁止抛出业务异常</summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class DomainThrowAnalyzer : DiagnosticAnalyzer
 {
@@ -48,7 +48,7 @@ public sealed class DomainThrowAnalyzer : DiagnosticAnalyzer
             return;
         }
 
-        // 解包隐式类型转换（如 throw 表达式中向上转型为 Exception）以获取实际抛出的异常类型
+        // 解包向上转型等隐式转换以获取实际异常类型
         var operand = exception;
         while (operand is IConversionOperation conversion)
         {

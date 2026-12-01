@@ -18,7 +18,7 @@ internal static class ModelConventions
         {
             var entity = modelBuilder.Entity(entityType.ClrType);
 
-            // 禁用数据库值生成：主键值由应用层生成，否则 EF Core 会将已赋 ID 的新子实体误判为存量记录并执行更新
+            // 禁用数据库值生成，防 EF Core 将已赋 ID 的新子实体误判为更新
             entity.Property(nameof(Entity<>.Id)).ValueGeneratedNever();
             AddAuditColumns(entity);
 
@@ -93,7 +93,7 @@ internal static class ModelConventions
             ? $"{foreignKey.PrincipalEntityType.ClrType.Name} ID"
             : null;
 
-    // 复合值对象展开后的列名格式为“属性名 + 成员名”（如 BudgetAmount）；映射为 jsonb 的值对象仅占单列，无需处理
+    // 复合值对象列名为“属性名+成员名”；jsonb 映射仅占单列，跳过
     private static void NameValueObjectColumns(IMutableComplexProperty complexProperty, string prefix)
     {
         if (complexProperty.IsCollection || complexProperty.ComplexType.IsMappedToJson())
@@ -112,7 +112,7 @@ internal static class ModelConventions
         }
     }
 
-    // 为枚举列添加 CHECK 约束以限制仅可存储已定义的编码值；后续新增枚举值时将在迁移中生成约束变更
+    // 为枚举列加 CHECK 约束，限制仅存已定义编码值
     private static void AddCodeChecks(IMutableEntityType entityType)
     {
         var table = entityType.GetTableName();
@@ -163,10 +163,10 @@ internal static class ModelConventions
         entity.Property<bool>(SoftDeleteColumns.IsDeleted).HasDefaultValue(false).HasComment("是否已删除");
         entity.Property<DateTimeOffset?>(SoftDeleteColumns.DeletedAt).HasComment("删除时间");
         entity.Property<UserId?>(SoftDeleteColumns.DeletedBy).HasComment("删除人");
-        // 查询默认过滤已软删除行；配合下方唯一索引条件，可保证历史记录软删除后仍能新建同键值数据
+        // 过滤已软删除行；配合下方唯一索引筛选，允许软删后重建同键值
         entity.HasQueryFilter(QueryFilters.SoftDelete, NotDeleted(entityType.ClrType));
 
-        // 唯一索引仅约束未软删除的记录，确保记录软删除后仍可重建相同键值的业务数据
+        // 唯一索引仅约束未删除行
         foreach (var index in entityType.GetIndexes().Where(i => i.IsUnique))
         {
             index.SetFilter(index.GetFilter() is { } existing ? $"({existing}) AND {_notDeleted}" : _notDeleted);

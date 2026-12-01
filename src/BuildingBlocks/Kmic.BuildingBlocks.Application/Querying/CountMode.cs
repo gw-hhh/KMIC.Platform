@@ -1,7 +1,6 @@
 namespace Kmic.BuildingBlocks.Application.Querying;
 
-/// <summary>列表总数计数方式</summary>
-/// <remarks>数据量持续增长的列表建议使用 <see cref="CappedAt"/>，避免全表精确计数带来性能压力。</remarks>
+/// <summary>列表计数方式，大表建议用 <see cref="CappedAt"/> 避免全表精确计数</summary>
 public readonly record struct CountMode
 {
     /// <summary>上限计数的默认上限</summary>

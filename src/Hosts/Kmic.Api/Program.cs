@@ -53,7 +53,7 @@ builder.Services.AddMediator(options =>
 builder.Services.AddOpenApi("v1", options => options.AddKmicConventions());
 
 var app = builder.Build();
-// 请求摘要日志须置于最外层（错误处理中间件之前），确保 500 异常也能被记录
+// 摘要日志须置于错误处理前，确保 500 异常也能记录
 app.UseKmicRequestLogging();
 app.UseKmicHost();
 
@@ -66,5 +66,5 @@ if (!app.Environment.IsProduction())
 
 await app.RunAsync();
 
-/// <summary>供集成测试 WebApplicationFactory 引用的宿主入口类型</summary>
+/// <summary>供集成测试引用的宿主入口</summary>
 public partial class Program;

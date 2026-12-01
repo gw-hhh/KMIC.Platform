@@ -24,7 +24,7 @@ internal sealed class KmicFunctionsTranslator(NpgsqlSqlExpressionFactory sql) : 
             return null;
         }
 
-        // 显式转换为 "C" 排序规则：不区分大小写列采用非确定性排序规则，PostgreSQL 不支持对其直接执行 ILIKE
+        // 转为 "C" 排序规则：PG 不支持对非确定性排序列直接 ILIKE
         var column = new CollateExpression(arguments[0], "C");
         var term = sql.ApplyTypeMapping(arguments[1], column.TypeMapping);
 

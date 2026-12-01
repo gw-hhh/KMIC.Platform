@@ -1,7 +1,6 @@
 namespace Kmic.BuildingBlocks.Application.Settings;
 
-/// <summary>偏好配置层级</summary>
-/// <remarks>读取优先级从高到低为 UserRole、Role、System、默认值。</remarks>
+/// <summary>偏好配置层级，优先级：UserRole &gt; Role &gt; System &gt; 默认值</summary>
 [Flags]
 public enum PreferenceLayers
 {

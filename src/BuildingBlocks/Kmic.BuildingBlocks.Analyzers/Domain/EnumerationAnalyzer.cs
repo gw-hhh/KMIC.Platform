@@ -5,7 +5,7 @@ using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace Kmic.BuildingBlocks.Analyzers.Domain;
 
-/// <summary>KM0301：智能枚举必须声明为 sealed，构造函数私有，枚举值为 static readonly 字段</summary>
+/// <summary>KM0301：智能枚举取值只能由类型自身声明</summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class EnumerationAnalyzer : DiagnosticAnalyzer
 {

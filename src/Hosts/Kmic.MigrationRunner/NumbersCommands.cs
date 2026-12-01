@@ -19,7 +19,7 @@ internal static class NumbersCommands
 
     private static Command RulesCommand(RunnerContext context)
     {
-        var command = new Command("rules", "列出当前加载模块中声明的全部编号规则");
+        var command = new Command("rules", "列出已加载模块声明的全部编号规则");
         command.SetAction(async _ =>
         {
             foreach (var rule in context.Rules.All.OrderBy(r => r.Name, StringComparer.Ordinal))
@@ -34,11 +34,11 @@ internal static class NumbersCommands
     private static Command EnsureAtLeastCommand(RunnerContext context)
     {
         var rule = new Option<string>("--rule") { Description = "规则名称，可通过 rules 子命令查看", Required = true };
-        var value = new Option<long>("--value") { Description = "历史数据在目标周期与分组下的最大序号", Required = true };
+        var value = new Option<long>("--value") { Description = "目标周期与分组下历史数据的最大序号", Required = true };
         var date = new Option<string>("--date") { Description = $"历史编号所属日期，格式 {DateFormat}；按周期重置的规则必填" };
         var partition = new Option<string>("--partition") { Description = "分组键，按分组计数的规则必填" };
 
-        var command = new Command("ensure-at-least", "将编号计数单调提升至不低于指定值，不回退已有计数，操作幂等")
+        var command = new Command("ensure-at-least", "将编号计数提高到至少指定值，不回退已有计数（幂等）")
         {
             rule,
             value,

@@ -22,7 +22,7 @@ internal sealed class NumberGenerator(
     public async ValueTask<string> NextAsync(string rule, string? partition = null, CancellationToken ct = default)
     {
         var definition = rules.Get(rule);
-        // 编号生成必须绑定在所属模块的当前命令事务中：命令回滚时计数一并回滚，避免跳号或孤立占用
+        // 绑定当前命令事务，确保回滚时计数一并回滚不跳号
         if (!execution.InCommand || transaction.Module is null)
         {
             throw new InvalidOperationException($"生成编号 {rule} 仅限在命令中调用，以保证计数与单据在同一事务中提交。");

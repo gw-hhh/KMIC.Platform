@@ -1,7 +1,6 @@
 namespace Kmic.BuildingBlocks.Application.Jobs;
 
-/// <summary>声明后台作业元数据</summary>
-/// <remarks>须配置 Permission 或设置 SystemOnly = true，两者互斥。</remarks>
+/// <summary>声明后台作业元数据，须二选一配置 Permission 或 SystemOnly = true</summary>
 [AttributeUsage(AttributeTargets.Class, AllowMultiple = false, Inherited = false)]
 public sealed class BackgroundJobAttribute(string name, string displayName) : Attribute
 {
@@ -17,14 +16,12 @@ public sealed class BackgroundJobAttribute(string name, string displayName) : At
 
     public bool SystemOnly { get; init; }
 
-    /// <summary>作业中断后是否允许从检查点续跑</summary>
-    /// <remarks>仅当处理器已正确保存检查点或重放无副作用时方可启用。</remarks>
+    /// <summary>中断后是否允许续跑，仅在已维护检查点或重放无副作用时启用</summary>
     public bool Resumable { get; init; }
 
     /// <summary>单用户并发上限，统计范围包含排队中与运行中的作业</summary>
     public int MaxConcurrentPerUser { get; init; } = 3;
 
-    /// <summary>作业结束时是否记录审计</summary>
-    /// <remarks>名称包含 Export 的导出作业必须启用此项。</remarks>
+    /// <summary>作业结束时是否记录审计，Export 导出作业必须启用</summary>
     public bool Audited { get; init; }
 }

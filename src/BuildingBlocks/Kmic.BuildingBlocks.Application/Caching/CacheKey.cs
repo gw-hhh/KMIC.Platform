@@ -3,8 +3,7 @@ using System.Text;
 
 namespace Kmic.BuildingBlocks.Application.Caching;
 
-/// <summary>缓存键构造与分类工具</summary>
-/// <remarks>键格式为“模块:对象:标识”，仅限在各模块的 XxxCacheKeys 类中集中构造。</remarks>
+/// <summary>缓存键工具（格式“模块:对象:标识”），须由各模块 XxxCacheKeys 构造</summary>
 public static class CacheKey
 {
     private const char Separator = ':';
@@ -26,8 +25,7 @@ public static class CacheKey
         return key.ToString();
     }
 
-    /// <summary>提取前两段“模块:对象”作为指标分类</summary>
-    /// <remarks>剥离具体标识段，防止监控指标因标识值过多导致维度基数失控。</remarks>
+    /// <summary>提取“模块:对象”作为指标分类，避免标识值导致指标基数失控</summary>
     public static string CategoryOf(string key)
     {
         ArgumentNullException.ThrowIfNull(key);

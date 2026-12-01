@@ -24,7 +24,7 @@ public static class CursorQueryableExtensions
         where TId : struct, IStronglyTypedId, IComparable<TId> =>
         ToCursorPageCoreAsync(source, request, protector, key, id, descending, StronglyTypedIds<TId>.FromGuid, value => value.Value, ct);
 
-    /// <summary>按 Guid ID 执行游标分页查询，适用于原生 SQL 映射的只读行类型</summary>
+    /// <summary>按 Guid ID 游标分页，适用于原生 SQL 只读行类型</summary>
     public static Task<Result<CursorPage<T>>> ToCursorPageAsync<T, TKey>(
         this IQueryable<T> source,
         CursorRequest request,
@@ -156,7 +156,7 @@ public static class CursorQueryableExtensions
         protected override Expression VisitParameter(ParameterExpression node) => replacement;
     }
 
-    // 强类型 ID 由 Vogen 生成并带 From(Guid) 工厂方法，翻页时须将游标中的 Guid 还原为强类型 ID 以匹配列类型
+    // 翻页时须通过 Vogen 的 From(Guid) 将游标 Guid 还原为强类型 ID
     private static class StronglyTypedIds<TId>
         where TId : struct, IStronglyTypedId
     {

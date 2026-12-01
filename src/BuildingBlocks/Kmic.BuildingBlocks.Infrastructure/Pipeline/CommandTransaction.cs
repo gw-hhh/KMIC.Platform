@@ -21,7 +21,7 @@ internal sealed class CommandTransaction(CacheInvalidator cache) : IAfterCommit
         _afterCommit.Add(action);
     }
 
-    // 仅在提交成功后失效缓存：若在提交前清除，并发请求可能将旧数据重新回填缓存；同一事务内登记的标签会合并去重
+    // 提交成功后才失效缓存防并发回填，同事务标签合并去重
     public void InvalidateTags(params IEnumerable<string> tags)
     {
         ArgumentNullException.ThrowIfNull(tags);

@@ -70,7 +70,7 @@ internal sealed class ReadModelRebuildHandler(
         var limit = job.ConfirmMissing ? long.MaxValue : Math.Max(settings.MaxMissingCount, (long)(total * settings.MaxMissingRatio));
         var done = new RebuildCheckpoint(true, null, scanned);
 
-        // 候选项若在源端仍存在则按重建逻辑覆盖写入；缺失数超过阈值即提前停止扫描并暂停等待运维确认
+        // 源端仍存在则覆盖写入；缺失超限即提前暂停等运维确认
         var missing = new List<ReadModelCandidate>();
         Guid? last = null;
         while (missing.Count <= limit)
@@ -118,7 +118,7 @@ internal sealed class ReadModelRebuildHandler(
         return new JobOutcome(Summary: new RebuildSummary(scanned, marked, missing.Count, AwaitingConfirmation: false));
     }
 
-    // 已处于终态的记录不作覆盖；若源端仍返回该记录，可能存在终态误标，仅记录日志交由运维核实
+    // 不覆盖终态记录；若源端仍返回则记日志待运维核实
     private async Task ScanAsync(IServiceProvider scope, IReadModelRebuild rebuild, IReadOnlyList<IReadModel> rows, ReadModelRebuildJob job, string module, CancellationToken ct)
     {
         var skipped = 0;

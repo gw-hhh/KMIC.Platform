@@ -37,14 +37,14 @@ internal static class AuditChanges
         {
             var kind = KindOf(entry);
             var fields = kind is ChangeKind.Added or ChangeKind.Modified ? Fields(entry, kind == ChangeKind.Added, maxValueLength) : [];
-            // 仅变更了审计字段或并发版本号而业务字段无实质改动时，不产生空变更记录
+            // 仅审计字段或版本号变动时不记空变更
             if (kind == ChangeKind.Modified && fields.Count == 0)
             {
                 continue;
             }
 
             changes.Add(new EntityChange(entry.Metadata.ClrType.Name, IdOf(entry), kind, fields));
-            // 变更明细记在当前实体，审计目标汇总到所属聚合根以便按主单据检索
+            // 明细记当前实体，目标汇总到所属聚合根以便按主单据检索
             var root = SaveRules.RootOf(context, entry);
             var target = new AuditTarget(root.Metadata.ClrType.Name, IdOf(root));
             if (!targets.Contains(target))
@@ -129,7 +129,7 @@ internal static class AuditChanges
         var old = added ? null : Format(property.OriginalValue, converter);
         var current = Format(property.CurrentValue, converter);
 
-        // 新增时忽略空值字段；修改时忽略原值与现值相同的字段（如改后又改回原值）
+        // 新增忽略空值，修改忽略改回原值的字段
         if ((added && current is null) || string.Equals(old, current, StringComparison.Ordinal))
         {
             return;
@@ -168,7 +168,7 @@ internal static class AuditChanges
     private static string? Format(object? value, ValueConverter? converter) =>
         AuditValues.Format(value is null || converter is null ? value : converter.ConvertToProvider(value));
 
-    // EF 复杂集合映射为私有字段（如 _items），审计展示时还原为对应的公开属性名
+    // 还原 EF 私有集合字段名（如 _items -> Items）
     private static string PropertyNameOf(string name) =>
         name.Length > 1 && name[0] == '_' ? char.ToUpperInvariant(name[1]) + name[2..] : name;
 

@@ -4,12 +4,7 @@ using Kmic.BuildingBlocks.Domain.Identifiers;
 
 namespace Kmic.BuildingBlocks.Testing.Identity;
 
-/// <summary>
-/// 测试用访问上下文加载器
-/// </summary>
-/// <remarks>
-/// 未登记或已移除的身份均视为用户已禁用或会话失效
-/// </remarks>
+/// <summary>测试用访问上下文加载器，未登记或已移除身份视为禁用或失效</summary>
 public sealed class TestAccessContextLoader : IAccessContextLoader
 {
     private readonly ConcurrentDictionary<(UserId, RoleId), TestIdentity> _identities = new();
@@ -30,7 +25,7 @@ public sealed class TestAccessContextLoader : IAccessContextLoader
         _identities.TryRemove((identity.UserId, identity.RoleId), out _);
     }
 
-    /// <summary>吊销身份的当前角色，保留用户与会话有效性，但该角色不再可用</summary>
+    /// <summary>吊销当前角色，保留用户与会话但该角色不可用</summary>
     public void RevokeRole(TestIdentity identity)
     {
         ArgumentNullException.ThrowIfNull(identity);

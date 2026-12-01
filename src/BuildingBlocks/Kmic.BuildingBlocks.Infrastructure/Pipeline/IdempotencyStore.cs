@@ -60,7 +60,7 @@ internal sealed class IdempotencyStore(NpgsqlDataSource dataSource, string table
         return await ReadSingleAsync(command, ct);
     }
 
-    // 仅当占用已到期且令牌未变时才允许接管，保证并发接管时只有一个请求能成功
+    // 仅占用到期且令牌未变时才允许接管，保证并发互斥
     public async Task<bool> TryTakeOverAsync(IdempotencySnapshot existing, Guid newToken, DateTimeOffset leaseExpiresAt, DateTimeOffset now, CancellationToken ct)
     {
         await using var command = dataSource.CreateCommand($"""
@@ -75,7 +75,7 @@ internal sealed class IdempotencyStore(NpgsqlDataSource dataSource, string table
         return await command.ExecuteNonQueryAsync(ct) == 1;
     }
 
-    // 若事务正在提交，行锁会阻塞本次删除直至提交完成，从而避免将“正在提交”误判为“未提交”
+    // 行锁会等待提交事务完成，防将“正在提交”误判为“未提交”
     public async Task<bool> TryReleaseAsync(Guid id, Guid token, CancellationToken ct)
     {
         await using var command = dataSource.CreateCommand($"""DELETE FROM {table} WHERE "Id" = @id AND "Status" = '{Processing}' AND "LeaseToken" = @token""");
@@ -92,7 +92,7 @@ internal sealed class IdempotencyStore(NpgsqlDataSource dataSource, string table
         await command.ExecuteNonQueryAsync(ct);
     }
 
-    // 在业务事务内写入完成标记；若令牌不匹配则说明已被其他请求接管，触发整条命令回滚
+    // 业务事务内写完成标记；令牌不匹配说明已被接管，触发回滚
     public async Task<bool> TryCompleteAsync(ModuleDbContext context, Guid id, Guid token, string? responseBody, DateTimeOffset now, CancellationToken ct)
     {
         var sql = $"""

@@ -8,8 +8,7 @@ public static class ContractBatch
     /// <summary>单次批量查询默认最大 ID 数量</summary>
     public const int DefaultSize = 1000;
 
-    /// <summary>对 <paramref name="ids"/> 去重后分批查询并合并为字典</summary>
-    /// <remarks>任意批次查询失败时立即中止并返回失败结果，未命中的 ID 不包含在结果字典中。</remarks>
+    /// <summary>对 <paramref name="ids"/> 去重分批查询并合并为字典，任一批失败即中止</summary>
     public static async Task<Result<IReadOnlyDictionary<TKey, TValue>>> ChunkedAsync<TKey, TValue>(
         IReadOnlyCollection<TKey> ids,
         int size,

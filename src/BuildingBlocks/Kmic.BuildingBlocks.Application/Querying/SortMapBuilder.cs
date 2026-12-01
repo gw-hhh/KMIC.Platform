@@ -2,7 +2,7 @@ using System.Linq.Expressions;
 
 namespace Kmic.BuildingBlocks.Application.Querying;
 
-/// <summary>逐个注册可排序字段，并通过 <see cref="Default"/> 指定默认排序完成构建</summary>
+/// <summary>注册可排序字段并由 <see cref="Default"/> 指定默认排序</summary>
 public sealed class SortMapBuilder<T>
 {
     private readonly Dictionary<string, LambdaExpression> _fields = new(StringComparer.Ordinal);

@@ -6,7 +6,7 @@ using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace Kmic.BuildingBlocks.Analyzers.Domain;
 
-/// <summary>KM0201～KM0205：按值对象规范检查领域层中的 record 类型，领域事件除外</summary>
+/// <summary>KM0201～KM0205：检查领域层 record 值对象规范</summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class ValueObjectAnalyzer : DiagnosticAnalyzer
 {
@@ -75,7 +75,7 @@ public sealed class ValueObjectAnalyzer : DiagnosticAnalyzer
         }
 
         var location = type.Locations[0];
-        // record struct 存在无法隐藏的无参构造，位置参数会生成公有构造和 init 属性，非 sealed 允许继承破坏不变量
+        // record struct 无法隐藏无参构造，位置参数会暴露构造，非 sealed 可被继承
         var positional = type.DeclaringSyntaxReferences
             .Any(r => r.GetSyntax(context.CancellationToken) is RecordDeclarationSyntax { ParameterList: not null });
         if (!type.IsSealed || type.IsValueType || positional)
@@ -93,7 +93,7 @@ public sealed class ValueObjectAnalyzer : DiagnosticAnalyzer
             context.ReportDiagnostic(Diagnostic.Create(MissingFactory, location, type.Name));
         }
 
-        // 含集合属性时必须自定义强类型 Equals(T?)，避免 record 默认按引用比较集合成员
+        // 含集合属性须自定义 Equals(T?)，避免按引用比较
         var definesEquality = type.GetMembers("Equals").OfType<IMethodSymbol>()
             .Any(m => !m.IsImplicitlyDeclared && m.Parameters is [{ Type: var parameter }] && SymbolEqualityComparer.Default.Equals(parameter, type));
         foreach (var property in type.GetMembers().OfType<IPropertySymbol>().Where(p => !p.IsImplicitlyDeclared))

@@ -5,8 +5,7 @@ namespace Kmic.BuildingBlocks.Infrastructure.Pipeline;
 
 internal static class CommandCommit
 {
-    // 不可传入请求取消令牌：COMMIT 发出后若在中途取消等待，会无法判断数据库是否已完成持久化；
-    // 仅当连接中断或底层明确抛出提交异常时，转为结果未知异常交由上层决策
+    // 不传请求取消令牌，防止 COMMIT 途中取消导致无法确认是否落库
     public static async Task CommitAsync(IDbContextTransaction transaction)
     {
         ArgumentNullException.ThrowIfNull(transaction);

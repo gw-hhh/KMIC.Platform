@@ -5,7 +5,7 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace Kmic.BuildingBlocks.Presentation.Authentication;
 
-/// <summary>签名密钥存储，签发仅用 ActiveCredentials，验签使用全部公钥</summary>
+/// <summary>签名密钥存储，签发用活跃密钥，验签用全部公钥</summary>
 public sealed class SigningKeyStore : IDisposable
 {
     /// <summary>RSA 密钥最小位数</summary>

@@ -1,12 +1,7 @@
 namespace Kmic.BuildingBlocks.Domain.StateMachines;
 
 /// <summary>状态流转记录</summary>
-/// <param name="StateName">状态属性名</param>
-/// <param name="FromCode">原状态编码，初始创建时为空</param>
-/// <param name="ToCode">新状态编码</param>
-/// <param name="ActionCode">动作编码</param>
-/// <param name="Reason">流转原因</param>
-/// <param name="Revision">业务版本号</param>
+/// <param name="FromCode">原状态编码，初始创建时为 null</param>
 public sealed record StateTransition(
     string StateName,
     string? FromCode,

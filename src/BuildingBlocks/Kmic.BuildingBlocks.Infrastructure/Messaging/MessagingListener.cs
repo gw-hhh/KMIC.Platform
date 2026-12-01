@@ -9,7 +9,7 @@ using Npgsql;
 namespace Kmic.BuildingBlocks.Infrastructure.Messaging;
 
 // 监听 PG NOTIFY 并唤醒对应处理循环
-// 采用同步 Wait：Windows 平台下 Npgsql WaitAsync 暂不响应超时，升级驱动版本时须复查
+// 同步 Wait：Windows 下 Npgsql WaitAsync 不响应超时，升级驱动须复查
 internal sealed class MessagingListener(
     IOptions<DatabaseOptions> database,
     IOptions<MessagingOptions> options,
@@ -121,7 +121,6 @@ internal sealed class MessagingListener(
         }
     }
 
-    // 将缓存失效通知转发至缓存失效器，其余通知按频道唤醒对应处理循环
     private void Dispatch(string channel, string payload)
     {
         if (string.Equals(channel, MessagingChannels.Cache, StringComparison.Ordinal))
@@ -134,7 +133,7 @@ internal sealed class MessagingListener(
         }
     }
 
-    // 专用长连接独立于连接池，避免归还连接后残留 LISTEN 订阅状态或长期占用池配额
+    // 独立长连接（不进池），避免残留 LISTEN 状态或占用池配额
     private string ConnectionString() =>
         new NpgsqlConnectionStringBuilder(database.Value.ConnectionString) { ApplicationName = ApplicationName, Pooling = false }.ConnectionString;
 }

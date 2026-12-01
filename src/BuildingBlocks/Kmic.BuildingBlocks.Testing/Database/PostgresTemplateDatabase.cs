@@ -4,12 +4,8 @@ using Xunit;
 
 namespace Kmic.BuildingBlocks.Testing.Database;
 
-/// <summary>
-/// 程序集级 PostgreSQL 模板数据库夹具
-/// </summary>
-/// <remarks>
-/// 派生类须通过 [assembly: AssemblyFixture(typeof(派生类))] 注册
-/// </remarks>
+/// <summary>程序集级 PostgreSQL 模板数据库夹具</summary>
+/// <remarks>派生类须通过 [assembly: AssemblyFixture(typeof(派生类))] 注册</remarks>
 public abstract class PostgresTemplateDatabase : IAsyncLifetime
 {
     /// <summary>与生产环境的 PostgreSQL 次版本号保持一致</summary>
@@ -17,8 +13,7 @@ public abstract class PostgresTemplateDatabase : IAsyncLifetime
 
     private const string TemplateName = "kmic_template";
 
-    // 并行测试时各 Worker 宿主会同时开启前后台连接池，默认 100 连接易耗尽导致“剩余连接槽位留给超级用户”报错
-    // 此处放宽测试容器连接上限；生产环境仍按运维预算公式配置
+    // 并行测试多宿主连接池易耗尽默认 100 连接，放宽上限；生产按运维预算配置
     private readonly PostgreSqlContainer _container = new PostgreSqlBuilder(Image)
         .WithName(TestContainerNames.For("postgres"))
         .WithLabel(TestContainerNames.GroupLabel, TestContainerNames.Group)
@@ -66,12 +61,8 @@ public abstract class PostgresTemplateDatabase : IAsyncLifetime
     public string ConnectionString(string database, bool pooling = true) =>
         new NpgsqlConnectionStringBuilder(_container.GetConnectionString()) { Database = database, Pooling = pooling }.ConnectionString;
 
-    /// <summary>
-    /// 初始化模板库结构，例如执行数据库迁移
-    /// </summary>
-    /// <remarks>
-    /// 传入的连接已禁用连接池，实现内请勿额外创建池化连接，否则后续克隆会失败
-    /// </remarks>
+    /// <summary>初始化模板库结构，如执行数据库迁移</summary>
+    /// <remarks>传入连接已禁用连接池，实现内勿额外建池，否则克隆失败</remarks>
     protected abstract Task InitializeTemplateAsync(string connectionString, CancellationToken ct);
 
     private async Task ExecuteAsync(string sql, CancellationToken ct)

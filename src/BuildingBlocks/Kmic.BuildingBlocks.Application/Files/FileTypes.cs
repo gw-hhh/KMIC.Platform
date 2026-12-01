@@ -57,8 +57,7 @@ public static class FileTypes
         return _byExtension.GetValueOrDefault(extension);
     }
 
-    /// <summary>结合扩展名与文件头识别文件类型</summary>
-    /// <remarks>要求文件内容非空，且扩展名与最多前 <see cref="HeaderLength" /> 字节的文件头特征同时匹配。</remarks>
+    /// <summary>结合扩展名与文件头识别类型，要求内容非空且双项匹配</summary>
     public static FileTypeDefinition? Identify(string fileName, ReadOnlySpan<byte> header) =>
         header.IsEmpty || ByFileName(fileName) is not { } type || !type.MatchesHeader(header) ? null : type;
 

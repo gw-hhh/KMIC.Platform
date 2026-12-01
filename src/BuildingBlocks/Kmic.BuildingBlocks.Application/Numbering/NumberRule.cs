@@ -60,8 +60,7 @@ public sealed partial class NumberRule
         _ => throw new InvalidOperationException($"未知的重置周期 {Reset}。"),
     };
 
-    /// <summary>校验并规范化分组键</summary>
-    /// <remarks>不按分组计数的规则统一返回 "-" 占位符以匹配数据库非空复合键；缺失、格式非法或误传分组键时抛出 <see cref="ArgumentException" />。</remarks>
+    /// <summary>校验分组键，不分组时返回 "-"，非法或误传抛 <see cref="ArgumentException" /></summary>
     public string PartitionKey(string? partition)
     {
         if (!Partitioned)

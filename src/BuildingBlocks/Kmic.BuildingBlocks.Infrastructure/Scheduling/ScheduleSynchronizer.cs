@@ -16,12 +16,12 @@ internal sealed class ScheduleSynchronizer(
     DataSources dataSources,
     ILogger<ScheduleSynchronizer> logger)
 {
-    // 在作业元数据中记录最后同步的构建版本，防止旧版本实例回退覆盖新版本的同步配置
+    // 元数据记录最后同步版本，防旧版本覆盖新配置
     private const string BuildKey = "kmic.build";
 
     public async Task SyncAsync(string build, CancellationToken ct)
     {
-        // 多实例并发启动时通过分布式锁串行同步，后续实例若检测到配置已一致则跳过更新
+        // 分布式锁串行同步，配置一致时后续实例跳过
         await using var connection = await dataSources.Transactions(CallOrigin.Startup).OpenConnectionAsync(ct);
         await using (var lockCommand = connection.CreateCommand())
         {
@@ -80,7 +80,7 @@ internal sealed class ScheduleSynchronizer(
     private static bool IsNewer(string? recorded, string build) =>
         ParseBuild(recorded) is { } theirs && ParseBuild(build) is { } ours && theirs > ours;
 
-    // 截取 '+' 或 '-' 之前的主版本段比较新旧；无法解析的版本（如本地构建 unknown）不阻断同步
+    // 取 '+'/'-' 前主版本段比较；无法解析的版本不阻断同步
     private static Version? ParseBuild(string? build)
     {
         if (build is null)
@@ -119,7 +119,7 @@ internal sealed class ScheduleSynchronizer(
         var current = await scheduler.GetTrigger(triggerKey, ct);
         if (setting?.Enabled == false)
         {
-            // 运维配置停用任务时仅摘除触发器并保留 JobDetail，以免丢失构建版本标记或影响手动执行记录关联
+            // 停用时仅摘触发器并保留 JobDetail，以保版本标记与历史关联
             return current is not null ? await scheduler.UnscheduleJob(triggerKey, ct) : changed;
         }
 
@@ -130,7 +130,7 @@ internal sealed class ScheduleSynchronizer(
             cron = job.Cron;
         }
 
-        // 触发规则完全一致时跳过重建，避免多实例滚动发布或重复同步时产生触发器抖动
+        // 规则一致时跳过重建，防滚动发布或重复同步引起抖动
         if (current is ICronTrigger same
             && string.Equals(same.CronExpressionString, cron, StringComparison.Ordinal)
             && string.Equals(same.TimeZone.Id, calendar.Zone.Id, StringComparison.Ordinal)
@@ -153,14 +153,14 @@ internal sealed class ScheduleSynchronizer(
                 continue;
             }
 
-            // 保留新版本新增的任务，避免旧版本实例因无法识别而误删
+            // 保留新版本任务，防旧实例误删
             var detail = await scheduler.GetJobDetail(key, ct);
             if (detail is not null && detail.JobDataMap.TryGetValue(BuildKey, out var recorded) && IsNewer(recorded as string, build))
             {
                 continue;
             }
 
-            // 保留历史运维覆盖配置，以便后续版本回滚恢复该任务时原有运维调整仍有效
+            // 保留运维覆盖配置，防任务恢复后配置丢失
             await scheduler.DeleteJob(key, ct);
             removed++;
         }

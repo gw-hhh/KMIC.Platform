@@ -1,7 +1,6 @@
 namespace Kmic.BuildingBlocks.Application.Integration;
 
-/// <summary>模块发件箱与收件箱运维接口</summary>
-/// <remarks>所有状态变更均须附带前置状态条件，且仅允许操作死信记录。</remarks>
+/// <summary>模块发件箱与收件箱运维接口，仅允许带前置状态条件变更死信</summary>
 public interface IModuleMessageStore
 {
     string Module { get; }

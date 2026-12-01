@@ -1,6 +1,6 @@
 namespace Kmic.BuildingBlocks.Infrastructure.Files;
 
-/// <summary>基于本地磁盘的文件存储，仅用于开发与测试环境，根目录不得位于站点发布目录内</summary>
+/// <summary>本地磁盘存储（仅用于开发测试，根目录须在发布目录外）</summary>
 public sealed class LocalFileStorage(string root) : IFileStorage
 {
     private const string TempSuffix = ".writing";
@@ -86,7 +86,7 @@ public sealed class LocalFileStorage(string root) : IFileStorage
             throw new ArgumentException($"无效的存储键：“{key}”。", nameof(key));
         }
 
-        // 校验规范化后的目标路径仍落在根目录下，防止路径穿越
+        // 防止路径穿越根目录
         var path = Path.GetFullPath(Path.Combine(_root, key));
         return path.StartsWith(_root + Path.DirectorySeparatorChar, StringComparison.Ordinal)
             ? path

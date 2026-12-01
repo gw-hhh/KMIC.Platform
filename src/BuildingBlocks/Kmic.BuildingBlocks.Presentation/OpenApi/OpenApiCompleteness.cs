@@ -35,7 +35,7 @@ public static class OpenApiCompleteness
         }
     }
 
-    // 智能枚举的每个取值均须具备非空显示名，且枚举键集合须与 Schema 定义保持一致
+    // 枚举每项须有非空显示名，且键集合须与 Schema 一致
     private static void CheckEnumLabels(JsonElement document, List<string> problems)
     {
         if (!document.TryGetProperty("x-kmic-enums", out var labels))

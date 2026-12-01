@@ -56,7 +56,7 @@ internal static class ModelValidator
 
         foreach (var navigation in entityType.GetDeclaredNavigations())
         {
-            // 先识别子实体指向父实体的反向导航：父实体本身可能是聚合根，避免误判为聚合根之间的跨聚合导航
+            // 先判反向导航（父可能是聚合根），免误判为跨聚合导航
             if (navigation.IsOnDependent && navigation.Inverse is not null)
             {
                 problems.Add($"{name}.{navigation.Name}：导航只能从父实体指向子实体。");
@@ -83,7 +83,7 @@ internal static class ModelValidator
         }
     }
 
-    // 表注释作为数据字典入口必须填写；列注释不作强制要求（属性 XML summary 会自动生成）
+    // 表注释必填；列注释由属性 XML summary 自动生成，不强制
     private static void ValidateComments(IReadOnlyEntityType entityType, string name, List<string> problems)
     {
         if (entityType.GetComment() is null)
@@ -92,7 +92,7 @@ internal static class ModelValidator
         }
     }
 
-    // 属性名包含此类关键字通常涉及凭据或密钥数据，须显式标记分类以防止审计日志记录明文值
+    // 含凭据关键字的属性须显式脱敏，防审计日志记明文
     private static void ValidateAuditMarks(IReadOnlyEntityType entityType, string name, List<string> problems)
     {
         foreach (var (path, property, _) in AllProperties(entityType, name, inJson: false))
@@ -120,7 +120,7 @@ internal static class ModelValidator
             problems.Add($"{location}：不能用 DateTime，请用 DateTimeOffset、DateOnly 或 TimeOnly。");
         }
 
-        // 映射为 jsonb 的值对象成员无独立数据库列类型，其长度与精度由值对象自身校验
+        // jsonb 值对象成员无独立列，长度与精度由值对象自校验
         if (inJson)
         {
             return;
@@ -163,7 +163,7 @@ internal static class ModelValidator
 
         if (!isRoot || !hasOwnership)
         {
-            // 子实体仅能经由聚合根访问，无独立查询过滤器；无归属字段的实体无法判定数据权限范围
+            // 子实体无独立查询过滤器；无归属字段无法判定数据权限
             problems.Add($"{name}：只有实现 IHasOwner 或 IHasOrgUnit 的聚合根能声明 HasDataScope。");
         }
 
@@ -177,7 +177,7 @@ internal static class ModelValidator
         }
     }
 
-    // 复合值对象成员同样受上述规则约束，错误定位格式为“实体.属性.成员”
+    // 复合值对象成员同受约束，定位格式“实体.属性.成员”
     private static IEnumerable<(string Path, IReadOnlyProperty Property, bool InJson)> AllProperties(IReadOnlyTypeBase type, string path, bool inJson) =>
         type.GetDeclaredProperties().Select(p => ($"{path}.{p.Name}", p, inJson))
             .Concat(type.GetDeclaredComplexProperties().SelectMany(c =>

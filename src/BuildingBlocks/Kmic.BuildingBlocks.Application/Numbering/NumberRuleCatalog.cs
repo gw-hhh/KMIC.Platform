@@ -29,7 +29,7 @@ public sealed partial class NumberRuleCatalog
         var rules = new List<NumberRule>();
         foreach (var type in types.Distinct())
         {
-            // 扫描包含非公开静态字段，以便捕获误标在 private/internal 字段上的 [NumberRule] 并给出启动期错误提示
+            // 扫非公开静态字段以捕获误标的 [NumberRule] 并报启动错误
             foreach (var field in type.GetFields(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.DeclaredOnly))
             {
                 if (field.GetCustomAttribute<NumberRuleAttribute>() is { } declaration && Read(type, field, declaration, problems) is { } rule)

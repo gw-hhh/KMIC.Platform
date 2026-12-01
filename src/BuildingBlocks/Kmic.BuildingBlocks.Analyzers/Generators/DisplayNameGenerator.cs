@@ -8,12 +8,8 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace Kmic.BuildingBlocks.Analyzers.Generators;
 
-/// <summary>
-/// 属性中文显示名生成器，供校验提示自动读取
-/// </summary>
-/// <remarks>
-/// 仅扫描 Application 与 Contracts 层，从属性 summary 或记录 param 提取不超过 12 字的首个中文短语
-/// </remarks>
+/// <summary>属性中文显示名生成器，供校验提示读取</summary>
+/// <remarks>扫描 Application 与 Contracts 层，提取不超 12 字的首个中文短语</remarks>
 [Generator(LanguageNames.CSharp)]
 public sealed class DisplayNameGenerator : IIncrementalGenerator
 {
@@ -66,7 +62,7 @@ public sealed class DisplayNameGenerator : IIncrementalGenerator
                 continue;
             }
 
-            // 位置记录的属性通常只在类型注释的 param 中写说明，属性自身无 summary 时回退读取 param
+            // 位置记录属性无 summary 时回退读取类型 param 注释
             var text = Summary(property.GetDocumentationCommentXml(cancellationToken: ct))
                 ?? (parameters.TryGetValue(property.Name, out var parameter) ? parameter : null);
             if (ShortName(text) is { } name)

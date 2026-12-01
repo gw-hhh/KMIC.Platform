@@ -12,7 +12,7 @@ using Npgsql;
 
 namespace Kmic.BuildingBlocks.Infrastructure.Messaging;
 
-// 定期采样数据库空间与未完成消息量并更新共享状态表；Api 与 Worker 均运行，每周期仅持事务咨询锁的实例负责写入
+// 周期采样库容与未完成消息量并更新共享表，仅持咨询锁实例写入
 internal sealed class AdmissionSampler : BackgroundService
 {
     private readonly ModuleFrameworkTables _tables;
@@ -45,7 +45,7 @@ internal sealed class AdmissionSampler : BackgroundService
         metrics.ObserveAdmission(admission.Read);
     }
 
-    // 持锁实例执行一次采样判定并落库，随后无论本实例是否采样都刷新本地状态缓存
+    // 持锁实例采样并落库，随后所有实例刷新本地状态缓存
     public async Task CycleAsync(CancellationToken ct)
     {
         await EvaluateAsync(ct);
@@ -94,7 +94,7 @@ internal sealed class AdmissionSampler : BackgroundService
 
         var previous = await ReadRowAsync(connection, transaction, ct);
 
-        // 当前周期已由其他实例完成判定，跳过重复计算以避免多记连续低水位周期数
+        // 本周期已由其他实例采样，跳过避免多计低水位周期
         if (previous is { SampleAge: { } age } && age < settings.SampleInterval * 0.9)
         {
             return;
@@ -116,7 +116,7 @@ internal sealed class AdmissionSampler : BackgroundService
         }
     }
 
-    // 容量上限由可选的 IMessagingCapacitySource 提供，因实现可能依赖作用域服务，每次采样在独立作用域内解析
+    // IMessagingCapacitySource 可能依赖作用域服务，每次在独立作用域解析
     private async Task<MessagingCapacity?> ReadCapacityAsync(CancellationToken ct)
     {
         await using var scope = _scopes.CreateScope(CallOrigin.Inbox, CurrentUser.System());
@@ -145,7 +145,7 @@ internal sealed class AdmissionSampler : BackgroundService
         return Convert.ToInt64(await command.ExecuteScalarAsync(ct), CultureInfo.InvariantCulture);
     }
 
-    // 未完成消息：各模块 Outbox 与 Inbox 中待处理、处理中及死信消息的载荷字节总和
+    // 统计各模块 Outbox/Inbox 待处理、处理中与死信载荷字节数
     private async Task<long> UnfinishedBytesAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, CancellationToken ct)
     {
         var total = 0L;

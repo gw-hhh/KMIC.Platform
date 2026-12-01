@@ -1,13 +1,13 @@
 namespace Kmic.BuildingBlocks.Infrastructure.Scheduling;
 
-/// <summary>定时任务表名与建表脚本定义，归属 Operations 模块并由其迁移创建</summary>
+/// <summary>定时任务表定义（归属 Operations 模块）</summary>
 public static class SchedulingTables
 {
     public const string QuartzPrefix = """
         "Operations".qrtz_
         """;
 
-    /// <summary>运维覆盖配置表全名，用于存储管理员调整的启停状态与 Cron 表达式</summary>
+    /// <summary>运维覆盖配置表全名</summary>
     public const string Settings = """
         "Operations"."ScheduledJobSetting"
         """;
@@ -16,7 +16,7 @@ public static class SchedulingTables
         "Operations"."ScheduledJobRun"
         """;
 
-    /// <summary>配置表与执行记录表建表 SQL，供 Operations 迁移与框架测试共用</summary>
+    /// <summary>配置表与执行记录表建表 SQL</summary>
     public const string CreateSql = """
         CREATE TABLE "Operations"."ScheduledJobSetting" (
             "JobName" varchar(200) NOT NULL,
@@ -51,7 +51,7 @@ public static class SchedulingTables
         """;
 
     /// <summary>生成替换表前缀后的 Quartz PostgreSQL 建表脚本</summary>
-    /// <remarks>正式迁移中应直接内联生成的 SQL，避免受组件升级影响。</remarks>
+    /// <remarks>正式迁移须内联生成的 SQL，避免受组件升级影响</remarks>
     public static string QuartzCreateSql()
     {
         using var stream = typeof(Quartz.IJob).Assembly.GetManifestResourceStream("Quartz.Impl.AdoJobStore.Schema.create_postgres.sql")

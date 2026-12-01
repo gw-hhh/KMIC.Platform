@@ -104,7 +104,7 @@ internal static class StateHistory
                 });
             }
 
-            // 清空已暂存的流转记录，防止同一实体在同一上下文再次保存时重复落库
+            // 清空暂存流转，防同上下文重复保存
             root.Entity.ClearStateTransitions();
         }
     }

@@ -7,7 +7,7 @@ using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace Kmic.BuildingBlocks.Analyzers.Data;
 
-/// <summary>KM2001：禁止在查询中使用 ToLower、ToUpper、Contains、StartsWith、EndsWith 进行文本匹配</summary>
+/// <summary>KM2001：禁止在查询中使用字符串方法匹配文本</summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class TextMatchingAnalyzer : DiagnosticAnalyzer
 {

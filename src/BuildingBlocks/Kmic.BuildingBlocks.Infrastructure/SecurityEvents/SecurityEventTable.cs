@@ -1,13 +1,13 @@
 namespace Kmic.BuildingBlocks.Infrastructure.SecurityEvents;
 
-/// <summary>安全事件表名与建表脚本定义，归属 Identity 模块并由其迁移创建</summary>
+/// <summary>安全事件表定义（归属 Identity 模块）</summary>
 public static class SecurityEventTable
 {
     public const string Name = """
         "Identity"."SecurityEvent"
         """;
 
-    /// <summary>安全事件表建表 SQL，包含索引、表注释及收回运行账号更新与删除权限的语句</summary>
+    /// <summary>安全事件表建表 SQL（含索引与只追加权限）</summary>
     public const string CreateSql = """
         CREATE TABLE "Identity"."SecurityEvent" (
             "Id" uuid NOT NULL,

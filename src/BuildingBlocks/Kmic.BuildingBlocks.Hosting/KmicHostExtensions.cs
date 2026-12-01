@@ -18,8 +18,7 @@ public static class KmicHostExtensions
 {
     private const string ReadyTag = "ready";
 
-    /// <summary>按配置的角色装配框架服务并注册模块</summary>
-    /// <remarks>Mediator 管道行为由宿主在 AddMediator 中显式声明，本方法不代为注册。</remarks>
+    /// <summary>装配框架与模块；Mediator 管道行为须由宿主另行注册</summary>
     public static WebApplicationBuilder AddKmicHost(this WebApplicationBuilder builder, Action<KmicHostBuilder> configure)
     {
         ArgumentNullException.ThrowIfNull(builder);
@@ -88,7 +87,7 @@ public static class KmicHostExtensions
         var api = composition.Roles.HasFlag(HostRoles.Api);
         if (api)
         {
-            // 先还原可信代理转发头以获取真实客户端 IP，再附加安全响应头与全局异常处理
+            // 先还原代理转发头，再附加安全头与异常处理
             app.UseKmicForwardedHeaders();
             app.UseKmicSecurityHeaders();
             app.UseKmicErrorHandling();
@@ -97,7 +96,7 @@ public static class KmicHostExtensions
         app.UseRouting();
         if (api)
         {
-            // 认证后须立即装载 AccessContext，使后续限流与授权中间件都能读取完整的当前身份与权限范围
+            // 认证后立即加载 AccessContext，供后续限流和授权读取
             app.UseAuthentication();
             app.UseKmicAccessContext();
             app.UseKmicLimits();
@@ -105,14 +104,14 @@ public static class KmicHostExtensions
             app.MapKmicEndpoints();
         }
 
-        // 存活探针仅检查进程响应能力，就绪探针见 ReadinessHealthCheck；均允许匿名访问且仅返回 Healthy / Unhealthy
+        // 存活探针仅测进程响应，就绪探针见 ReadinessHealthCheck；均匿名访问
         app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false });
         app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = registration => registration.Tags.Contains(ReadyTag) });
         DependencyEndpoint.Map(app);
         return app;
     }
 
-    // 就绪检查仅包含服务不可用时的必要条件；依赖检查汇总全部依赖项，模块自定义依赖需标记 DependencyHealth.Tag
+    // 就绪检查只含核心条件；模块自定义依赖须标 DependencyHealth.Tag
     private static void AddHealthChecks(IServiceCollection services, HostRoles roles)
     {
         services.AddSingleton<DatabaseProbe>();

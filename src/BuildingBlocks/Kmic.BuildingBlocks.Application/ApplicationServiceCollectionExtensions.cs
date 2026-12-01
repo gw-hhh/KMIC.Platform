@@ -130,7 +130,7 @@ public static class ApplicationServiceCollectionExtensions
         return services;
     }
 
-    // 错误声明位于框架与各模块的 Domain 程序集（由 Application 按命名约定查找），也可位于模块的 Application 程序集中
+    // 错误声明位于框架与各模块 Domain（按命名约定查找）或 Application 程序集
     private static IEnumerable<Assembly> ErrorAssemblies(IReadOnlyCollection<Assembly> applicationAssemblies) =>
     [
         typeof(Kmic.BuildingBlocks.Domain.Results.Error).Assembly,

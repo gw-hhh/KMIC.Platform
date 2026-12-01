@@ -1,7 +1,6 @@
 namespace Kmic.BuildingBlocks.Application.Querying;
 
-/// <summary>数据库查询表达式专用的大小写不敏感文本匹配函数</summary>
-/// <remarks>仅用于 EF Core 查询表达式树翻译，在查询表达式之外直接调用将抛出异常。</remarks>
+/// <summary>EF Core 大小写不敏感文本匹配函数，仅限查询表达式内使用</summary>
 public static class KmicFunctions
 {
     /// <summary>包含文本匹配</summary>

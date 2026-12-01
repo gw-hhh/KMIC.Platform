@@ -12,7 +12,6 @@ public sealed record ScheduledJobInfo(
     string? EffectiveCron,
     DateTimeOffset? NextFireTime)
 {
-    /// <summary>是否处于调度启用状态</summary>
-    /// <remarks>为 false 时表示调度已停用，仅支持运维手动触发。</remarks>
+    /// <summary>是否启用调度，为 false 时仅支持手动触发</summary>
     public bool IsScheduled => EffectiveCron is not null;
 }

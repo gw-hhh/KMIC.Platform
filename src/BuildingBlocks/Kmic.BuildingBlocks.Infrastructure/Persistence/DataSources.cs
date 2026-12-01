@@ -28,11 +28,10 @@ internal sealed class DataSources : IAsyncDisposable
         }
     }
 
-    // 导出用流式连接池
     public NpgsqlDataSource Stream =>
         _workerStream ?? throw new InvalidOperationException("没有配置流式池（Kmic:Database:Worker:StreamMaxPoolSize）。");
 
-    // 仅 HTTP 请求使用前台连接池；Contracts 模块间调用沿用初始入口来源（不会以 ModuleCall 作为根入口）
+    // 仅 HTTP 用前台池；模块间调用沿用初始入口来源
     public NpgsqlDataSource Transactions(CallOrigin entry) => entry == CallOrigin.Http ? _apiTransactions : _workerTransactions;
 
     public NpgsqlDataSource Reads(CallOrigin entry) => entry == CallOrigin.Http ? _apiReads : _workerReads;
@@ -58,7 +57,7 @@ internal sealed class DataSources : IAsyncDisposable
 
         var connection = new NpgsqlConnectionStringBuilder(connectionString);
 
-        // 禁用自动预编译：数据权限条件需根据实际参数值生成执行计划以命中索引，通用预编译计划可能退化为全表扫描
+        // 禁自动预编译：数据权限须按实参生成计划，防退化为全表扫描
         return connection.MaxAutoPrepare == 0
             ? connection
             : throw new InvalidOperationException("连接串里的 Max Auto Prepare 必须为 0。");

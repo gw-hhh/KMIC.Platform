@@ -41,8 +41,7 @@ public static class ModuleMigrator
         }
     }
 
-    /// <summary>按模块名顺序列出所有待执行的迁移名称</summary>
-    /// <remarks>返回条目格式为“模块名/迁移名称”，例如 Sample/20261112002136_InitializeModuleSchema。</remarks>
+    /// <summary>列出待执行迁移（格式“模块名/迁移名”）</summary>
     public static async Task<IReadOnlyList<string>> PendingAsync(IServiceProvider services, string connectionString, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(services);

@@ -6,7 +6,6 @@ public sealed class ContractQueryAttribute(ContractAccess access) : Attribute
 {
     public ContractAccess Access { get; } = access;
 
-    /// <summary>引用解析豁免原因</summary>
-    /// <remarks>仅限 Reference 类型查询，返回类型非 ReferenceInfo 时须填写。</remarks>
+    /// <summary>引用解析豁免原因，Reference 查询返回非 ReferenceInfo 时须填写</summary>
     public string? ResultExemption { get; init; }
 }

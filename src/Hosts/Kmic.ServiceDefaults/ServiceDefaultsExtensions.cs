@@ -26,8 +26,7 @@ public static class ServiceDefaultsExtensions
 
     private const int MaxUserAgentLength = 200;
 
-    /// <summary>配置结构化日志、链路追踪与指标收集</summary>
-    /// <remarks>配置了 OTEL_EXPORTER_OTLP_ENDPOINT 时会自动开启 OTLP 导出。</remarks>
+    /// <summary>配置日志、链路追踪与指标收集</summary>
     public static WebApplicationBuilder AddKmicServiceDefaults(this WebApplicationBuilder builder)
     {
         ArgumentNullException.ThrowIfNull(builder);
@@ -45,8 +44,7 @@ public static class ServiceDefaultsExtensions
         return builder;
     }
 
-    /// <summary>注册 HTTP 请求摘要日志，仅记录路由模板而不输出具体参数值</summary>
-    /// <remarks>须置于全局异常处理中间件之前，确保未捕获的 500 异常也能输出摘要日志。</remarks>
+    /// <summary>注册只记路由模板的请求摘要日志，须置于全局异常处理前</summary>
     public static WebApplication UseKmicRequestLogging(this WebApplication app)
     {
         ArgumentNullException.ThrowIfNull(app);
@@ -65,7 +63,7 @@ public static class ServiceDefaultsExtensions
                 diagnostics.Set("RoutePattern", (context.GetEndpoint() as RouteEndpoint)?.RoutePattern.RawText ?? "(unmatched)");
                 diagnostics.Set("ClientIp", context.Connection.RemoteIpAddress?.ToString());
 
-                // 请求日志在响应结束后写入，此时用户身份上下文已构建完成；匿名请求或认证失败时用户身份为空
+                // 响应结束后写入，匿名或认证失败时用户身份为空
                 var user = context.RequestServices.GetService<IExecutionContext>()?.User;
                 diagnostics.Set("UserId", user?.UserId?.Value);
                 diagnostics.Set("RoleId", user?.RoleId?.Value);
@@ -79,7 +77,7 @@ public static class ServiceDefaultsExtensions
     {
         var development = builder.Environment.IsDevelopment();
 
-        // 清除默认控制台提供程序以避免重复输出，并保留向 ILoggerProvider 转发以支持 OTLP 日志收集
+        // 清除默认控制台输出防重复，保留向 ILoggerProvider 转发以支持 OTLP
         builder.Logging.ClearProviders();
         builder.Services.AddSerilog(
             (services, logger) =>

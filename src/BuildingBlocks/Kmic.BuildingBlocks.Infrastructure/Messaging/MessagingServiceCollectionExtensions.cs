@@ -10,8 +10,7 @@ namespace Kmic.BuildingBlocks.Infrastructure.Messaging;
 /// <summary>消息与后台作业依赖注入扩展</summary>
 public static class MessagingServiceCollectionExtensions
 {
-    /// <summary>注册消息投递与消费后台循环，仅在 Worker 角色实例调用</summary>
-    /// <remarks>调用前须先注册启动任务，以便等待路由登记完成后再开始消费</remarks>
+    /// <summary>注册消息投递与消费循环（仅 Worker 调用，须晚于启动任务注册）</summary>
     public static IServiceCollection AddKmicMessagingWorker(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
@@ -21,8 +20,7 @@ public static class MessagingServiceCollectionExtensions
         return services;
     }
 
-    /// <summary>注册后台作业消费循环与读模型重建作业处理器，仅在 Worker 角色实例调用</summary>
-    /// <remarks>调用前须先注册启动任务，以便等待就绪信号后再领取作业</remarks>
+    /// <summary>注册作业消费与读模型重建（仅 Worker，须先注册启动任务）</summary>
     public static IServiceCollection AddKmicJobWorker(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
@@ -33,8 +31,7 @@ public static class MessagingServiceCollectionExtensions
         return services;
     }
 
-    /// <summary>注册消息容量保护采样器与本地状态缓存</summary>
-    /// <remarks>总容量由可选的 IMessagingCapacitySource 提供，未注册时保持原状不触发熔断</remarks>
+    /// <summary>注册消息容量保护采样与缓存（未配容量源则不熔断）</summary>
     public static IServiceCollection AddKmicMessagingAdmission(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
@@ -46,7 +43,7 @@ public static class MessagingServiceCollectionExtensions
         return services;
     }
 
-    // 投递、处理与作业执行复用同一数据库监听连接，按幂等注册确保全局唯一
+    // 复用同一监听连接（幂等注册）
     internal static void AddListener(IServiceCollection services)
     {
         services.TryAddSingleton<StartupState>();

@@ -38,7 +38,7 @@ internal static class KmicProblems
         _ => throw new ArgumentOutOfRangeException(nameof(type), type, "未为该错误类型定义对应的 HTTP 状态码。"),
     };
 
-    // 优先采用错误元数据声明的 retryable；未显式声明时，仅 Unavailable 与 TooManyRequests 允许重试
+    // 优先取元数据声明的 retryable，否则仅 Unavailable 和 TooManyRequests 可重试
     public static bool IsRetryable(Error error) =>
         error.Metadata.TryGetValue(ErrorMetadataKeys.Retryable, out var value) && value is bool declared
             ? declared

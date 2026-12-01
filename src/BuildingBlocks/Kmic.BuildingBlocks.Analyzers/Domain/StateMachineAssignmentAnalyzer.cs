@@ -188,7 +188,7 @@ public sealed class StateMachineAssignmentAnalyzer : DiagnosticAnalyzer
             reference.GetSyntax(ct) is PropertyDeclarationSyntax { ExpressionBody: null, AccessorList: { } accessors }
             && accessors.Accessors.All(a => a is { Body: null, ExpressionBody: null }));
 
-    // 仅接受直接访问参数属性的表达式（如 s => s.Status）；因参数类型为表达式树，Lambda 外层包裹了一层转换操作
+    // 仅接受 s => s.Status 形式；表达式树参数外层会包裹转换操作
     private static IPropertySymbol? FindDefinedProperty(IOperation getter) =>
         AsLambda(getter) is { Symbol.Parameters: [var entity] } lambda
         && ExplicitStatements(lambda) is [IReturnOperation { ReturnedValue: { } returned }]

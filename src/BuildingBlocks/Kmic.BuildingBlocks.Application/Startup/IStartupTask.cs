@@ -2,12 +2,10 @@ using Kmic.BuildingBlocks.Domain.Results;
 
 namespace Kmic.BuildingBlocks.Application.Startup;
 
-/// <summary>实例启动时按顺序执行的启动任务</summary>
-/// <remarks>多实例并发启动时会同时执行，实现须保证幂等。</remarks>
+/// <summary>实例启动任务，多实例并发启动时会同时执行，须保证幂等</summary>
 public interface IStartupTask
 {
-    /// <summary>任务稳定名称，如 Identity.SyncPermissionCatalog</summary>
-    /// <remarks>框架任务以 Framework. 开头。</remarks>
+    /// <summary>任务稳定名称（框架任务以 Framework. 开头）</summary>
     string Name { get; }
 
     /// <summary>执行顺序，框架任务小于 0，模块任务从 0 开始</summary>

@@ -40,7 +40,7 @@ internal sealed class BackgroundJobs(
             throw new InvalidOperationException($"作业 {type.Name} 只能由系统身份提交。");
         }
 
-        // 提交命令自身已声明权限点，此处再校验一次作业所需权限点，执行阶段亦会复核
+        // 校验作业权限点（执行阶段亦会复核）
         if (!user.IsSystem && execution.Access?.Permissions.Contains(type.Attribute.Permission) != true)
         {
             return CommonErrors.MissingPermission;
@@ -76,7 +76,7 @@ internal sealed class BackgroundJobs(
         return new JobAccepted(record.Id, type.Module);
     }
 
-    // 通知于事务提交后送达，确保执行器唤醒时作业记录已可见；同事务内重复通知由数据库自动合并
+    // 通知在事务提交后送达；同事务重复通知由 PG 自动合并
     private void RegisterNotify(string module) =>
         transaction.BeforeCommit(async (db, _, ct) =>
         {

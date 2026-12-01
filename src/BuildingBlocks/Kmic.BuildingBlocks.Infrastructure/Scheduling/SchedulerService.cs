@@ -13,7 +13,7 @@ internal sealed class SchedulerService(ISchedulerFactory schedulers, StartupStat
     {
         await base.StopAsync(cancellationToken);
 
-        // 多次调用停机时复用同一关闭任务，防止测试宿主释放并发起多次停机时提前释放容器
+        // 多次停机时复用关闭任务，防测试宿主重复停机提前释放
         Task shutdown;
         lock (_gate)
         {

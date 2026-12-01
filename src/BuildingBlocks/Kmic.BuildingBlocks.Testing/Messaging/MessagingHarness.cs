@@ -11,12 +11,8 @@ public static class MessagingHarness
 {
     private const int MaxRounds = 20;
 
-    /// <summary>
-    /// 循环投递与处理消息直至全部模块清空
-    /// </summary>
-    /// <remarks>
-    /// 不含处于退避等待期的消息；超过最大轮次仍有新消息时抛出异常
-    /// </remarks>
+    /// <summary>循环投递与处理消息直至全部模块清空</summary>
+    /// <remarks>不含退避等待期消息；超最大轮次仍有新消息时抛出异常</remarks>
     public static async Task DrainAsync(this IServiceProvider services, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(services);

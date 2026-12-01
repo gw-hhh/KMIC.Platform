@@ -52,7 +52,7 @@ internal sealed class LeasedQueueRunner<TItem>(ILeasedWork<TItem> queue, Startup
                 break;
             }
 
-            // 实际领取条数少于抢占的槽位时立即归还多余信号量，避免空闲槽位饥饿
+            // 领取数不足时立即归还多余槽位
             if (claimed.Count < free)
             {
                 slots.Release(free - claimed.Count);
@@ -75,7 +75,7 @@ internal sealed class LeasedQueueRunner<TItem>(ILeasedWork<TItem> queue, Startup
         await Task.WhenAll(_running.Values);
     }
 
-    // 阻塞等待至少一个空闲槽位，再非阻塞抢占其余空闲槽位以便一次批量领取
+    // 等待首个空闲槽位后再非阻塞抢占其余空闲槽位
     private async Task<int> EnterAsync(SemaphoreSlim slots, CancellationToken stopping)
     {
         try

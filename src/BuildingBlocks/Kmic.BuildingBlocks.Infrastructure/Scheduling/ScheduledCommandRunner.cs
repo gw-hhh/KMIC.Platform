@@ -20,7 +20,7 @@ internal sealed class ScheduledCommandRunner(
     {
         var started = TimeProvider.System.GetTimestamp();
 
-        // 先启动独立追踪 Span 再写入执行记录，确保记录中保存的 TraceId 与本次执行链路一致
+        // 先开 Span 再写执行记录，保证 TraceId 一致
         using var activity = KmicActivities.Messaging.StartActivity($"scheduled {name}", ActivityKind.Internal);
         var id = await runs.StartAsync(name, run, actualFireTime, triggeredBy, instance, Activity.Current?.TraceId.ToString(), ct);
         try
@@ -32,7 +32,7 @@ internal sealed class ScheduledCommandRunner(
         }
         catch (Exception exception)
         {
-            // 命令管道已将业务处理器异常转换为结果；捕获至此的异常通常为框架任务的数据库异常或作用域创建失败
+            // 业务异常已由管道转结果，此处捕获框架任务或作用域异常
             metrics.ScheduledJobFinished(name, succeeded: false, TimeProvider.System.GetElapsedTime(started));
             SchedulingLog.RunThrew(logger, exception, name);
             await runs.FinishAsync(id, ScheduledRunStatus.Failed, null, exception.GetType().Name, exception.Message, CancellationToken.None);

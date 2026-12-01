@@ -1,6 +1,6 @@
 namespace Kmic.BuildingBlocks.Infrastructure.Messaging;
 
-/// <summary>容量保护共享单行状态表，归属 Operations 模块，每周期由持锁实例采样写入并供其余实例读取</summary>
+/// <summary>容量保护共享单行表（归属 Operations 模块）</summary>
 public static class AdmissionTable
 {
     public const string Name = """

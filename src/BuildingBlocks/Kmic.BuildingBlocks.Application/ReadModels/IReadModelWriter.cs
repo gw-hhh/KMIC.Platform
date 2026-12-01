@@ -4,15 +4,12 @@ namespace Kmic.BuildingBlocks.Application.ReadModels;
 public interface IReadModelWriter<in T>
     where T : class, IReadModel
 {
-    /// <summary>实时同步写入，返回本次是否实际更新</summary>
-    /// <remarks>仅当本地记录处于非终态且来源版本号更低时执行覆盖，避免乱序或过时消息回退数据。</remarks>
+    /// <summary>实时同步写入（非终态且来源版本更高时覆盖），返回是否更新</summary>
     Task<bool> UpsertAsync(T row, CancellationToken ct);
 
-    /// <summary>处理源端物理删除快照，将本地记录置为终态</summary>
-    /// <remarks>调用时 <paramref name="row"/> 仅需填充 ID、来源版本与状态，其余展示字段填占位值即可。</remarks>
+    /// <summary>处理物理删除快照置终态，<paramref name="row"/> 只需填 ID、版本与状态</summary>
     Task<bool> PurgeAsync(T row, CancellationToken ct);
 
-    /// <summary>重建扫描写入</summary>
-    /// <remarks>版本不低于本地时覆盖更新并记录当前轮次 ID；已处终态的记录直接跳过。</remarks>
+    /// <summary>重建扫描写入，版本不低于本地时更新并记轮次 ID，终态跳过</summary>
     Task<bool> UpsertFromScanAsync(T row, Guid runId, CancellationToken ct);
 }

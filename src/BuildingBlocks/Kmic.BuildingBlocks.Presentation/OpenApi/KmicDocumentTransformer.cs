@@ -83,7 +83,7 @@ internal sealed class KmicDocumentTransformer : IOpenApiDocumentTransformer
     private static void Set(OpenApiDocument document, string key, JsonNode value) =>
         document.Extensions![key] = new JsonNodeExtension(value);
 
-    // 按“方法 路径”格式输出匿名端点清单并固定排序，确保代码评审时可清晰追踪变更
+    // 按“方法 路径”排序输出匿名端点清单，便于评审追踪
     private static JsonArray AnonymousEndpoints(OpenApiDocumentTransformerContext context, UseCaseCatalog? catalog)
     {
         var anonymous = context.DescriptionGroups
@@ -105,7 +105,7 @@ internal sealed class KmicDocumentTransformer : IOpenApiDocumentTransformer
             ["sensitive"] = p.Sensitive,
         })]);
 
-    // 认证、限流与请求解析等框架层错误不经由 Result 返回且不在业务错误目录中，需一并合并导出
+    // 框架层错误不走 Result 且不在业务错误目录中，需合并导出
     private static JsonArray ErrorCodes(ErrorCatalog? catalog)
     {
         var business = (catalog?.All ?? []).Select(e => (JsonNode)new JsonObject { ["code"] = e.Code, ["type"] = e.Type.ToString(), ["message"] = e.Message });
@@ -122,7 +122,7 @@ internal sealed class KmicDocumentTransformer : IOpenApiDocumentTransformer
             ["hierarchical"] = d.IsHierarchical,
         })]);
 
-    // 将各 Schema 上的智能枚举显示名汇总为“架构名 → 取值列表”并挂载到文档扩展，同时清理架构上的临时扩展属性
+    // 汇总 Schema 枚举显示名到文档扩展，并清理临时扩展属性
     private static JsonObject EnumLabels(OpenApiDocument document)
     {
         var labels = new JsonObject();

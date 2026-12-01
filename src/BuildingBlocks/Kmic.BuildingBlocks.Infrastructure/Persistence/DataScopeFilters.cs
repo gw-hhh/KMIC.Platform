@@ -29,7 +29,7 @@ internal static class DataScopeFilters
     {
         var entity = Expression.Parameter(clrType, "e");
 
-        // EF Core 会将表达式中的上下文参数替换为实际执行查询的上下文实例，从而始终读取当前请求的数据范围
+        // EF Core 会替换为当前查询上下文实例，确保读取当前请求数据范围
         var self = Expression.Constant(context);
         var scope = Expression.Call(self, nameof(ModuleDbContext.DataScopeFor), Type.EmptyTypes, Expression.Constant(scopeObject));
 

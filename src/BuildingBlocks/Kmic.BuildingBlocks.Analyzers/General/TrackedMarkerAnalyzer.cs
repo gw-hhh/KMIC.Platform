@@ -8,7 +8,7 @@ using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace Kmic.BuildingBlocks.Analyzers.General;
 
-/// <summary>KM9003：TODO、FIXME 及测试 Skip 必须附带跟踪编号，禁止使用 HACK</summary>
+/// <summary>KM9003：TODO/FIXME/Skip 须带编号，禁止 HACK</summary>
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class TrackedMarkerAnalyzer : DiagnosticAnalyzer
 {
@@ -33,7 +33,7 @@ public sealed class TrackedMarkerAnalyzer : DiagnosticAnalyzer
         "跳过的测试必须在 Skip 中注明跟踪编号，例如 Skip = \"#123 等待接口上线\"",
         "缺少跟踪编号的跳过测试容易被遗忘，导致长期处于未执行状态。");
 
-    // 正则匹配超时设为 1 秒，避免并行编译线程争抢时 100 毫秒误报超时；当前正则无回溯，正常情况下不会触发超时
+    // 设 1 秒超时防止并行编译线程争抢时误报；正则无回溯
     private static readonly TimeSpan _matchTimeout = TimeSpan.FromSeconds(1);
     private static readonly Regex _marker = new(@"\b(?<marker>TODO|FIXME)\b(?!\(#\d+\))", RegexOptions.CultureInvariant, _matchTimeout);
     private static readonly Regex _hack = new(@"\bHACK\b", RegexOptions.CultureInvariant, _matchTimeout);

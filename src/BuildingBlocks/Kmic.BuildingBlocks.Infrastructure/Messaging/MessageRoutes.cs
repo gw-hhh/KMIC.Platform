@@ -15,7 +15,7 @@ internal sealed class MessageRoutes(NpgsqlDataSource dataSource)
     public static IReadOnlyList<RouteRetirement> Retirements(SubscriptionCatalog catalog) =>
         [.. catalog.Retired.Select(r => new RouteRetirement(r.Name, r.Reason))];
 
-    // 启动时登记声明与退役的订阅路由，返回首次新增的订阅名；若声明的订阅已终结则抛出异常阻止启动
+    // 登记声明与退役路由并返回新增订阅；已终结的订阅禁止启动
     public async Task<IReadOnlyList<string>> RegisterAsync(
         IReadOnlyList<RouteDeclaration> declared, IReadOnlyList<RouteRetirement> retired, string build, CancellationToken ct)
     {
@@ -56,7 +56,7 @@ internal sealed class MessageRoutes(NpgsqlDataSource dataSource)
             }
         }
 
-        // 仅允许从生效状态转为待终结，不可逆转，防止回滚至旧构建时意外重新启用已退出的订阅
+        // 仅可由生效转为待终结，防止旧版本回滚时误重启已退出订阅
         foreach (var item in retired)
         {
             await using var retire = new NpgsqlCommand(

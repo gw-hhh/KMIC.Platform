@@ -39,7 +39,7 @@ public sealed class MessagingOptions
     /// <summary>重试间隔随机抖动比例</summary>
     public double RetryJitter { get; set; } = 0.2;
 
-    /// <summary>兜底轮询间隔，仅在 PG NOTIFY 信号丢失时补充唤醒工作循环</summary>
+    /// <summary>PG NOTIFY 丢失时的兜底轮询间隔</summary>
     public TimeSpan PollInterval { get; set; } = TimeSpan.FromSeconds(10);
 
     /// <summary>实例心跳上报间隔</summary>

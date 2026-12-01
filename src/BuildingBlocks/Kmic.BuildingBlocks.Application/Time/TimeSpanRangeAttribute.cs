@@ -3,16 +3,14 @@ using System.Globalization;
 
 namespace Kmic.BuildingBlocks.Application.Time;
 
-/// <summary>校验配置项的时间跨度范围</summary>
-/// <remarks>替代 <c>[Range(typeof(TimeSpan), …)]</c>，避免多宿主并发校验时的类型转换异常。</remarks>
+/// <summary>校验时间跨度范围，替代原生 Range 特性以避开并发类型转换异常</summary>
 [AttributeUsage(AttributeTargets.Property | AttributeTargets.Field | AttributeTargets.Parameter, AllowMultiple = false)]
 public sealed class TimeSpanRangeAttribute : ValidationAttribute
 {
     private readonly TimeSpan _minimum;
     private readonly TimeSpan _maximum;
 
-    /// <summary>指定有效时间范围，包含上下限</summary>
-    /// <remarks>格式如 <c>00:01:00</c> 或 <c>90.00:00:00</c>。</remarks>
+    /// <summary>指定含上下限的时间范围，格式如 00:01:00 或 90.00:00:00</summary>
     public TimeSpanRangeAttribute(string minimum, string maximum)
     {
         _minimum = TimeSpan.Parse(minimum, CultureInfo.InvariantCulture);
