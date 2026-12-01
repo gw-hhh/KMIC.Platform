@@ -14,7 +14,7 @@ internal sealed class AddSpecimenAttachmentEndpoint : IEndpoint
         group.MapPost("/specimens/{id}/attachments", HandleAsync)
             .Sends<AddSpecimenAttachmentCommand>()
             .WithSummary("为示例添加附件")
-            .WithDescription("仅负责人可为未关闭示例添加附件，支持本人上传或已解除关联且未清理的文件（上传配置 Sample.SpecimenAttachment）");
+            .WithDescription("仅负责人可为未关闭示例添加附件，文件须使用 Sample.SpecimenAttachment 配置，且为本人上传或已解除关联且未清理。");
 
     private static async Task<IResult> HandleAsync([Description("示例 ID")] SpecimenId id, AddSpecimenAttachmentRequest request, ICommandSender sender, CancellationToken ct) =>
         (await sender.SendAsync(new AddSpecimenAttachmentCommand(id, StoredFileId.From(request.FileId), request.ExpectedVersion), ct)).ToOk();

@@ -5,7 +5,7 @@ using Kmic.BuildingBlocks.Domain.Identifiers;
 
 namespace Kmic.Operations.Application.Audit.List;
 
-/// <summary>分页查询审计记录。</summary>
+/// <summary>分页查询审计记录</summary>
 /// <param name="From">起始时间</param>
 /// <param name="To">结束时间</param>
 /// <param name="ActorUserId">操作人 ID</param>

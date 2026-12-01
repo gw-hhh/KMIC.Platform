@@ -3,7 +3,7 @@ using Kmic.Notifications.Domain.Deliveries;
 
 namespace Kmic.Notifications.Application.Deliveries.List;
 
-/// <summary>投递列表项（不含正文）</summary>
+/// <summary>投递列表项，不含正文</summary>
 /// <param name="Id">投递 ID</param>
 /// <param name="Channel">渠道</param>
 /// <param name="Status">状态</param>

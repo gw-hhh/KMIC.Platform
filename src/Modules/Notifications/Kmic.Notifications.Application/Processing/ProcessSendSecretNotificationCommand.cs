@@ -4,7 +4,7 @@ using Kmic.Notifications.Contracts;
 
 namespace Kmic.Notifications.Application.Processing;
 
-/// <summary>处理含一次性凭据的通知请求（高优先级、无附件，载荷不记录日志）</summary>
+/// <summary>处理含一次性凭据的通知请求；高优先级、无附件，载荷不记录日志</summary>
 /// <param name="Message">请求</param>
 /// <param name="SourceMessageId">来源消息的 ID</param>
 /// <param name="SourceModule">发出请求的模块</param>

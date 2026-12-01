@@ -14,7 +14,7 @@ public static class NotificationsPermissions
     [Permission("管理通知模板")]
     public const string TemplateManage = "Notifications.Template.Manage";
 
-    /// <summary>查看投递记录与正文（须记录读取审计）</summary>
+    /// <summary>查看投递记录与正文，访问时须记录读取审计</summary>
     [Permission("查看通知投递记录", Sensitive = true)]
     public const string DeliveryView = "Notifications.Delivery.View";
 
@@ -22,7 +22,7 @@ public static class NotificationsPermissions
     [Permission("处理失败的通知投递", Sensitive = true)]
     public const string DeliveryManage = "Notifications.Delivery.Manage";
 
-    /// <summary>查看捕获内容（仅捕获模式下可用）</summary>
+    /// <summary>查看捕获内容，仅捕获模式下可用</summary>
     [Permission("查看捕获的通知内容", Sensitive = true)]
     public const string CapturedView = "Notifications.Captured.View";
 }

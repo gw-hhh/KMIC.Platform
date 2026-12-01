@@ -2,7 +2,7 @@ using Kmic.Operations.Domain.Messages;
 
 namespace Kmic.Operations.Application.Messages.Rebuilds;
 
-/// <summary>读模型重建记录。</summary>
+/// <summary>读模型重建记录</summary>
 /// <param name="Module">订阅方模块</param>
 /// <param name="RunId">轮次 ID</param>
 /// <param name="Subscription">订阅名</param>

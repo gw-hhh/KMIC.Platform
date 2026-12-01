@@ -5,7 +5,7 @@ using Kmic.Identity.Application.Authentication;
 
 namespace Kmic.Identity.Application.Impersonation.Start;
 
-/// <summary>以目标用户身份创建模拟会话以排查访问差异（是否允许写入创建时确定，不可变更）</summary>
+/// <summary>以目标用户身份创建模拟会话，用于排查访问差异；是否允许写入在创建时确定且不可变更</summary>
 /// <param name="TargetUserId">被模拟的用户</param>
 /// <param name="RoleId">目标用户的角色 ID</param>
 /// <param name="Reason">原因</param>

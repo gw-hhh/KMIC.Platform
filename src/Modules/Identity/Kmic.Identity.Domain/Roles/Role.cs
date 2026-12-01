@@ -6,7 +6,7 @@ using Kmic.Identity.Domain.Errors;
 
 namespace Kmic.Identity.Domain.Roles;
 
-/// <summary>角色聚合，包含权限点与数据范围配置；内置系统管理员不持久化权限点行，加载时授予全部有效权限。</summary>
+/// <summary>角色聚合，维护权限点与数据范围配置；内置系统管理员不持久化权限点行，加载时自动授予全部有效权限</summary>
 public sealed class Role : AggregateRoot<RoleId>
 {
     private static readonly StateMachine<Role, RoleStatus, RoleAction> _machine =
@@ -84,7 +84,7 @@ public sealed class Role : AggregateRoot<RoleId>
     /// </summary>
     public bool IsBuiltIn => GrantsAllPermissions;
 
-    /// <summary>创建普通角色（初始无权限点）。</summary>
+    /// <summary>创建普通角色，初始无权限点</summary>
     public static Result<Role> Create(string? name, string? description, int sortOrder, RoleScopeLevel defaultScopeLevel, string? reason = null)
     {
         var fields = ReadFields(name, description);
@@ -98,7 +98,7 @@ public sealed class Role : AggregateRoot<RoleId>
         return role;
     }
 
-    /// <summary>创建内置系统管理员角色（受保护、全权限、全部数据范围）。</summary>
+    /// <summary>创建内置系统管理员角色，默认受保护、全权限且拥有全部数据范围</summary>
     public static Role CreateSystemAdministrator(string name = "系统管理员")
     {
         var role = new Role(RoleId.New(), name, "拥有全部权限点，管理此角色时须使用受保护角色", 0, RoleScopeLevel.All)
@@ -136,7 +136,7 @@ public sealed class Role : AggregateRoot<RoleId>
 
     public void Reorder(int sortOrder) => SortOrder = sortOrder;
 
-    /// <summary>全量替换角色权限点。</summary>
+    /// <summary>全量替换角色权限点</summary>
     public Result SetPermissions(IEnumerable<string> permissionCodes)
     {
         ArgumentNullException.ThrowIfNull(permissionCodes);
@@ -146,6 +146,7 @@ public sealed class Role : AggregateRoot<RoleId>
             return IdentityErrors.SystemRoleImmutable;
         }
 
+        // 仅差量增删，保留未变更项的主键以减少无谓的行重建
         var wanted = permissionCodes.Distinct(StringComparer.Ordinal).ToList();
         _permissions.RemoveAll(p => !wanted.Contains(p.PermissionCode, StringComparer.Ordinal));
         foreach (var code in wanted.Where(c => _permissions.TrueForAll(p => !string.Equals(p.PermissionCode, c, StringComparison.Ordinal))))
@@ -156,7 +157,7 @@ public sealed class Role : AggregateRoot<RoleId>
         return Result.Success();
     }
 
-    /// <summary>按映射表替换权限编码，新编码已存在时移除旧项；返回是否发生变更。</summary>
+    /// <summary>按映射表替换权限编码，新编码已存在时移除旧项，返回是否发生变更</summary>
     public bool RenamePermissions(IReadOnlyDictionary<string, string> renames)
     {
         ArgumentNullException.ThrowIfNull(renames);
@@ -167,6 +168,7 @@ public sealed class Role : AggregateRoot<RoleId>
             var newCode = renames[entry.PermissionCode];
             if (_permissions.Exists(p => string.Equals(p.PermissionCode, newCode, StringComparison.Ordinal)))
             {
+                // 多个旧编码合并到同一新编码时，直接移除重复项
                 _permissions.Remove(entry);
             }
             else
@@ -180,7 +182,7 @@ public sealed class Role : AggregateRoot<RoleId>
         return changed;
     }
 
-    /// <summary>移除指定权限配置，返回是否发生变更。</summary>
+    /// <summary>移除指定权限配置，返回是否发生变更</summary>
     public bool RemovePermissions(IReadOnlyCollection<string> codes)
     {
         ArgumentNullException.ThrowIfNull(codes);
@@ -188,7 +190,7 @@ public sealed class Role : AggregateRoot<RoleId>
         return _permissions.RemoveAll(p => codes.Contains(p.PermissionCode, StringComparer.Ordinal)) > 0;
     }
 
-    /// <summary>移除指定数据范围覆盖配置，返回是否发生变更。</summary>
+    /// <summary>移除指定数据范围覆盖配置，返回是否发生变更</summary>
     public bool RemoveDataScopeOverrides(IReadOnlyCollection<string> scopeObjects)
     {
         ArgumentNullException.ThrowIfNull(scopeObjects);
@@ -196,7 +198,7 @@ public sealed class Role : AggregateRoot<RoleId>
         return _dataScopes.RemoveAll(s => scopeObjects.Contains(s.ScopeObject, StringComparer.Ordinal)) > 0;
     }
 
-    /// <summary>全量替换默认数据范围及各范围对象的覆盖配置。</summary>
+    /// <summary>全量替换默认数据范围及各范围对象的覆盖配置</summary>
     public Result SetDataScopes(RoleScopeLevel defaultLevel, IReadOnlyDictionary<string, RoleScopeLevel> overrides)
     {
         ArgumentNullException.ThrowIfNull(overrides);
@@ -223,17 +225,18 @@ public sealed class Role : AggregateRoot<RoleId>
         return Result.Success();
     }
 
-    /// <summary>停用角色；内置角色不可停用。</summary>
+    /// <summary>停用角色，内置全权限角色不可停用</summary>
     public Result Disable(string? reason = null) =>
         GrantsAllPermissions ? IdentityErrors.SystemRoleImmutable : _machine.Fire(this, RoleAction.Disable, reason);
 
     public Result Enable(string? reason = null) => _machine.Fire(this, RoleAction.Enable, reason);
 
-    /// <summary>同步全权限角色的目录指纹（保存时递增并发版本以使缓存失效）。</summary>
+    /// <summary>同步全权限角色的目录指纹，持久化时递增并发版本以触发缓存失效</summary>
     public void SyncCatalog(string catalogHash)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(catalogHash);
 
+        // 全权限角色不落库权限行，借由更新目录指纹驱动聚合行版本递增，使角色快照缓存失效
         if (GrantsAllPermissions)
         {
             CatalogFingerprint = catalogHash;

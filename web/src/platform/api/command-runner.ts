@@ -29,7 +29,7 @@ export interface CommandRunnerOptions<Input, Data> {
   sleep?: (ms: number) => Promise<void>;
 }
 
-/** 同幂等键请求仍在服务端处理中（409 Common.RequestInProgress）时的重试退避间隔（毫秒） */
+/** 服务端返回 409 Common.RequestInProgress 时的重试退避间隔，单位毫秒 */
 export const inProgressDelays = [1000, 2000, 4000, 4000, 4000] as const;
 
 const unconfirmed = (): KmicError =>
@@ -59,6 +59,7 @@ export function createCommandRunner<Input, Data>(
   const canConfirm = computed(() => state.value === 'unknown' && intent?.idempotencyKey !== undefined);
 
   function run(input: Input): Promise<CommandResult<Data>> {
+    // 在途期间复用同一 Promise 防双击重复提交；上次结果待确认前禁止发起新提交，避免覆盖未核实的写操作
     if (inflight !== null) {
       return inflight;
     }
@@ -111,6 +112,7 @@ export function createCommandRunner<Input, Data>(
           state.value = 'failed';
           throw caught;
         }
+        // 409 Common.RequestInProgress 表示同幂等键的首次请求仍在执行，按退避间隔复用原键轮询结果
         const delay = inProgressDelays[retry];
         if (caught.code === 'Common.RequestInProgress' && delay !== undefined) {
           await sleep(delay);
@@ -118,7 +120,7 @@ export function createCommandRunner<Input, Data>(
         }
         error.value = caught;
         if (caught.outcome === 'unknown') {
-          // 未启用幂等键时无法安全重发，仅标记为 unknown 等待用户核对
+          // 保留冻结的 intent 以便 confirm() 原样重发；未启用幂等键时 canConfirm 为 false，需人工核对后 reset()
           state.value = 'unknown';
         } else {
           intent = null;
@@ -132,7 +134,7 @@ export function createCommandRunner<Input, Data>(
   return { state: readonly(state), error: readonly(error), canConfirm, run, confirm, reset };
 }
 
-// 深拷贝并剥离 Vue 响应式代理
+// 深拷贝并剥离 Vue 响应式代理，避免后续表单改动污染待确认重发的原始载荷
 function freeze<T>(input: T): T {
   return input === undefined ? input : (JSON.parse(JSON.stringify(input)) as T);
 }

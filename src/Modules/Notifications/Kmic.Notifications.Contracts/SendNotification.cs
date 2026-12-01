@@ -5,7 +5,7 @@ using Kmic.BuildingBlocks.Contracts.Notifications;
 
 namespace Kmic.Notifications.Contracts;
 
-/// <summary>发送通知请求（敏感凭据模板请改用 <see cref="SendSecretNotification" />）</summary>
+/// <summary>发送通知请求；敏感凭据模板请改用 <see cref="SendSecretNotification" /></summary>
 /// <param name="TemplateKey">模板键</param>
 /// <param name="To">收件人</param>
 /// <param name="Model">模板数据</param>

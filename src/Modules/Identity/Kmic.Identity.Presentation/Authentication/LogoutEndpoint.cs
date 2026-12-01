@@ -13,7 +13,7 @@ internal sealed class LogoutEndpoint : IEndpoint
             .Sends<LogoutCommand>()
             .AllowWhenRoleUnavailable()
             .WithSummary("退出登录")
-            .WithDescription("作废当前会话并清除刷新令牌 Cookie；已作废的访问令牌不可重复调用");
+            .WithDescription("作废当前登录会话并清除刷新令牌 Cookie。已作废的访问令牌不可重复调用。");
 
     private static async Task<IResult> HandleAsync(HttpContext http, ICommandSender sender, CancellationToken ct)
     {

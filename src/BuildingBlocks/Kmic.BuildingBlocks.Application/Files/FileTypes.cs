@@ -45,6 +45,7 @@ public static class FileTypes
     public static FileTypeDefinition? Find(string code) => _byCode.GetValueOrDefault(code);
 
     /// <summary>判断是否允许浏览器内联预览</summary>
+    // 仅限 PDF 与常见光栅图片，避免可执行或含脚本的文件在浏览器内联渲染
     public static bool OpensInBrowser(string code) => code is FileType.Pdf or FileType.Jpeg or FileType.Png or FileType.Gif or FileType.Webp;
 
     /// <summary>按扩展名查找文件类型</summary>

@@ -54,6 +54,7 @@ public sealed class ReconcileStorageCommandHandler(
         var batch = new List<InventoryObject>(options.Value.ReconcileBatchSize);
         await foreach (var item in storage.ListAsync(ct))
         {
+            // present 收录全部现存对象供缺漏比对；仅创建时间超过安全窗口的对象才纳入孤儿检测
             present.Add(item.FileId);
             if (item.CreatedAt is { } created && created <= cutoff)
             {
@@ -117,6 +118,7 @@ public sealed class ReconcileStorageCommandHandler(
             return 0;
         }
 
+        // 已有待处理问题的不重复登记；有可还原版本时保留文件原状态待人工恢复，否则先标记为丢失再建单
         var open = await issues.FindOpenFileIdsAsync([.. missing.Select(m => m.Id)], ct);
         var recorded = 0;
         foreach (var item in missing.Where(m => !open.Contains(m.Id)))

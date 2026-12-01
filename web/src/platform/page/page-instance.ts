@@ -51,6 +51,7 @@ export function createPageInstance(options: { key: string; epoch: number; isActi
   const unknown = shallowRef<readonly (() => boolean)[]>([]);
   const active = computed(options.isActive ?? (() => true));
 
+  // 按风险从高到低汇总：存在待确认写操作 > 正在保存 > 有未保存修改 > 可安全离开
   const leaveStatus = computed<LeaveStatus>(() => {
     if (unknown.value.some((check) => check())) {
       return 'unknown';
@@ -87,6 +88,7 @@ export function createPageInstance(options: { key: string; epoch: number; isActi
       });
     },
     useQuery(getOptions) {
+      // 动态 enabled 联动标签页激活态：非活动标签页暂停拉取，切回时由 vue-query 按过期状态刷新
       return useTanstackQuery(() => {
         const queryOptions = unref(getOptions());
         const enabled = queryOptions.enabled as MaybeRefOrGetter<boolean | undefined>;

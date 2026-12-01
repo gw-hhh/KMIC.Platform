@@ -20,7 +20,7 @@ public static class NotificationsErrors
 
     public static readonly Error TemplateChannelNotDeclared = Error.BusinessRule("Notifications.TemplateChannelNotDeclared", "模板未声明此渠道");
 
-    /// <summary>模板键已存在（并发同步由唯一索引兜底）</summary>
+    /// <summary>模板键已存在，并发同步冲突由唯一索引兜底</summary>
     public static readonly Error TemplateKeyDuplicated = Error.Conflict("Notifications.TemplateKeyDuplicated", "模板键已存在");
 
     /// <summary>并发发布导致版本号冲突</summary>

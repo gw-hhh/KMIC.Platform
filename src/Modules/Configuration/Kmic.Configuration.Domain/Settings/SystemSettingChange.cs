@@ -2,7 +2,7 @@ using Kmic.BuildingBlocks.Domain.Entities;
 
 namespace Kmic.Configuration.Domain.Settings;
 
-/// <summary>系统设置变更记录（仅追加，禁止在设置值中存放密钥）</summary>
+/// <summary>系统设置变更记录，仅追加不修改，禁止在设置值中存放密钥</summary>
 public sealed class SystemSettingChange : AggregateRoot<SettingChangeId>
 {
     private SystemSettingChange(SettingChangeId id, string key, string? oldValue, string? newValue, string reason, string? traceId)

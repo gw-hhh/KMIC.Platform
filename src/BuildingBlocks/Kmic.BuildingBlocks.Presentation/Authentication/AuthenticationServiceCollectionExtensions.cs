@@ -8,7 +8,7 @@ namespace Kmic.BuildingBlocks.Presentation.Authentication;
 
 public static class AuthenticationServiceCollectionExtensions
 {
-    /// <summary>注册 RS256 访问令牌认证与密钥轮换支持（保留 sub、sid、rid 原始声明名）</summary>
+    /// <summary>注册 RS256 访问令牌认证与密钥轮换支持，保留 sub、sid、rid 原始声明名</summary>
     public static IServiceCollection AddKmicAuthentication(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
@@ -30,7 +30,7 @@ public static class AuthenticationServiceCollectionExtensions
         return services;
     }
 
-    /// <summary>加载访问上下文、写入授权版本头并拦截不可用角色（须置于路由与认证之后、授权之前）</summary>
+    /// <summary>加载访问上下文、写入授权版本头并拦截不可用角色，须置于路由与认证之后、授权之前</summary>
     public static IApplicationBuilder UseKmicAccessContext(this IApplicationBuilder app)
     {
         ArgumentNullException.ThrowIfNull(app);

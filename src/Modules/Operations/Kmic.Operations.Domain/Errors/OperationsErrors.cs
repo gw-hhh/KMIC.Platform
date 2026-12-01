@@ -6,12 +6,12 @@ public static class OperationsErrors
 {
     public static readonly Error AuditNotFound = Error.NotFound("Operations.AuditNotFound", "审计记录不存在");
 
-    /// <summary>审计导出不存在、类型不符或当前用户无权访问。</summary>
+    /// <summary>审计导出不存在、类型不符或当前用户无权访问</summary>
     public static readonly Error AuditExportNotFound = Error.NotFound("Operations.AuditExportNotFound", "审计导出不存在或无权访问");
 
     public static readonly Error AuditExportNotReady = Error.Conflict("Operations.AuditExportNotReady", "审计导出尚未完成，请稍后再试").WithMetadata(ErrorMetadataKeys.Retryable, true);
 
-    /// <summary>审计导出失败或已取消，无结果文件。</summary>
+    /// <summary>审计导出失败或已取消，无结果文件</summary>
     public static readonly Error AuditExportFailed = Error.BusinessRule("Operations.AuditExportFailed", "审计导出未成功，没有可下载的文件");
 
     public static readonly Error JobNotFound = Error.NotFound("Operations.JobNotFound", "定时任务不存在");
@@ -20,7 +20,7 @@ public static class OperationsErrors
 
     public static readonly Error CronInvalid = Error.Validation("Operations.CronInvalid", "Cron 表达式不符合要求");
 
-    /// <summary>生成指定字段的 Cron 校验错误。</summary>
+    /// <summary>生成指定字段的 Cron 校验错误</summary>
     public static Error CronInvalidWith(string path, string message) =>
         Error.Validation(CronInvalid.Code, CronInvalid.Message, [new FieldError(path, "Cron", message)]);
 
@@ -56,7 +56,7 @@ public static class OperationsErrors
 
     public static readonly Error RebuildNotAwaitingConfirmation = Error.Conflict("Operations.RebuildNotAwaitingConfirmation", "此订阅没有等待确认的重建任务");
 
-    /// <summary>错误上报超限；丢弃本批数据，等待后再上报新数据。</summary>
+    /// <summary>错误上报超限；丢弃本批数据，等待后再上报新数据</summary>
     public static Error ClientErrorsThrottled(TimeSpan retryAfter) =>
         Error.TooManyRequests("Operations.ClientErrorsThrottled", "错误上报过于频繁，请勿重试本批数据", retryAfter);
 }

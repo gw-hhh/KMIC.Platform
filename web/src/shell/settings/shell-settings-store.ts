@@ -128,7 +128,7 @@ function readCache(userId: string | null): ShellSettings {
     raw = undefined;
   }
   const settings = parseShellSettings(raw);
-  // 未登录时沿用上次记录的主题模式
+  // 首次未登录且无匿名缓存时，沿用本机上次记录的深浅模式，避免登录页回退为默认浅色造成闪烁
   return raw === undefined && userId === null
     ? { ...settings, appearance: { ...settings.appearance, mode: readLastMode() } }
     : settings;

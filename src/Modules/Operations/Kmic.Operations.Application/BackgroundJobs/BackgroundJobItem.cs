@@ -3,7 +3,7 @@ using Kmic.Operations.Domain.Jobs;
 
 namespace Kmic.Operations.Application.BackgroundJobs;
 
-/// <summary>后台作业信息（不含作业参数）。</summary>
+/// <summary>后台作业信息，不含作业参数</summary>
 /// <param name="Id">作业 ID</param>
 /// <param name="Module">作业所在的模块</param>
 /// <param name="JobType">作业类型名</param>

@@ -1,8 +1,8 @@
 #:property RestorePackagesWithLockFile=false
 
 // 测试覆盖率报告：dotnet run scripts/coverage.cs
-// 执行全部测试并生成覆盖率报告（不设覆盖率阈值，依赖 Docker）
-// 报告输出至 artifacts/coverage/report（Summary.txt 与 index.html），排除生成代码（实体注释、日志方法、迁移）及测试项目
+// 执行全部测试并生成报告，不设覆盖率阈值，运行需依赖 Docker
+// 报告输出至 artifacts/coverage/report（含 Summary.txt 与 index.html），已排除生成代码、迁移、日志扩展及测试项目
 using System.Diagnostics;
 
 var root = FindRepositoryRoot();

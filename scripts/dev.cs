@@ -1,11 +1,14 @@
 #:property RestorePackagesWithLockFile=false
 #:property PublishAot=false
 
-// 本机运行：dotnet run scripts/dev.cs -- up
-// 启动数据库容器 → 初始化库与运行账号 → 执行迁移 → 首次创建管理员 → 启动 Api（含后台任务）。重复执行会复用已有库与账号。
-// 依赖 Docker 与 .NET 10 SDK。生成的密码、签名密钥及本地上传文件存放于仓库根目录 .local 下（不纳入版本控制）。
-// 命令：up（默认，前台运行 Api，Ctrl+C 停止）｜ status（查看当前环境状态）｜ reset（删除本地数据库，下次 up 时重建）
-// up --dashboard：额外启动可观测面板（Aspire Dashboard 独立镜像）并接收 Api 遥测数据，访问 http://localhost:18888
+// 本机开发一键启动：dotnet run scripts/dev.cs -- up
+// 依次完成：启动 PostgreSQL 容器 → 初始化库与运行账号 → 执行迁移 → 创建首个管理员 → 启动 Api（含后台任务）
+// 依赖 Docker 与 .NET 10 SDK；生成的密码、签名密钥及本地上传文件保存在 .local 目录（不纳入版本控制），重复执行会复用已有状态
+// 支持命令：
+//   up               默认命令，前台运行 Api，Ctrl+C 停止（数据库容器保持运行）
+//   up --dashboard   同时启动 Aspire Dashboard 接收遥测数据，访问 http://localhost:18888
+//   status           查看数据库容器、库、用户数与可观测面板状态
+//   reset            强制删除本地数据库，下次 up 时重新迁移并创建管理员
 using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
@@ -36,7 +39,7 @@ return command switch
     "up" => await UpAsync(),
     "status" => Status(),
     "reset" => Reset(),
-    _ => Fail($"未知命令 {command}。可用：up、status、reset"),
+    _ => Fail($"未知命令：{command}。可用命令：up、status、reset"),
 };
 
 async Task<int> UpAsync()
@@ -62,7 +65,7 @@ async Task<int> UpAsync()
 
     Console.WriteLine("== 启动 Api");
     Console.WriteLine($"   接口文档：http://localhost:{ApiPort}/scalar");
-    Console.WriteLine($"   管理员账号：{AdminAccount}（密码见 {Path.Combine(".local", "dev.json")}，首次登录后须修改密码）");
+    Console.WriteLine($"   管理员账号：{AdminAccount}，密码见 {Path.Combine(".local", "dev.json")}，首次登录后须修改密码");
     Console.WriteLine("   Ctrl+C 停止；数据库容器会继续运行");
     var runtime = RuntimeConnection(Get("AppPassword"));
     // 仅在启用面板时导出遥测；Kmic.ServiceDefaults 检测到此环境变量后开启 OTLP 导出
@@ -118,13 +121,13 @@ int Status()
         if (built)
         {
             var users = Psql(Database, "SELECT count(*) FROM \"Identity\".\"User\" WHERE \"Kind\" = 'Normal'").Output.Trim();
-            Console.WriteLine($"用户数：{(users.Length == 0 ? "未取得用户数，请检查迁移状态和数据库连接" : users)}");
+            Console.WriteLine($"用户数：{(users.Length == 0 ? "无法读取用户数，请检查迁移状态或数据库连接" : users)}");
         }
     }
 
     Console.WriteLine($"Api 地址：http://localhost:{ApiPort}（仅在运行时可用）");
     var panel = Capture("docker", ["ps", "-a", "--filter", $"name=^{DashboardContainer}$", "--format", "{{.Status}}"]).Output.Trim();
-    Console.WriteLine($"可观测面板 {DashboardContainer}：{(panel.Length == 0 ? "未启动（需通过 up --dashboard 启动）" : $"{panel}，http://localhost:{DashboardPort}")}");
+    Console.WriteLine($"可观测面板 {DashboardContainer}：{(panel.Length == 0 ? "未创建（使用 up --dashboard 启动）" : $"{panel}，http://localhost:{DashboardPort}")}");
     return 0;
 }
 
@@ -158,7 +161,7 @@ void EnsureDocker()
     }
 }
 
-// 确保数据库容器存在并处于运行状态（不存在时新建），返回超级用户密码
+// 确保数据库容器已创建并处于运行状态，最后返回超级用户密码
 string EnsureDatabaseContainer()
 {
     var existing = Capture("docker", ["ps", "-a", "--filter", $"name=^{Container}$", "--format", "{{.Status}}"]).Output.Trim();
@@ -201,6 +204,7 @@ string EnsureDatabaseContainer()
         Set("PostgresPassword", password);
     }
 
+    // 等待 PostgreSQL 完成初始化并接受连接，最多等待 60 秒
     for (var attempt = 0; attempt < 60; attempt++)
     {
         if (Capture("docker", ["exec", Container, "pg_isready", "-U", "postgres"]).ExitCode == 0)
@@ -357,7 +361,7 @@ static (int ExitCode, string Output, string Error) Capture(string fileName, stri
     return (process.ExitCode, output.ToString(), error.ToString());
 }
 
-// 字符表剔除了易混淆字符 I、l、O、0、1
+// 字符表剔除易混淆的 I、l、O、0、1；末尾固定附加特殊字符与数字以满足密码复杂度要求
 // cspell:disable-next-line
 static string RandomPassword() => RandomNumberGenerator.GetString("ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789", 20) + "#7";
 
@@ -371,7 +375,7 @@ static string FindRepositoryRoot()
         }
     }
 
-    throw new InvalidOperationException("找不到仓库根目录（Kmic.slnx）。请在仓库目录下运行。");
+    throw new InvalidOperationException("找不到 Kmic.slnx，请在仓库目录下运行。");
 }
 
 string? Get(string key) => state.GetValueOrDefault(key);

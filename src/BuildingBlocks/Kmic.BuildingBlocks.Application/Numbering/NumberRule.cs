@@ -52,6 +52,7 @@ public sealed partial class NumberRule
 
     public string PeriodKey(DateOnly businessDate) => Reset switch
     {
+        // 不重置时使用 "-" 占位，避免数据库复合主键出现空值
         NumberReset.Never => "-",
         NumberReset.Yearly => businessDate.ToString("yyyy", CultureInfo.InvariantCulture),
         NumberReset.Monthly => businessDate.ToString("yyyyMM", CultureInfo.InvariantCulture),

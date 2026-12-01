@@ -47,6 +47,7 @@ public sealed class RefreshTokenCommandHandler(
             return IdentityErrors.InvalidRefreshToken;
         }
 
+        // 锁定并复核用户登录状态，防止与禁用用户并发时继续签发新令牌
         var loaded = await users.GetForUpdateAsync(session.UserId, null, cancellationToken);
         if (loaded.IsFailure || !loaded.Value.CanLogin)
         {

@@ -9,7 +9,7 @@ public static class ConfigurationCacheKeys
     /// <summary>全字典目录变更失效标签</summary>
     public const string DictionaryTag = "Configuration:Dictionary";
 
-    /// <summary>系统设置缓存键及标签（所有保存值共用一个缓存项，变更后整体失效）</summary>
+    /// <summary>系统设置缓存键及标签；全部已保存设置共用一个缓存项，变更时整体失效</summary>
     public const string SettingsTag = "Configuration:Settings";
 
     /// <summary>系统层偏好缓存键及标签</summary>

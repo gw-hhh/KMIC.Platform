@@ -31,6 +31,7 @@ public sealed class BackgroundJobCatalog
     public static BackgroundJobCatalog FromAssemblies(IEnumerable<Assembly> assemblies)
     {
         ArgumentNullException.ThrowIfNull(assemblies);
+        // 显式并入框架内置的读模型重建作业，避免业务模块程序集扫描漏掉
         return Build(assemblies.Distinct().SelectMany(a => a.GetTypes()).Append(typeof(ReadModelRebuildJob)));
     }
 

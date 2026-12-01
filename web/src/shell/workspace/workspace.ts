@@ -10,7 +10,7 @@ export interface Tab {
   readonly params: RouteParams;
   readonly instance: string | null;
   readonly pinned: boolean;
-  /** 页面重新加载代次（用于强制刷新 KeepAlive 实例） */
+  /** 页面重载代次，递增后可强制重建 KeepAlive 实例 */
   readonly generation: number;
 }
 
@@ -23,7 +23,7 @@ export interface LeaveReport {
 export interface WorkspaceOptions {
   router: Router;
   catalog: RouteCatalog;
-  /** 首页路由名称（默认固定且不可关闭） */
+  /** 首页路由名称，默认固定且不可关闭 */
   homeRouteName: string;
   epoch: () => number;
   maxTabs: () => number;
@@ -46,13 +46,13 @@ export interface Workspace {
   close(key: string): Promise<boolean>;
   closeMany(keys: readonly string[]): Promise<boolean>;
   togglePin(key: string): void;
-  /** 调整标签页顺序（仅允许在固定或非固定同类分组内移动） */
+  /** 调整标签页顺序，仅允许在固定区或非固定区各自内部移动 */
   move(from: number, to: number): void;
   reload(key: string): Promise<boolean>;
   /** 身份代际变更后，递增无未保存变更页面的 generation 以重建实例 */
   onEpochChange(): void;
   canLeaveAll(): Promise<boolean>;
-  /** 导航前置钩子（校验标签上限与替换逻辑），返回 false 时中止跳转 */
+  /** 导航前置校验，检查标签上限并协商替换候选页，返回 false 时中止跳转 */
   beforeNavigate(to: RouteLocationNormalized): Promise<boolean>;
   commit(to: RouteLocationNormalized): void;
   reset(): void;
@@ -69,6 +69,7 @@ export function createWorkspace(options: WorkspaceOptions): Workspace {
     activeKey: null,
     visited: [],
   });
+  // 使用 shallowRef 持有 Map 并在增删时替换引用，避免深度代理 PageInstance 内部状态
   const pages = shallowRef(new Map<string, PageInstance>());
 
   const statusOf = (key: string): LeaveStatus => pages.value.get(key)?.leaveStatus.value ?? 'free';
@@ -117,6 +118,7 @@ export function createWorkspace(options: WorkspaceOptions): Workspace {
     saveStoredTabs(options.storage, userId, stored);
   }
 
+  // 固定标签始终排在非固定标签之前，保持分区有序
   function insert(tab: Tab): void {
     const firstUnpinned = state.tabs.findIndex((t) => !t.pinned);
     if (tab.pinned && firstUnpinned !== -1) {
@@ -151,6 +153,7 @@ export function createWorkspace(options: WorkspaceOptions): Workspace {
     }
   }
 
+  // 关闭当前活动标签后，优先切回最近访问的存活标签，否则回退至首页
   async function leaveClosedActive(closedKey: string): Promise<void> {
     const previous = [...state.visited]
       .reverse()
@@ -239,6 +242,7 @@ export function createWorkspace(options: WorkspaceOptions): Workspace {
     },
 
     onEpochChange() {
+      // 切换角色后重建无未保存改动的页面以刷新数据；有未保存或待确认状态的页面保留原实例，避免丢失用户输入
       state.tabs = state.tabs.map((tab) => {
         if (statusOf(tab.key) !== 'free') {
           return tab;

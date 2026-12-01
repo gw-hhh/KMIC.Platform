@@ -4,7 +4,7 @@ using Kmic.Notifications.Domain.Notifications;
 
 namespace Kmic.Notifications.Domain.Deliveries;
 
-/// <summary>单收件人单渠道的通知投递记录（渲染结果随记录保存，重试不受后续模板修改影响）</summary>
+/// <summary>单收件人单渠道的通知投递记录；渲染结果随记录保存，重试不受后续模板修改影响</summary>
 public sealed class Delivery : AggregateRoot<DeliveryId>
 {
     private Delivery(
@@ -139,6 +139,8 @@ public sealed class Delivery : AggregateRoot<DeliveryId>
     /// </summary>
     public DeliverySkipReason? SkipReason { get; private set; }
 
+    // 聚合根仅负责初始入队、跳过与捕获三条创建路径；后续发送态流转与退避由 DeliveryStore 按租约令牌直接更新
+
     /// <summary>创建待发送的投递记录</summary>
     public static Delivery Queue(
         NotificationId notificationId,
@@ -159,7 +161,7 @@ public sealed class Delivery : AggregateRoot<DeliveryId>
         DeliveryPriority priority) =>
         Create(notificationId, channel, recipientUserId, recipientKey, addressMasked, address, role, subject, body, smsParameters, attachmentFileIds, templateKey, dedupKey, templateVersion, codeHash, priority, DeliveryStatus.Pending, null);
 
-    /// <summary>记录被跳过的投递及原因（用户不存在、已禁用或缺少地址）</summary>
+    /// <summary>创建已跳过的投递记录，常见原因为用户不存在、已禁用或缺少地址</summary>
     public static Delivery Skip(
         NotificationId notificationId,
         DeliveryChannel channel,
@@ -175,7 +177,7 @@ public sealed class Delivery : AggregateRoot<DeliveryId>
         DeliverySkipReason reason) =>
         Create(notificationId, channel, recipientUserId, recipientKey, string.Empty, null, role, subject, null, null, null, templateKey, dedupKey, templateVersion, codeHash, priority, DeliveryStatus.Skipped, reason);
 
-    /// <summary>创建已捕获的投递记录（仅保存内容，不实际发送）</summary>
+    /// <summary>创建已捕获的投递记录，仅留存内容供核对查看，不实际外发</summary>
     public static Delivery Capture(
         NotificationId notificationId,
         DeliveryChannel channel,

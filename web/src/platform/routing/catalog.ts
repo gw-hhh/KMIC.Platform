@@ -43,6 +43,7 @@ export function createRouteCatalog(entries: readonly RouteEntry[], groups: reado
     menu: (has) => buildMenu(entries, groups, has),
 
     breadcrumb(name) {
+      // 先沿路由 parent 链向上追溯页面层级，再在最前面拼入当前页所属的菜单目录链
       const pages: Crumb[] = [];
       for (let entry = byName.get(name); entry; entry = entry.parent ? byName.get(entry.parent) : undefined) {
         pages.unshift({ title: entry.title, routeName: entry.name, ...(entry.icon ? { icon: entry.icon } : {}) });

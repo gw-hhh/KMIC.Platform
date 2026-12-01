@@ -2,7 +2,7 @@ using Kmic.Identity.Domain.Roles;
 
 namespace Kmic.Identity.Application.Authorization.Explain;
 
-/// <summary>范围对象的数据范围及其来源（除“全部”外，本人负责的数据始终可见）</summary>
+/// <summary>范围对象的数据范围及其来源；除“全部”外，本人负责的数据始终可见</summary>
 /// <param name="ScopeObject">范围对象编码</param>
 /// <param name="DisplayName">范围对象显示名</param>
 /// <param name="Level">等级</param>

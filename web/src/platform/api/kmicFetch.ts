@@ -40,7 +40,9 @@ export function createKmicFetch(options: KmicFetchOptions): (request: Request) =
   return async (request) => {
     const isWrite = !readMethods.has(request.method.toUpperCase());
     const epoch = session.epoch;
+    // 先克隆留底：fetch 消费请求体流后无法复发，401 刷新成功后需基于 pristine 原样重放
     const pristine = request.clone();
+    // 写请求优先沿用调用方传入的幂等键，未传时在此兜底生成，防止 401 重放导致重复落库
     const idempotencyKey = isWrite ? (request.headers.get('Idempotency-Key') ?? newId()) : null;
 
     let expired = false;
@@ -55,7 +57,7 @@ export function createKmicFetch(options: KmicFetchOptions): (request: Request) =
       }
     }
 
-    // 会话身份已变更时丢弃过期响应（登录失效场景除外）
+    // 刷新失败调用 session.expire() 时 epoch 也会递增，该场景仍按原 401 报错，不改抛 aborted
     if (!expired && session.epoch !== epoch) {
       throw new KmicError({ kind: 'aborted', message: '身份已变化，请求结果已丢弃' });
     }
@@ -76,7 +78,7 @@ export function createKmicFetch(options: KmicFetchOptions): (request: Request) =
         headers.set('Idempotency-Key', idempotencyKey);
       }
 
-      // Request 流不可复用，每次发送需重新构造
+      // 每次发送基于 pristine 重新构造 Request，并合并调用方取消信号与单次超时信号
       const outgoing = new Request(source.clone(), { headers, signal: signalOf(original.signal) });
       try {
         return await send(outgoing);
@@ -90,7 +92,7 @@ export function createKmicFetch(options: KmicFetchOptions): (request: Request) =
     return AbortSignal.any([caller, AbortSignal.timeout(timeoutMs)]);
   }
 
-  // 同标签页并发请求共享单次刷新，跨标签页通过互斥锁串行化
+  // 同标签页并发 401 复用同一次刷新；跨标签页通过互斥锁串行化，避免旋转刷新令牌并发失效
   function refresh(): Promise<boolean> {
     refreshing ??= (locks === null ? doRefresh() : locks.request('kmic-refresh', doRefresh)).finally(() => {
       refreshing = null;
@@ -101,7 +103,7 @@ export function createKmicFetch(options: KmicFetchOptions): (request: Request) =
   async function doRefresh(): Promise<boolean> {
     let response: Response;
     try {
-      // 限制刷新超时，避免阻塞等待中的请求及其他标签页
+      // 刷新接口依赖 Cookie 凭据，携带自定义请求头以通过后端 CSRF 校验，并设超时避免长时间占用跨页锁
       response = await send(
         new Request(refreshUrl, {
           method: 'POST',
@@ -138,6 +140,7 @@ function toTransportError(error: unknown, isWrite: boolean, caller: AbortSignal 
     return error;
   }
 
+  // 写请求超时或断网时无法确认服务端是否已执行，标记为 unknown；调用方主动取消视为已放弃，不标 unknown
   const unknown: KmicOutcome | undefined = isWrite ? 'unknown' : undefined;
   if (caller?.aborted === true) {
     return new KmicError({ kind: 'aborted', message: '请求已取消', cause: error });

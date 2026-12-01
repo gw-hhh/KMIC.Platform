@@ -1,6 +1,6 @@
 namespace Kmic.Operations.Application.Messages.Blocked;
 
-/// <summary>被死信阻塞的顺序键。</summary>
+/// <summary>被死信阻塞的顺序键</summary>
 /// <param name="Module">订阅方模块</param>
 /// <param name="Subscription">有序订阅的名称</param>
 /// <param name="OrderingKey">顺序键</param>

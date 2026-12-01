@@ -5,7 +5,7 @@ internal sealed class VerificationCodeRow
 {
     public Guid Id { get; init; }
 
-    // 手机号 SHA-256（小写十六进制）
+    // 手机号 SHA-256 哈希，小写十六进制
     public required string PhoneHash { get; init; }
 
     public Guid? UserId { get; init; }
@@ -13,7 +13,7 @@ internal sealed class VerificationCodeRow
     // 用途：Login / ResetPassword
     public required string Purpose { get; init; }
 
-    // 验证码 SHA-256（小写十六进制）
+    // 验证码 SHA-256 哈希，小写十六进制
     public required string CodeHash { get; init; }
 
     public DateTimeOffset ExpiresAt { get; init; }

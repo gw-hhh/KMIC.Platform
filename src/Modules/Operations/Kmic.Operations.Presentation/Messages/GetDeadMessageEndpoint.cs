@@ -12,7 +12,7 @@ internal sealed class GetDeadMessageEndpoint : IEndpoint
         group.MapGet("/messages/dead/{module}/{box}/{id}", HandleAsync)
             .Sends<GetDeadMessageQuery>()
             .WithSummary("查看死信详情")
-            .WithDescription("返回死信原始内容与信封信息（含已放弃消息，记录读取审计）");
+            .WithDescription("返回死信与已放弃消息的信封信息及允许查看的正文内容，调用会记录读取审计。");
 
     private static async Task<IResult> HandleAsync(
         [Description("所属模块，如 Sample")] string module,

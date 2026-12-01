@@ -14,7 +14,7 @@ namespace Kmic.BuildingBlocks.Presentation;
 /// <summary>接口层服务注册与中间件扩展</summary>
 public static class PresentationServiceCollectionExtensions
 {
-    /// <summary>注册接口层基础服务（JSON、异常处理、限流、超时与端点校验）</summary>
+    /// <summary>注册接口层基础服务，包括 JSON、异常处理、限流、超时与端点校验</summary>
     public static IServiceCollection AddKmicPresentation(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
@@ -73,14 +73,14 @@ public static class PresentationServiceCollectionExtensions
         return services;
     }
 
-    /// <summary>采信可信代理传递的客户端地址与协议（须置于管道最前端）</summary>
+    /// <summary>采信可信代理传递的客户端地址与协议，须置于管道最前端</summary>
     public static IApplicationBuilder UseKmicForwardedHeaders(this IApplicationBuilder app)
     {
         ArgumentNullException.ThrowIfNull(app);
         return app.UseForwardedHeaders();
     }
 
-    /// <summary>写入安全响应头（须置于错误处理中间件之前）</summary>
+    /// <summary>写入安全响应头，须置于错误处理中间件之前</summary>
     public static IApplicationBuilder UseKmicSecurityHeaders(this IApplicationBuilder app)
     {
         ArgumentNullException.ThrowIfNull(app);
@@ -98,7 +98,7 @@ public static class PresentationServiceCollectionExtensions
         return app;
     }
 
-    /// <summary>启用限流、并发与超时控制（须置于路由与认证之后、授权之前）</summary>
+    /// <summary>启用限流、并发与超时控制，须置于路由与认证之后、授权之前</summary>
     public static IApplicationBuilder UseKmicLimits(this IApplicationBuilder app)
     {
         ArgumentNullException.ThrowIfNull(app);

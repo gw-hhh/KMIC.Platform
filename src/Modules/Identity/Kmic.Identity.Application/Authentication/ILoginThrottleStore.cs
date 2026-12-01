@@ -1,6 +1,6 @@
 namespace Kmic.Identity.Application.Authentication;
 
-/// <summary>登录失败计数存储（须独立提交，不随登录事务回滚）</summary>
+/// <summary>登录失败计数存储；状态写入须独立提交，不随登录事务回滚</summary>
 public interface ILoginThrottleStore
 {
     /// <summary>获取当前限流状态；无记录时返回 null</summary>

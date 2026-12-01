@@ -120,7 +120,7 @@ public sealed class NotificationTemplate : AggregateRoot<NotificationTemplateId>
         return ParseActiveVersions(ActiveVersions).TryGetValue(channel.Code, out var version) ? version : null;
     }
 
-    /// <summary>同步代码中的模板声明（已废弃模板重新出现时恢复启用）</summary>
+    /// <summary>按代码中的模板声明同步元数据，已废弃模板重新出现时恢复启用</summary>
     public void Synchronize(string displayName, IEnumerable<TemplateChannel> channels, string senderProfile, bool carriesSecret, string codeHash)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(displayName);
@@ -138,10 +138,10 @@ public sealed class NotificationTemplate : AggregateRoot<NotificationTemplateId>
         ActiveVersions = JsonSerializer.Serialize(active);
     }
 
-    /// <summary>标记为已废弃（代码声明已移除）</summary>
+    /// <summary>在代码声明移除后将模板标记为已废弃，保留历史版本但禁止继续修改</summary>
     public void Retire() => Status = TemplateStatus.Retired;
 
-    /// <summary>发布新版本并设为该渠道当前生效版本（站内消息的 <paramref name="subject" /> 即消息标题）</summary>
+    /// <summary>发布新版本并设为该渠道当前生效版本，站内消息的 <paramref name="subject" /> 即消息标题</summary>
     public Result<TemplateVersion> Publish(TemplateChannel channel, string subject, string body, UserId publishedBy, string? remark, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(channel);
@@ -154,6 +154,7 @@ public sealed class NotificationTemplate : AggregateRoot<NotificationTemplateId>
             return allowed.Error;
         }
 
+        // 版本号在同一模板内跨渠道单调递增，避免同模板下不同渠道出现重复版本号
         var next = _versions.Count == 0 ? 1 : _versions.Max(v => v.Version) + 1;
         var version = TemplateVersion.Create(Id, next, channel, subject.Trim(), body, publishedBy, now, remark);
         _versions.Add(version);
@@ -175,6 +176,7 @@ public sealed class NotificationTemplate : AggregateRoot<NotificationTemplateId>
             return allowed;
         }
 
+        // 仅从生效映射中移除该渠道，发送时将自动回退至代码默认内容
         var active = ParseActiveVersions(ActiveVersions).ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
         if (active.Remove(channel.Code))
         {

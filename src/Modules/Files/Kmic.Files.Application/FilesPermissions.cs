@@ -2,7 +2,7 @@ using Kmic.BuildingBlocks.Application.Authorization;
 
 namespace Kmic.Files.Application;
 
-/// <summary>Files 模块权限点（上传与下载不使用这些权限点）</summary>
+/// <summary>Files 模块管理权限点；上传与下载另有独立授权机制，不使用此处权限点</summary>
 [PermissionGroup("Files", "文件")]
 public static class FilesPermissions
 {

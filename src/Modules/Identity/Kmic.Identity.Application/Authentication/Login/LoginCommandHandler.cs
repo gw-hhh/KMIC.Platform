@@ -40,6 +40,7 @@ public sealed class LoginCommandHandler(
         var failure = CheckCredentials(user, command.Password);
         if (failure is { } reason)
         {
+            // 对外统一返回 InvalidCredentials，具体失败原因仅记入安全事件，防止枚举账号状态
             await RecordFailureAsync(key, account, reason, command, now, cancellationToken);
             return IdentityErrors.InvalidCredentials;
         }
@@ -92,6 +93,7 @@ public sealed class LoginCommandHandler(
             return LoginFailure.WrongPassword;
         }
 
+        // 先校验密码再判断账号类型与启用状态，避免未通过密码校验就泄露账号属性
         if (user.Kind == UserKind.System)
         {
             return LoginFailure.SystemUser;

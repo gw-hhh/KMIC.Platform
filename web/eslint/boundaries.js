@@ -1,12 +1,12 @@
 import boundaries from 'eslint-plugin-boundaries';
 
 /**
- * 目录分层依赖规则
+ * 前端目录分层依赖规则
  *
- * app 可依赖 shell、modules、platform；shell 与 modules 仅可依赖 platform；各层均可使用 generated。
- * 禁止 modules 间互访、modules 依赖 shell 及 platform 依赖 shell；业务模块仅允许内部引用自身。
+ * app 可依赖 shell、modules、platform；shell 与 modules 仅可依赖 platform；各层均可引用 generated。
+ * 禁止 modules 间互访、modules 依赖 shell 及 platform 依赖 shell，业务模块只能引用自身内部文件。
  *
- * root 为源码根目录：正式检查传入 web/src，边界测试传入 tests/boundaries/legal|violations/src，两者共用同一套规则
+ * 正式检查传入 web/src，边界测试传入 tests/boundaries/legal 或 violations 下的 src，两者共用本配置。
  *
  * @param {{ root: string, tsconfig: string }} options
  */

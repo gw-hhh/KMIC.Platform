@@ -3,7 +3,7 @@ using Kmic.BuildingBlocks.Application.UseCases;
 
 namespace Kmic.Identity.Application.Impersonation.End;
 
-/// <summary>结束当前身份模拟会话（只读模拟会话亦可调用）</summary>
+/// <summary>结束当前身份模拟会话，只读模拟会话也可调用</summary>
 [AllowAuthenticated]
 [AllowWhenPasswordChangeRequired]
 [AllowWhenImpersonationReadOnly]

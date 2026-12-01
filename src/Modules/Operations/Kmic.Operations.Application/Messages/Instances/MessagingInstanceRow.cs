@@ -13,7 +13,7 @@ public sealed record MessagingInstanceRow
 
     public string Build { get; init; } = string.Empty;
 
-    /// <summary>声明的订阅（JSON 数组）</summary>
+    /// <summary>声明的订阅，JSON 数组格式</summary>
     public string Subscriptions { get; init; } = "[]";
 
     public DateTimeOffset StartedAt { get; init; }

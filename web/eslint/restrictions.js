@@ -23,8 +23,8 @@ const displayComponents = [
 /**
  * 业务模块代码约束
  *
- * 业务模块仅聚焦业务逻辑，禁止直接发起网络请求、操作浏览器存储与定时器，或直接使用组件库的交互组件。
- * 这些能力统一由 platform 封装，并在其中处理令牌、幂等、页面失活及业务时区等通用问题。
+ * 业务模块仅聚焦业务逻辑，禁止直接发起网络请求、访问浏览器存储与定时器，或直接使用组件库的交互组件。
+ * 上述能力统一经由 platform 封装，集中处理令牌、幂等、页面失活及业务时区等通用问题。
  *
  * @param {string} modulesGlob 业务模块的文件匹配模式，如 src/modules/**
  */
@@ -78,7 +78,7 @@ export function moduleRestrictions(modulesGlob) {
                 group: ['antdv-next', 'antdv-next/*'],
                 allowImportNames: displayComponents,
                 message:
-                  '交互组件须通过 @/platform/ui 使用；仅名单内的纯展示组件可直接导入（详见 eslint/restrictions.js）',
+                  '交互组件须通过 @/platform/ui 使用，仅白名单内的纯展示组件可直接导入，详见 eslint/restrictions.js',
               },
             ],
           },

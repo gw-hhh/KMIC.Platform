@@ -10,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Kmic.Identity.Infrastructure.Authorization;
 
-// 命令事务内按固定顺序对会话、用户、授予和角色加共享锁（FOR SHARE）复核
+// 敏感写命令事务内按“会话 -> 用户 -> 授予 -> 角色”固定顺序加 FOR SHARE 锁复核，防止并发禁用、撤权或改权产生竞态与死锁
 internal sealed class OperatorRecheck(IdentityDbContext db, TimeProvider time) : IOperatorRecheck
 {
     public async Task<Result> CheckAsync(IAccessContext access, CancellationToken ct)

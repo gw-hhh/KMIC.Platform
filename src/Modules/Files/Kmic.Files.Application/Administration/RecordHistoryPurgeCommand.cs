@@ -4,7 +4,7 @@ using Kmic.BuildingBlocks.Domain.Identifiers;
 
 namespace Kmic.Files.Application.Administration;
 
-/// <summary>登记文件历史版本已由运维清除（须先清除再登记）</summary>
+/// <summary>登记文件历史版本已由运维清除；须先在对象存储完成清除后再调用</summary>
 /// <param name="Id">文件 ID</param>
 /// <param name="Note">执行记录</param>
 /// <param name="ExpectedVersion">预期版本号</param>

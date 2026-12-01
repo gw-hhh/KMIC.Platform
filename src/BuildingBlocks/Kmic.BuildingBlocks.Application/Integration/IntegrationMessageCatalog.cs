@@ -19,7 +19,7 @@ public sealed class IntegrationMessageCatalog
 
     public static IntegrationMessageCatalog Empty { get; } = new([]);
 
-    /// <summary>从各模块 Application 程序集及其引用的 Contracts 程序集中加载集成消息定义</summary>
+    /// <summary>从模块程序集及其契约程序集加载集成消息定义</summary>
     public static IntegrationMessageCatalog FromAssemblies(IEnumerable<Assembly> applicationAssemblies)
     {
         ArgumentNullException.ThrowIfNull(applicationAssemblies);

@@ -18,6 +18,7 @@ public sealed class GetMyPreferencesQueryHandler(IExecutionContext execution, IP
         foreach (var definition in catalog.All)
         {
             var subject = PreferenceSubject.Find(catalog, definition.Key).Value;
+            // 按个人→角色→系统顺序取首个有效值，均不可用时回退代码默认值
             var (source, json) = stack.Candidates(definition.Key, definition.Layers)
                 .FirstOrDefault(c => DeclaredValues.TryRead(definition, c.Json) is not null);
             items.Add(json is null

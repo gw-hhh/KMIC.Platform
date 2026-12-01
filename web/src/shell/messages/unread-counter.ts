@@ -13,7 +13,7 @@ export interface UnreadChannel {
 }
 
 export interface UnreadEnvironment {
-  /** 锁不可用时（如非 HTTPS 环境），由各可见标签页各自轮询 */
+  /** 跨标签页互斥锁；非安全上下文不可用时传 null，退化为各可见页独立轮询 */
   locks: UnreadLocks | null;
   openChannel: ((name: string) => UnreadChannel) | null;
   isVisible: () => boolean;
@@ -106,7 +106,7 @@ export function createUnreadCounter(options: {
         publish(value);
       }
     } catch {
-      // 查询失败时保留原计数，等待下轮重试
+      // 查询失败时保留原计数，同时推进 lastAt 避免主循环立即空转重试
       lastAt = env.now();
     }
   }
@@ -129,6 +129,7 @@ export function createUnreadCounter(options: {
     }
   }
 
+  // 仅在页面可见且未停止时竞争主控锁；切到后台立即 abort，等锁者退出排队、持锁者结束循环让出主控权
   function update(): void {
     const shouldLead = !stopped && env.isVisible();
     if (shouldLead && leading === null) {

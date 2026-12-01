@@ -1,8 +1,8 @@
-// 验证 Npgsql 四种监听等待方式是否能按时返回。
-// Windows 平台下异步等待（WaitAsync）曾存在不响应超时与取消的问题，因此监听循环目前在专用线程中调用同步 Wait；
-// 升级 Npgsql 后可运行此探测脚本，若异步方式均能正常超时/取消返回，即可将监听循环改回异步实现。
-// Windows：先 docker run -d --rm --name kmic-listen -e POSTGRES_PASSWORD=x -p 55432:5432 postgres:18，再 dotnet run scripts/probes/listen-wait.cs
-// Linux：把连接串改为 Host=127.0.0.1;Port=5432，在 sdk:10.0 容器中以 --network container:kmic-listen 运行
+// 验证 Npgsql 四种 LISTEN/NOTIFY 监听等待方式是否能按时超时或响应取消
+// Windows 下异步 WaitAsync 曾存在不响应超时与取消的问题，因此监听循环目前在专用线程中调用同步 Wait
+// 升级 Npgsql 后可运行本脚本探测，若三种异步方式均能按时返回，即可将监听循环改回异步实现
+// Windows：先执行 docker run -d --rm --name kmic-listen -e POSTGRES_PASSWORD=x -p 55432:5432 postgres:18，再运行 dotnet run scripts/probes/listen-wait.cs
+// Linux：将连接串改为 Host=127.0.0.1;Port=5432，在 sdk:10.0 容器中通过 --network container:kmic-listen 运行
 #:package Npgsql
 #:property RestorePackagesWithLockFile=false
 #:property PublishAot=false
@@ -47,4 +47,5 @@ await RunAsync("WaitAsync(CancellationToken 500ms)", async c =>
     return true;
 });
 await RunAsync("Wait(int 500) 同步", c => Task.Run(() => c.Wait(500)));
+// 防止卡住的异步等待任务阻塞进程退出
 Environment.Exit(0);

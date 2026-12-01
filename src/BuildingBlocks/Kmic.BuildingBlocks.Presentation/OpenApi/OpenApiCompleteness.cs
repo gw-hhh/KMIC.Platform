@@ -2,7 +2,7 @@ using System.Text.Json;
 
 namespace Kmic.BuildingBlocks.Presentation.OpenApi;
 
-/// <summary>OpenAPI 文档完整性校验器（校验接口摘要与智能枚举显示名）</summary>
+/// <summary>OpenAPI 文档完整性校验器，负责检查接口摘要与智能枚举显示名</summary>
 public static class OpenApiCompleteness
 {
     private static readonly string[] _methods = ["get", "put", "post", "delete", "options", "head", "patch", "trace"];

@@ -12,7 +12,7 @@ internal sealed class GetDictionariesEndpoint : IEndpoint
         group.MapGet("/dictionaries", HandleAsync)
             .Sends<GetDictionariesQuery>()
             .WithSummary("批量查询字典")
-            .WithDescription("按逗号分隔的 types 批量查询（最多 20 个，忽略不存在的类型，含停用项）；支持 If-None-Match 命中 ETag 时返回 304");
+            .WithDescription("按逗号分隔的 types 批量查询最多 20 个类型的全部字典项，结果包含停用项，不存在的类型自动忽略。支持 If-None-Match 协商，命中 ETag 时返回 304。");
 
     private static async Task<IResult> HandleAsync([Description("逗号分隔的字典类型编码，最多 20 个")] string types, HttpContext http, IQuerySender sender, CancellationToken ct)
     {

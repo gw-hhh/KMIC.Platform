@@ -7,7 +7,7 @@ using Kmic.Identity.Domain.Users.Events;
 
 namespace Kmic.Identity.Domain.Users;
 
-/// <summary>用户聚合（可登录的自然人账号或内置系统账号），仅禁用不删除。</summary>
+/// <summary>用户聚合，涵盖可登录的自然人账号与内置系统账号，仅允许禁用不可删除</summary>
 public sealed class User : AggregateRoot<UserId>
 {
     private static readonly StateMachine<User, UserStatus, UserAction> _machine =
@@ -105,7 +105,7 @@ public sealed class User : AggregateRoot<UserId>
     /// </summary>
     public bool CanLogin => Kind == UserKind.Normal && Status == UserStatus.Active;
 
-    /// <summary>创建用户（暂不设置密码、所属组织和角色）。</summary>
+    /// <summary>创建用户，初始不设置密码、所属组织和角色</summary>
     public static Result<User> Create(string? account, string? displayName, string? englishName, string? employeeNo, string? mobile, string? email, string? reason = null)
     {
         var fields = ReadFields(account, displayName, englishName, employeeNo, mobile, email);
@@ -138,9 +138,10 @@ public sealed class User : AggregateRoot<UserId>
         return Result.Success();
     }
 
-    /// <summary>检查传入账号或手机号规范化后是否发生变化。</summary>
+    /// <summary>检查传入账号或手机号规范化后是否发生变化</summary>
     public bool WouldChangeCredentials(string? account, string? mobile)
     {
+        // 先规范化再比对，避免空格或国际区号写法差异被误判为登录凭据变更
         var newAccount = UserFields.Account(account);
         var newMobile = UserFields.Mobile(mobile);
         return (newAccount.IsSuccess && !string.Equals(newAccount.Value, Account, StringComparison.Ordinal))
@@ -159,7 +160,7 @@ public sealed class User : AggregateRoot<UserId>
         return Result.Success();
     }
 
-    /// <summary>禁用用户并发布禁用事件，由事件处理器在同一事务内作废其全部会话。</summary>
+    /// <summary>禁用用户并发布禁用事件，由事件处理器在同一事务内作废其全部会话</summary>
     public Result Disable(string? reason = null)
     {
         var mutable = EnsureMutable();
@@ -171,6 +172,7 @@ public sealed class User : AggregateRoot<UserId>
         var fired = _machine.Fire(this, UserAction.Disable, reason);
         if (fired.IsSuccess)
         {
+            // 仅在状态实际变为禁用时发事件，由同事务处理器联动撤销其全部活跃会话及模拟会话
             Raise(new UserDisabled(Id));
         }
 
@@ -183,7 +185,7 @@ public sealed class User : AggregateRoot<UserId>
         return mutable.IsFailure ? mutable : _machine.Fire(this, UserAction.Enable, reason);
     }
 
-    /// <summary>设置密码哈希并发布密码变更事件。</summary>
+    /// <summary>设置密码哈希并发布密码变更事件</summary>
     public Result SetPassword(string passwordHash, bool mustChange, bool byAdministrator, DateTimeOffset now)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(passwordHash);
@@ -201,10 +203,12 @@ public sealed class User : AggregateRoot<UserId>
         return Result.Success();
     }
 
-    /// <summary>升级密码哈希参数，保留原改密时间且不发布密码变更事件。</summary>
+    /// <summary>升级密码哈希参数，保留原改密时间且不发布密码变更事件</summary>
     public void RehashPassword(string passwordHash)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(passwordHash);
+
+        // 用于登录成功后静默升级哈希强度，避免误触发改密后的会话撤销
         PasswordHash = passwordHash;
     }
 
@@ -232,7 +236,7 @@ public sealed class User : AggregateRoot<UserId>
         return grant;
     }
 
-    /// <summary>收回角色；若收回的是最近使用角色则一并清空。</summary>
+    /// <summary>收回角色，若收回的是最近使用角色则一并清空</summary>
     public Result Revoke(RoleId roleId)
     {
         var mutable = EnsureMutable();
@@ -256,7 +260,7 @@ public sealed class User : AggregateRoot<UserId>
         return Result.Success();
     }
 
-    /// <summary>整体替换指定角色授予的组织锚点。</summary>
+    /// <summary>整体替换指定角色授予的组织锚点</summary>
     public Result SetAnchors(RoleId roleId, IEnumerable<OrgUnitId> anchors)
     {
         ArgumentNullException.ThrowIfNull(anchors);

@@ -1,6 +1,6 @@
 namespace Kmic.Operations.Application.Messages.Instances;
 
-/// <summary>运行实例及其订阅信息。</summary>
+/// <summary>运行实例及其订阅信息</summary>
 /// <param name="Id">实例 ID</param>
 /// <param name="Host">机器名</param>
 /// <param name="Roles">运行角色</param>

@@ -43,7 +43,7 @@ public sealed class PurgeExpiredFilesCommandHandler(
         return new ScheduledJobOutcome(marked);
     }
 
-    // 取得排他锁后先探查未完成的关联请求，再重读文件并核对到期时间和状态；锁持有至命令事务结束
+    // 排他锁挡住正在关联的并发事务，未完成消息探查挡住已提交但尚未消费的 AttachFiles 请求；锁持有至事务结束
     private async Task<int> ExpireGuardedAsync(IReadOnlyList<StoredFileId> candidates, string reason, CancellationToken ct)
     {
         if (candidates.Count == 0)

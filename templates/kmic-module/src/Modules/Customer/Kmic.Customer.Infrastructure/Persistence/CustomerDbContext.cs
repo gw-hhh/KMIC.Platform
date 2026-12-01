@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Kmic.Customer.Infrastructure.Persistence;
 
-// 在命令处理器中通过仓储使用
+// 写入上下文，供命令处理器通过仓储操作聚合
 internal sealed class CustomerDbContext(DbContextOptions<CustomerDbContext> options, ModuleDbContextServices services)
     : ModuleDbContext(options, services)
 {

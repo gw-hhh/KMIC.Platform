@@ -20,7 +20,7 @@ public sealed class SystemSettingCatalog
 
     public IReadOnlyCollection<SystemSettingDefinition> All => _byKey.Values;
 
-    /// <summary>修改设置所需的权限点引用，供权限点目录校验。</summary>
+    /// <summary>修改设置所需的权限点引用，供权限点目录校验</summary>
     public IEnumerable<PermissionReference> PermissionReferences =>
         All.Select(s => new PermissionReference(s.EditPermission, $"系统设置 {s.Key}"));
 
@@ -46,13 +46,13 @@ public sealed class SystemSettingCatalog
             : new SystemSettingCatalog(settings);
     }
 
-    /// <summary>按值类型获取设置定义，未注册时抛出异常。</summary>
+    /// <summary>按值类型获取设置定义，未注册时抛出异常</summary>
     public SystemSettingDefinition Get<T>()
         where T : class, ISystemSetting<T> =>
         _byType.GetValueOrDefault(typeof(T))
             ?? throw new InvalidOperationException($"{typeof(T).Name} 不在设置目录中，请检查其是否已标注 [SystemSetting] 且所属模块已注册。");
 
-    /// <summary>按键查找设置定义，已移除的设置返回 null。</summary>
+    /// <summary>按键查找设置定义，已移除的设置返回 <see langword="null"/></summary>
     public SystemSettingDefinition? Find(string key) => _byKey.GetValueOrDefault(key);
 
     private static SystemSettingDefinition? Read(Type type, List<string> problems)

@@ -2,7 +2,7 @@ using Kmic.Operations.Domain.Messages;
 
 namespace Kmic.Operations.Application.Messages;
 
-/// <summary>死信列表项。</summary>
+/// <summary>死信列表项</summary>
 /// <param name="Id">行 ID</param>
 /// <param name="Box">所属消息箱（发件箱或收件箱）</param>
 /// <param name="Module">所在模块</param>

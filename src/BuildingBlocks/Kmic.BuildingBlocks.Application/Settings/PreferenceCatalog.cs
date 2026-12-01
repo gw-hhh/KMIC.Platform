@@ -41,13 +41,13 @@ public sealed class PreferenceCatalog
             : new PreferenceCatalog(preferences);
     }
 
-    /// <summary>按值类型获取偏好定义，未注册时抛出异常。</summary>
+    /// <summary>按值类型获取偏好定义，未注册时抛出异常</summary>
     public PreferenceDefinition Get<T>()
         where T : class, IPreference<T> =>
         _byType.GetValueOrDefault(typeof(T))
             ?? throw new InvalidOperationException($"{typeof(T).Name} 不在偏好目录中，请检查其是否已标注 [Preference] 且所属模块已注册。");
 
-    /// <summary>按键查找偏好定义，已移除的偏好返回 null。</summary>
+    /// <summary>按键查找偏好定义，已移除的偏好返回 <see langword="null"/></summary>
     public PreferenceDefinition? Find(string key) => _byKey.GetValueOrDefault(key);
 
     private static PreferenceDefinition? Read(Type type, List<string> problems)

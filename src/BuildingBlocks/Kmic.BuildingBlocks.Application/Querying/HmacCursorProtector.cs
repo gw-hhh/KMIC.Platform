@@ -6,7 +6,7 @@ using Microsoft.Extensions.Options;
 
 namespace Kmic.BuildingBlocks.Application.Querying;
 
-/// <summary><see cref="ICursorProtector" /> 的默认实现，采用 Base64Url 编码载荷并附带 HMAC-SHA256 签名</summary>
+/// <summary>基于 HMAC-SHA256 签名的默认游标保护实现</summary>
 public sealed class HmacCursorProtector : ICursorProtector
 {
     private const char Separator = '.';

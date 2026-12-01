@@ -1,13 +1,12 @@
 #:property RestorePackagesWithLockFile=false
 
-// 本地和 CI 共用的质量检查：dotnet run scripts/check.cs
-// 按下方顺序执行，任一步失败即停止，并返回该步骤的退出码
-// 数据库测试和密钥扫描需要 Docker
-// 参数（本地用，CI 不加）：
-//   --fix-only  仅自动修复编码与换行（BOM、CRLF）后退出
+// 本地与 CI 共用的质量检查入口：dotnet run scripts/check.cs
+// 按下方顺序依次执行，任一步失败即中止并返回该步骤退出码；数据库测试与密钥扫描依赖 Docker
+// 可选参数（仅本地使用，CI 不传）：
+//   --fix-only  仅自动修复编码与换行（去除 BOM、CRLF 转 LF）后退出
 //   --fix       先自动修复编码与换行，再执行全部检查
-//   --fast      仅执行静态检查与单元测试，跳过 .NET 集成测试、依赖漏洞、前端构建与端到端、密钥扫描及拼写检查
-// 依赖漏洞扫描在本地依赖锁文件未变更时 24 小时内仅执行一次；CI 环境每次均执行
+//   --fast      仅执行静态检查与前端单元测试，跳过 .NET 测试、接口类型比对、依赖漏洞、前端构建与端到端、密钥扫描及拼写检查
+// 本地依赖锁文件未变更时，依赖漏洞扫描 24 小时内仅执行一次；CI 环境每次都会扫描
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
@@ -101,8 +100,8 @@ static int WhenProjectsExist(string root, Func<int> run)
     return run();
 }
 
-// dotnet list package --vulnerable 检出漏洞时退出码仍为 0，需解析其 JSON 输出判断；扫描自身报错时同样判为失败，避免遗漏未完成扫描的情况
-// 漏洞扫描需联网执行，耗时较长：本地依赖锁文件未变更且 24 小时内已通过扫描时跳过，CI 环境每次均执行
+// dotnet list package --vulnerable 检出漏洞时退出码仍为 0，须解析 JSON 输出判断；扫描本身报错也判为失败
+// 本地依赖锁文件未变更且 24 小时内已通过扫描时跳过，CI 环境每次都会执行
 static int CheckVulnerabilities(string root)
 {
     var ci = string.Equals(Environment.GetEnvironmentVariable("CI"), "true", StringComparison.OrdinalIgnoreCase);
@@ -253,7 +252,7 @@ static int Run(string root, string fileName, string arguments)
     return process.ExitCode;
 }
 
-// 照常输出到控制台，同时完整写进日志文件：偶发的失败事后还能查到是哪个测试、什么错误
+// 同时输出到控制台并落盘到日志文件，便于事后排查偶发测试失败
 static int RunLogged(string root, string fileName, string arguments, string logPath)
 {
     var path = Path.Combine(root, logPath);
@@ -296,7 +295,7 @@ static int RunLogged(string root, string fileName, string arguments, string logP
     process.WaitForExit();
     if (process.ExitCode != 0)
     {
-        Console.WriteLine($"   完整输出在 {logPath}");
+        Console.WriteLine($"   完整日志已保存至 {logPath}");
     }
 
     return process.ExitCode;
@@ -311,12 +310,12 @@ static Process? Start(ProcessStartInfo startInfo)
     }
     catch (Win32Exception)
     {
-        Console.WriteLine($"   找不到命令 {startInfo.FileName}，请先安装并确认它在 PATH 里");
+        Console.WriteLine($"   找不到命令 {startInfo.FileName}，请先安装并确认其已加入 PATH");
         return null;
     }
 }
 
-// 数据库测试（Testcontainers）和密钥扫描要用 Docker：先确认装了、也启动了，否则测试会成片报连接失败，看不出原因
+// 数据库测试（Testcontainers）与密钥扫描依赖 Docker，提前校验安装与运行状态，避免测试成片报连接失败
 static int WithDocker(Func<int> run)
 {
     var startInfo = new ProcessStartInfo("docker", "info --format {{.ServerVersion}}")
@@ -328,7 +327,7 @@ static int WithDocker(Func<int> run)
     using var process = Start(startInfo);
     if (process is null)
     {
-        Console.WriteLine("   这一步要用 Docker：Windows 上安装 Docker Desktop，Linux 上安装 Docker Engine");
+        Console.WriteLine("   该步骤依赖 Docker：Windows 请安装 Docker Desktop，Linux 请安装 Docker Engine");
         return CommandNotFound;
     }
 
@@ -337,7 +336,7 @@ static int WithDocker(Func<int> run)
     process.WaitForExit();
     if (process.ExitCode != 0)
     {
-        Console.WriteLine("   Docker 没有运行：先启动 Docker Desktop（或 Docker 服务），再重新运行检查");
+        Console.WriteLine("   Docker 未运行，请先启动 Docker Desktop 或 Docker 服务后再试");
         return process.ExitCode;
     }
 
@@ -465,7 +464,7 @@ static int CheckWording(string root)
         }
     }
 
-    Console.WriteLine($"   问题 {problems} 处");
+    Console.WriteLine($"   发现 {problems} 处用词问题");
     return problems == 0 ? 0 : 1;
 }
 
@@ -473,11 +472,11 @@ namespace Kmic.Scripts
 {
     internal static partial class Patterns
     {
-        // 节号（第 5.3 节）、带文档号的决定（05-02 D5）、括号里的文档号（05-03 …）、原型编号、实施任务号
+        // 匹配设计文档节号（如第 5.3 节）、带文档号的决策编号（05-02 D5）、括号内文档号、原型编号与实施任务号
         [GeneratedRegex(@"第 ?\d+(\.\d+)* ?节|\b[FR]?\d{2}(-\d{2})? ?D\d+\b|（[FR]?\d{2}-\d{2}[ ）]|原型 ?#\d+|\bS\d-\d{2}\b|实施待办", RegexOptions.ExplicitCapture | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
         public static partial Regex DesignReference();
 
-        // 只收没有正当用法的说法：设计文档里的说法、自造词、空话。评审发现新的同类说法再加
+        // 仅收录没有正当用法的设计文档用语、自造词与空泛表述，评审发现同类问题后补充
         [GeneratedRegex("定稿|挂接|管道第|落地|收口|闭环|赋能|抓手|进行统一处理|高效管理|完整、灵活|完整性与可靠性", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
         public static partial Regex AvoidedWording();
     }

@@ -9,7 +9,7 @@ namespace Kmic.BuildingBlocks.Presentation.OpenApi;
 
 public static class OpenApiOptionsExtensions
 {
-    /// <summary>注册框架 OpenAPI 约定（须由宿主在 AddOpenApi 中直接调用，否则无法加载 XML 注释）</summary>
+    /// <summary>注册框架 OpenAPI 约定，须由宿主在 AddOpenApi 中直接调用以确保加载 XML 注释</summary>
     public static OpenApiOptions AddKmicConventions(this OpenApiOptions options)
     {
         ArgumentNullException.ThrowIfNull(options);

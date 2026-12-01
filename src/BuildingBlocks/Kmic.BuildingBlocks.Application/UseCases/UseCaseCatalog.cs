@@ -6,7 +6,7 @@ using Kmic.BuildingBlocks.Contracts.Files;
 
 namespace Kmic.BuildingBlocks.Application.UseCases;
 
-/// <summary>用例目录，声明缺失或冲突时拒绝启动。</summary>
+/// <summary>用例目录，声明缺失或冲突时拒绝启动</summary>
 public sealed class UseCaseCatalog
 {
     private readonly FrozenDictionary<Type, UseCase> _byType;
@@ -51,7 +51,7 @@ public sealed class UseCaseCatalog
             ? useCase
             : throw new InvalidOperationException($"{messageType.FullName} 不在用例目录中，请检查宿主是否已注册其所在模块。");
 
-    /// <summary>查找消息对应的用例定义，不存在时返回 null。</summary>
+    /// <summary>查找消息对应的用例定义，不存在时返回 null</summary>
     public UseCase? Find(Type messageType) => _byType.GetValueOrDefault(messageType);
 
     // 同时实现命令与查询接口的类型也需纳入扫描，以便统一报告冲突
@@ -172,7 +172,7 @@ public sealed class UseCaseCatalog
                 && (definition == typeof(Mediator.ICommandHandler<,>) || definition == typeof(Mediator.IQueryHandler<,>)))
             .Select(i => i.GetGenericArguments()[0]);
 
-    // 授权声明须有且仅有一种；AllowSystem、AllowWhenPasswordChangeRequired、AllowWhenImpersonationReadOnly 仅可与特定声明组合
+    // 授权声明须有且仅有一种，辅助放行特性仅可与指定的主声明叠加
     private static AccessDeclaration ReadAccess(Type type, string name, MessageKind kind, List<string> problems)
     {
         var permission = type.GetCustomAttribute<RequirePermissionAttribute>();

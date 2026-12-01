@@ -15,7 +15,7 @@ public static class ResultHttpExtensions
         return result.IsSuccess ? TypedResults.Ok(result.Value) : Problem(result);
     }
 
-    /// <summary>成功时返回 200 及 ETag（命中 If-None-Match 时返回 304），适合低频变更的高频查询</summary>
+    /// <summary>成功时返回 200 及 ETag，命中 If-None-Match 时返回 304，适合低频变更的高频查询</summary>
     public static IResult ToOkWithETag<T>(this Result<T> result, HttpContext http, Func<T, string> etagOf)
     {
         ArgumentNullException.ThrowIfNull(result);

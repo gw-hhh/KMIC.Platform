@@ -24,6 +24,6 @@ public sealed class KmicAuthOptions
     [TimeSpanRange("00:00:00", "00:05:00")]
     public TimeSpan ClockSkew { get; init; } = TimeSpan.FromSeconds(30);
 
-    /// <summary>签名密钥列表（须恰好有一个 Active，其余为 ValidationOnly）</summary>
+    /// <summary>签名密钥列表，须恰好有一个 Active，其余为 ValidationOnly</summary>
     public IReadOnlyList<SigningKeyOptions> SigningKeys { get; init; } = [];
 }

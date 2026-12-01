@@ -2,7 +2,7 @@ using Kmic.Operations.Domain.Messages;
 
 namespace Kmic.Operations.Application.Messages.Routes;
 
-/// <summary>订阅路由项。</summary>
+/// <summary>订阅路由项</summary>
 /// <param name="MessageType">消息名称</param>
 /// <param name="Subscription">订阅名</param>
 /// <param name="Module">订阅方模块</param>

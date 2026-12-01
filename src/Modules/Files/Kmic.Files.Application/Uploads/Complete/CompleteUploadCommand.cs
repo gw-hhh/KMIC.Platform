@@ -3,7 +3,7 @@ using Kmic.BuildingBlocks.Application.UseCases;
 
 namespace Kmic.Files.Application.Uploads.Complete;
 
-/// <summary>登记已写入存储的文件信息并将上传标记为完成（仅限上传人登记）</summary>
+/// <summary>登记已写入存储的文件信息并将上传标记为完成；仅限原上传人调用</summary>
 /// <param name="FileId">文件 ID</param>
 /// <param name="FileType">识别出的文件类型编码</param>
 /// <param name="ContentType">识别出的内容类型</param>

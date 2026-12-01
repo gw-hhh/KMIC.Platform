@@ -9,7 +9,7 @@
 //
 // 文档由 Kmic.Api.Tests 中的 OpenApiDocumentTests 导出至 artifacts/openapi/openapi.v1.json，
 // 因此需先运行后端测试；也可直接传入文件路径：pnpm generate:api -- <路径>
-// 传入 --check 时仅比对不写入，内容与当前文件不一致时退出失败（供 CI 校验）
+// 传入 --check 时仅比对不写入，若生成结果与现有文件不一致则返回非零退出码，供 CI 校验
 
 import { readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
@@ -50,7 +50,7 @@ for (const [name, content] of Object.entries(files)) {
 }
 
 if (stale) {
-  console.error('请运行 pnpm generate:api 并提交');
+  console.error('请运行 pnpm generate:api 重新生成并提交');
   process.exit(1);
 }
 console.log(check ? 'src/generated/ 与 OpenAPI 文档一致' : '已生成 src/generated/');
@@ -63,7 +63,7 @@ function union(values) {
   return values.length === 0 ? 'never' : values.map(literal).join(' | ');
 }
 
-/** 将 A.B.C 拆分为嵌套对象，叶节点为完整编码（例如 Permissions.Sample.Specimen.View === 'Sample.Specimen.View'） */
+/** 将点分编码拆分为嵌套对象，叶节点保存完整编码，如 Permissions.Sample.Specimen.View === 'Sample.Specimen.View' */
 function codesFile(typeName, constName, items, label) {
   const codes = items.map((item) => item.code).sort();
   const tree = {};
@@ -72,7 +72,7 @@ function codesFile(typeName, constName, items, label) {
     let node = tree;
     parts.forEach((part, index) => {
       if (!/^[A-Za-z][A-Za-z0-9]*$/.test(part)) {
-        throw new Error(`${label} ${code} 中的“${part}”不可作为属性名`);
+        throw new Error(`${label} ${code} 中的分段“${part}”不是合法的 JS 属性名`);
       }
       const last = index === parts.length - 1;
       const existing = node[part];

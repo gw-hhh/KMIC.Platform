@@ -13,7 +13,7 @@ const { workspace, catalog, settings } = defineProps<{
 
 const scroller = useTemplateRef<HTMLElement>('scroller');
 
-// KeepAlive 依赖组件名进行实例缓存，按标签键生成独立包装组件
+// KeepAlive 按组件 name 缓存实例；以“标签键@重载代次”动态生成包装组件，隔离同路由多实例并在重载时彻底重建
 const wrappers = new Map<string, Component>();
 
 function idOf(tab: Tab): string {

@@ -1,9 +1,9 @@
-// 校验目录分层边界与模块限制规则是否按预期生效
+// 校验前端目录分层边界与业务模块约束是否按预期生效
 //
-// 当导入路径无法解析时边界检查不会报错而是直接放行，因此除正式代码外还保留两组样例：
-// - tests/boundaries/legal：各层允许的导入，不能有任何报错
-// - tests/boundaries/violations：故意越界的导入，每个文件必须命中指定规则；
-//   越界依赖仅识别 boundaries/dependencies，避免将解析失败等其他错误误判为拦截成功
+// 当导入路径无法解析时，eslint-plugin-boundaries 会直接放行而不报错，因此保留两组对照样例：
+// - tests/boundaries/legal：各层允许的导入，不能出现任何报错
+// - tests/boundaries/violations：故意越界的导入，每个文件必须命中清单中指定的规则
+//   依赖越界仅认 boundaries/dependencies，避免把路径解析失败等其他错误误判为拦截成功
 
 import { ESLint } from 'eslint';
 import { fileURLToPath } from 'node:url';
@@ -50,7 +50,7 @@ for (const result of await eslint.lintFiles(['tests/boundaries/violations/src/**
   if (want === undefined) {
     if (rules.size > 0) failures.push(`越界样例清单未收录 ${name}，实际报错：${[...rules].join('、')}`);
   } else if (!rules.has(want)) {
-    failures.push(`越界样例 ${name} 应命中 ${want}，实际为：${rules.size === 0 ? '无错误' : [...rules].join('、')}`);
+    failures.push(`越界样例 ${name} 应命中 ${want}，实际命中：${rules.size === 0 ? '无错误' : [...rules].join('、')}`);
   }
 }
 

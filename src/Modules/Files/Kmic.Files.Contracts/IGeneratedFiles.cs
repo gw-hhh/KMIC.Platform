@@ -2,7 +2,7 @@ using Kmic.BuildingBlocks.Domain.Results;
 
 namespace Kmic.Files.Contracts;
 
-/// <summary>写入并登记模块生成的文件（登记为异步操作，完成前可能无法查询到该文件）</summary>
+/// <summary>写入并登记模块生成的文件；登记经集成消息异步完成，完成前可能暂不可查</summary>
 public interface IGeneratedFiles
 {
     /// <summary>将文件内容写入存储，不写入数据库</summary>

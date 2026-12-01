@@ -3,7 +3,7 @@ using Kmic.BuildingBlocks.Application.UseCases;
 
 namespace Kmic.Identity.Application.Authentication.Refresh;
 
-/// <summary>使用刷新令牌换发新令牌（超出宽限期重用旧令牌将作废会话）</summary>
+/// <summary>使用刷新令牌换发新令牌，超出宽限期重用旧令牌将作废会话</summary>
 /// <param name="RefreshToken">客户端出示的刷新令牌</param>
 /// <param name="ClientIp">客户端 IP</param>
 [AllowAnonymous]

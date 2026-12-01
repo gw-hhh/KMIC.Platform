@@ -4,7 +4,7 @@ using Kmic.Identity.Domain.Roles;
 
 namespace Kmic.Identity.Application.Roles.Get;
 
-/// <summary>角色详情。</summary>
+/// <summary>角色详情</summary>
 /// <param name="Id">角色 ID</param>
 /// <param name="ConcurrencyVersion">版本号</param>
 /// <param name="Name">名称</param>

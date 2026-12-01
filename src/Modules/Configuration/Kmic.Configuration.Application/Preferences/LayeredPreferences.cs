@@ -16,6 +16,7 @@ public sealed class LayeredPreferences(
     {
         ArgumentNullException.ThrowIfNull(key);
 
+        // 严格按“个人→角色→系统”顺序产出候选值；调用方在某层反序列化失败时会继续向低优先级回退
         if (allowed.HasFlag(PreferenceLayers.UserRole) && user.TryGetValue(key, out var mine))
         {
             yield return (PreferenceSource.UserRole, mine);

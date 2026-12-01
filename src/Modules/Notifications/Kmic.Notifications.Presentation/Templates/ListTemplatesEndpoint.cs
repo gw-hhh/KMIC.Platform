@@ -11,7 +11,7 @@ internal sealed class ListTemplatesEndpoint : IEndpoint
         group.MapGet("/templates", HandleAsync)
             .Sends<ListTemplatesQuery>()
             .WithSummary("查询全部通知模板")
-            .WithDescription("返回模板渠道、状态、各渠道已选发布版本与最近发布时间（未选用发布版本时使用代码默认内容）");
+            .WithDescription("返回模板渠道、状态、各渠道已选发布版本与最近发布时间。未选用发布版本时默认使用代码内置内容。");
 
     private static async Task<IResult> HandleAsync(IQuerySender sender, CancellationToken ct) =>
         (await sender.SendAsync(new ListTemplatesQuery(), ct)).ToOk();

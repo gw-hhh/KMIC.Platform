@@ -13,7 +13,7 @@ internal sealed class AbandonDeliveryEndpoint : IEndpoint
         group.MapPost("/deliveries/{id}/abandon", HandleAsync)
             .Sends<AbandonDeliveryCommand>()
             .WithSummary("放弃失败的投递")
-            .WithDescription("仅可放弃失败且未放弃的投递（否则返回 422）；放弃后不可重试，可按保留期清理");
+            .WithDescription("仅可放弃失败且未放弃的投递，否则返回 422。放弃后不可再重试，记录将按保留期清理。");
 
     private static async Task<IResult> HandleAsync([Description("投递 ID")] DeliveryId id, AbandonDeliveryRequest request, ICommandSender sender, CancellationToken ct) =>
         (await sender.SendAsync(new AbandonDeliveryCommand(id, request.Reason), ct)).ToNoContent();

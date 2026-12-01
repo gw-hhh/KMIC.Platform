@@ -4,7 +4,7 @@ namespace Kmic.Identity.Domain.Users;
 
 public static class ProtectedHolders
 {
-    /// <summary>查询持有已启用受保护角色的启用普通用户，读写两侧共用。</summary>
+    /// <summary>查询持有已启用受保护角色的启用普通用户，读写两侧共用</summary>
     public static IQueryable<User> EnabledHolders(IQueryable<User> users, IQueryable<Role> roles)
     {
         ArgumentNullException.ThrowIfNull(users);

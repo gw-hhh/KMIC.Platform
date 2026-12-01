@@ -35,6 +35,7 @@ export function createAuthService({ api, session, currentUser }: AuthServiceOpti
       if (!(error instanceof KmicError)) {
         throw error;
       }
+      // 401 视为未登录，PasswordChangeRequired 引导至独立改密页，其余异常进入启动失败页供重试
       if (error.status === 401) {
         currentUser.setStatus('anonymous');
       } else if (error.code === 'Common.PasswordChangeRequired') {
@@ -58,6 +59,7 @@ export function createAuthService({ api, session, currentUser }: AuthServiceOpti
       if (!data) {
         return;
       }
+      // 先写入新令牌再递增 epoch 清空旧身份缓存，随后以新身份拉取 /me
       session.setToken(data.access_token);
       session.changeIdentity();
       await reload();
@@ -84,6 +86,7 @@ export function createAuthService({ api, session, currentUser }: AuthServiceOpti
       if (data) {
         session.setToken(data.access_token);
       }
+      // 先递增 epoch 清空旧角色缓存，再拉取新角色的权限与个人信息
       session.changeIdentity();
       await reload();
     },

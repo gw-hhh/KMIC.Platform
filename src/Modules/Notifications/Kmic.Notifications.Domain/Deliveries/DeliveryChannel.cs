@@ -2,7 +2,7 @@ using Kmic.BuildingBlocks.Domain.Enumerations;
 
 namespace Kmic.Notifications.Domain.Deliveries;
 
-/// <summary>外部投递渠道（邮件或短信）</summary>
+/// <summary>外部投递渠道，包括邮件与短信</summary>
 public sealed class DeliveryChannel : Enumeration<DeliveryChannel>
 {
     public static readonly DeliveryChannel Email = new("Email", "邮件");

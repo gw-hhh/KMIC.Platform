@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace Kmic.Identity.Application.Authentication;
 
-/// <summary>认证令牌响应（网页端刷新令牌经 Cookie 传递，响应体中为空）</summary>
+/// <summary>认证令牌响应；网页端刷新令牌经 Cookie 传递，响应体中为空</summary>
 /// <param name="AccessToken">访问令牌</param>
 /// <param name="TokenType">固定为 Bearer</param>
 /// <param name="ExpiresIn">访问令牌有效期（秒）</param>

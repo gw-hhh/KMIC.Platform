@@ -25,6 +25,7 @@ public sealed class UpdateUserProfileCommandHandler(
         }
 
         var user = loaded.Value;
+        // 登录名或手机号属于登录凭据，变更时额外校验凭据修改策略，防止越权篡改受保护角色持有人账号
         if (user.WouldChangeCredentials(command.Account, command.Mobile))
         {
             var allowed = authorizer.Check(await UserTargets.BuildAsync(db, user, access, cancellationToken), UserAdminAction.ChangeCredentials);

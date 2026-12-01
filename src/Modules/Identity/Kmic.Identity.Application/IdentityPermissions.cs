@@ -40,7 +40,7 @@ public static class IdentityPermissions
     [Permission("授予与收回角色", Sensitive = true)]
     public const string UserGrant = "Identity.User.Grant";
 
-    /// <summary>开启模拟会话（默认只读）</summary>
+    /// <summary>开启模拟会话，默认只读</summary>
     [Permission("模拟身份", Sensitive = true)]
     public const string UserImpersonate = "Identity.User.Impersonate";
 

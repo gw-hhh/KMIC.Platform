@@ -24,6 +24,7 @@ public sealed class ExportAuditJobHandler(
         ArgumentNullException.ThrowIfNull(job);
         ArgumentNullException.ThrowIfNull(context);
 
+        // 流式写入临时 CSV 后再交由 Files 模块持久化，避免大导出占用过多内存；结束时确保清理临时文件
         var path = Path.Combine(Path.GetTempPath(), $"kmic-audit-export-{context.JobId:N}.csv");
         try
         {
@@ -83,6 +84,7 @@ public sealed class ExportAuditJobHandler(
             return written.Error;
         }
 
+        // 先落盘文件再通过批次消息异步登记至 Files 模块，并写入检查点标记已发起登记
         var registered = await context.SendBatchAsync(new RegisterAuditExportFileCommand(written.Value), new AuditExportCheckpoint(Registered: true), rows);
         return registered.IsFailure
             ? registered.Error

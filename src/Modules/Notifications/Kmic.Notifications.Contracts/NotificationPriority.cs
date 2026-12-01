@@ -6,6 +6,6 @@ public enum NotificationPriority
     /// <summary>普通</summary>
     Normal,
 
-    /// <summary>高优先级（如验证码），投递任务会优先领取</summary>
+    /// <summary>高优先级，适用于验证码等即时通知，投递任务会优先领取</summary>
     High,
 }

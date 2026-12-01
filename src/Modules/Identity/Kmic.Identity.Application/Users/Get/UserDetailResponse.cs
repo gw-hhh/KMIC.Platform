@@ -4,7 +4,7 @@ using Kmic.Identity.Domain.Users;
 
 namespace Kmic.Identity.Application.Users.Get;
 
-/// <summary>用户详情。</summary>
+/// <summary>用户详情</summary>
 /// <param name="Id">用户 ID</param>
 /// <param name="ConcurrencyVersion">版本号</param>
 /// <param name="Account">登录名</param>

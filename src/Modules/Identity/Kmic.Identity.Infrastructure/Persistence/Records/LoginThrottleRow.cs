@@ -2,7 +2,7 @@ namespace Kmic.Identity.Infrastructure.Persistence.Records;
 
 internal sealed class LoginThrottleRow
 {
-    // 规范化登录名的 SHA-256（小写十六进制）
+    // 规范化登录名的 SHA-256 哈希，小写十六进制
     public required string LoginNameHash { get; init; }
 
     public int FailureCount { get; init; }

@@ -4,10 +4,10 @@ using Kmic.Identity.Domain.Errors;
 
 namespace Kmic.Identity.Domain.Users;
 
-/// <summary>手机号规范化：大陆号码统一加 +86，其余按国际格式校验。</summary>
+/// <summary>手机号规范化，大陆号码统一加 +86，其余按国际格式校验</summary>
 public static partial class MobileNumbers
 {
-    /// <summary>校验并规范化手机号（大陆号码支持 86、0086 或 +86 前缀）。</summary>
+    /// <summary>校验并规范化手机号，大陆号码兼容 86、0086 与 +86 前缀</summary>
     public static Result<string> Normalize(string? input)
     {
         if (string.IsNullOrWhiteSpace(input))
@@ -31,7 +31,7 @@ public static partial class MobileNumbers
             return "+86" + compact[^11..];
         }
 
-        // 其他号码须已包含国际区号
+        // 其余国际号码须自带区号，且排除未通过大陆 11 位校验的 +86 号码
         return International().IsMatch(compact) && !compact.StartsWith("+86", StringComparison.Ordinal) ? compact : IdentityErrors.MobileInvalid;
     }
 

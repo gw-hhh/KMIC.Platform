@@ -4,7 +4,7 @@ const showAfterMs = 200;
 const showAtLeastMs = 500;
 
 export interface NavigationState {
-  /** 导航进度指示器可见状态（延迟 200ms 显示，展示后至少保持 500ms） */
+  /** 导航进度指示器可见状态；延迟 200ms 显示以避免快切闪烁，显示后至少保持 500ms */
   readonly visible: Readonly<Ref<boolean>>;
   start(): void;
   finish(): void;

@@ -61,6 +61,7 @@ function loose(api: ApiClient): LooseClient {
 }
 
 function createQuery<P extends PathOf<'get'>>(module: string, path: P) {
+  // 统一以 ['kmic', module, path] 为前缀，便于写操作成功后通过 .all 批量失效该接口下不同参数的缓存
   const all: QueryKey = ['kmic', module, path];
   const key = (...[input]: ArgsOf<QueryInput<P>>): QueryKey => [
     ...all,

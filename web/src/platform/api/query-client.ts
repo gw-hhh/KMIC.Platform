@@ -3,7 +3,7 @@ import type { Session } from '@/platform/session/session';
 import type { ApiClient } from './client';
 import { KmicError } from './kmicError';
 
-// 查询函数上下文里给的是 query-core 的 QueryClient 基类，按它做键；vue-query 的 QueryClient 是它的子类，同样能查
+// queryFn 上下文暴露的是 query-core 基类 QueryClient，vue-query 子类实例也可按此键命中
 type AnyQueryClient = QueryFunctionContext['client'];
 
 const clients = new WeakMap<AnyQueryClient, ApiClient>();
@@ -24,6 +24,7 @@ export function createKmicQueryClient(options: { api: ApiClient; session: Sessio
     },
   });
   clients.set(client, options.api);
+  // 登录、注销或切换角色导致 epoch 变更时清空全部查询缓存，避免旧身份数据残留在界面上
   options.session.onEpochChanged(() => {
     client.clear();
   });

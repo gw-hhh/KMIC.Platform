@@ -4,7 +4,7 @@ import type { IconName } from '@/platform/ui/icons';
 
 export type RouteParams = Readonly<Record<string, string>>;
 
-/** 标签页打开模式：singleton 全局单例（列表）；byParams 按参数区分实例（详情）；multiple 每次新建实例（新建） */
+/** 标签页实例模式：singleton 全局单例，byParams 按指定路径参数区分，multiple 每次打开新建独立实例 */
 export type TabMode =
   | { readonly mode: 'singleton' }
   | { readonly mode: 'byParams'; readonly params: readonly string[] }
@@ -33,7 +33,7 @@ export interface RouteEntry {
   icon?: IconName;
   /** 菜单配置；省略则不在侧栏菜单中显示 */
   menu?: MenuPlacement;
-  /** 所需权限列表（需全部满足）；无需权限时传 `[]` */
+  /** 访问所需权限编码，需全部满足；无需鉴权时传空数组 */
   requires: readonly PermissionCode[];
   tab: TabMode;
   /** 面包屑导航的上级路由名称 */

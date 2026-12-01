@@ -13,7 +13,7 @@
       "datatype": "text",
       "isRequired": true,
       "replaces": "客户",
-      "description": "模块的中文名，显示在权限分组等界面上"
+      "description": "模块中文名，用于权限分组等界面展示"
     }
   },
   "tags": { "language": "C#", "type": "project" }

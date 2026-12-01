@@ -28,12 +28,12 @@ internal sealed class UploadFileEndpoint : IEndpoint
             .WithRequestTimeout(TimeSpan.FromMinutes(10))
             .DisableAntiforgery()
             .WithSummary("上传文件")
-            .WithDescription("multipart/form-data 流式上传首个文件，按扩展名与文件头校验类型；返回临时文件 ID（须在保留期内关联业务对象）。超限返回 413，类型不符返回 415");
+            .WithDescription("以 multipart/form-data 流式上传首个文件，校验扩展名与文件头，返回须在保留期内关联业务对象的临时文件 ID。文件超限返回 413，类型不符返回 415。");
 
     private static async Task<IResult> HandleAsync(
         HttpContext http,
         [Description("上传配置名称，如 Sample.SpecimenAttachment")] string profile,
-        [Description("可选的文件字节数；声明值或实际流超限均拒绝")] long? size,
+        [Description("可选的文件字节数，声明值或实际流超限均拒绝")] long? size,
         ICommandSender sender,
         UploadProfileCatalog profiles,
         IFileUploadProcessor processor,

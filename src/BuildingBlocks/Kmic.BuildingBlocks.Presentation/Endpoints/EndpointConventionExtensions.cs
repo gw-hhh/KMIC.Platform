@@ -4,7 +4,7 @@ namespace Kmic.BuildingBlocks.Presentation.Endpoints;
 
 public static class EndpointConventionExtensions
 {
-    /// <summary>声明当前端点发送的命令或查询消息（每个端点仅允许声明一个）</summary>
+    /// <summary>声明当前端点发送的命令或查询消息，每个端点仅允许声明一个</summary>
     public static RouteHandlerBuilder Sends<TMessage>(this RouteHandlerBuilder builder)
         where TMessage : IMessage
     {

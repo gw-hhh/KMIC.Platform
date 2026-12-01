@@ -39,6 +39,7 @@ public sealed class FileAttachments(
             return new List<FileSnapshot>();
         }
 
+        // 持共享锁至业务事务提交，允许并发关联同一文件，同时与过期清理的排他锁互斥
         var locked = await locks.AcquireSharedAsync(LockScope, ids, TimeSpan.FromSeconds(options.Value.AttachLockTimeoutSeconds), ct);
         if (locked.IsFailure)
         {

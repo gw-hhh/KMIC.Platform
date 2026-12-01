@@ -5,7 +5,7 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace Kmic.BuildingBlocks.Presentation.Authentication;
 
-/// <summary>签名密钥存储（验签使用全部密钥，签发仅使用 ActiveCredentials）</summary>
+/// <summary>签名密钥存储，签发仅用 ActiveCredentials，验签使用全部公钥</summary>
 public sealed class SigningKeyStore : IDisposable
 {
     /// <summary>RSA 密钥最小位数</summary>
@@ -52,7 +52,7 @@ public sealed class SigningKeyStore : IDisposable
     /// <summary>当前活跃的签发凭据</summary>
     public SigningCredentials ActiveCredentials { get; } = null!;
 
-    /// <summary>用于验签的公钥集合（含当前活跃密钥）</summary>
+    /// <summary>用于验签的公钥集合，包含当前活跃密钥</summary>
     public IReadOnlyList<SecurityKey> ValidationKeys { get; } = [];
 
     public void Dispose() => _keys.ForEach(k => k.Dispose());

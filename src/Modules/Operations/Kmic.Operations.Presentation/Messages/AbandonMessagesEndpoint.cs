@@ -11,7 +11,7 @@ internal sealed class AbandonMessagesEndpoint : IEndpoint
         group.MapPost("/messages/abandon", HandleAsync)
             .Sends<AbandonMessagesCommand>()
             .WithSummary("放弃收件箱死信")
-            .WithDescription("批量放弃收件箱死信（单批最多 200 条，原因必填）；未通过接收方放弃校验的项保持原状态，仅可重试");
+            .WithDescription("批量放弃收件箱死信，单批最多 200 条且原因必填。逐条返回结果，不存在、状态不符或未通过接收方校验的项保持原状态，仅可重试。");
 
     private static async Task<IResult> HandleAsync(AbandonMessagesRequest request, ICommandSender sender, CancellationToken ct) =>
         (await sender.SendAsync(new AbandonMessagesCommand(request.Messages, request.Reason), ct)).ToOk();

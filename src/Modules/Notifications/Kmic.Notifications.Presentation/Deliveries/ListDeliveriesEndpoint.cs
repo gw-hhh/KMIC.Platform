@@ -13,7 +13,7 @@ internal sealed class ListDeliveriesEndpoint : IEndpoint
             .Sends<ListDeliveriesQuery>()
             .Sortable(DeliverySort.Map)
             .WithSummary("查询投递记录")
-            .WithDescription("分页查询单渠道单收件人的投递状态、脱敏地址、领取次数与失败原因（不含正文）");
+            .WithDescription("分页查询单渠道单收件人的投递状态、脱敏地址、领取次数与失败原因，不含正文。");
 
     private static async Task<IResult> HandleAsync([AsParameters] ListDeliveriesRequest request, IQuerySender sender, CancellationToken ct) =>
         (await sender.SendAsync(

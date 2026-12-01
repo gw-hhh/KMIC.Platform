@@ -49,6 +49,7 @@ internal sealed class DeliveryWork(
             return;
         }
 
+        // 验证码等敏感通知超过有效期后直接标为失败并清空正文，防止延迟补发已失效的凭据
         var secret = definition.CarriesSecret;
         if (secret && time.GetUtcNow() - item.CreatedAt > _secretLifetime)
         {
@@ -148,6 +149,7 @@ internal sealed class DeliveryWork(
         }
     }
 
+    // 仅暂时失败且未达最大尝试次数时退避重试，其余结果直接终结并按需清除敏感内容
     private async Task RecordResultAsync(DeliveryItem item, Guid token, SendResult result, bool secret, CancellationToken ct)
     {
         switch (result.Outcome)

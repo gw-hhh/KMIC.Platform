@@ -166,9 +166,10 @@ public sealed class StoredFile : AggregateRoot<StoredFileId>
         return file;
     }
 
-    /// <summary>完成上传并设置临时保留期；需要扫描时进入扫描中，否则为可用</summary>
+    /// <summary>完成上传并设置临时保留期；需要扫描时进入扫描中，否则转为可用</summary>
     public Result CompleteUpload(string fileType, string contentType, long size, string sha256, string? objectVersionId, bool needsScan, DateTimeOffset now, TimeSpan temporaryLifetime)
     {
+        // FinishWrite 会修改元数据，须在状态机流转前守卫，防止非上传中状态被改写
         if (Status != StoredFileStatus.Uploading)
         {
             return FilesErrors.InvalidState;
@@ -223,7 +224,8 @@ public sealed class StoredFile : AggregateRoot<StoredFileId>
         return fired;
     }
 
-    /// <summary>关联业务对象（调用方须在锁内先校验是否允许关联）</summary>
+    /// <summary>关联业务对象</summary>
+    /// <remarks>调用方须在锁内先完成可关联性校验</remarks>
     public Result Attach(string ownerModule, string ownerType, Guid ownerId, DateTimeOffset now)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(ownerModule);
@@ -231,6 +233,7 @@ public sealed class StoredFile : AggregateRoot<StoredFileId>
 
         if (Status == StoredFileStatus.Attached)
         {
+            // 同一业务对象重复关联视为幂等，避免重复记录引用
             if (_references.Exists(r => r.IsOwnedBy(ownerModule, ownerType, ownerId)))
             {
                 return Result.Success();
@@ -244,6 +247,7 @@ public sealed class StoredFile : AggregateRoot<StoredFileId>
                 return Status == StoredFileStatus.Purged ? FilesErrors.Purged : FilesErrors.NotAttachable;
             }
 
+            // 进入已关联状态后清除到期时间，防止被临时文件清理任务误删
             ExpiresAt = null;
         }
 
@@ -256,7 +260,7 @@ public sealed class StoredFile : AggregateRoot<StoredFileId>
         return Result.Success();
     }
 
-    /// <summary>解除业务引用</summary>
+    /// <summary>解除业务引用；最后一个引用解除后进入已解除状态并开始计保留期</summary>
     public Result Detach(string ownerModule, string ownerType, Guid ownerId, DateTimeOffset now, TimeSpan retention)
     {
         var reference = _references.Find(r => r.IsOwnedBy(ownerModule, ownerType, ownerId));
@@ -266,6 +270,7 @@ public sealed class StoredFile : AggregateRoot<StoredFileId>
         }
 
         _references.Remove(reference);
+        // 仍有其他引用或已非已关联状态（如已被彻底删除）时不再触发状态流转
         if (_references.Count > 0 || Status != StoredFileStatus.Attached)
         {
             return Result.Success();
@@ -280,7 +285,8 @@ public sealed class StoredFile : AggregateRoot<StoredFileId>
         return fired;
     }
 
-    /// <summary>将到期文件转为删除中（内部不加锁，调用方须先获取排他锁并重读）</summary>
+    /// <summary>将到期文件转为删除中</summary>
+    /// <remarks>内部不加锁，调用方须先获取排他锁并重读最新状态</remarks>
     public Result Expire(string reason) => _machine.Fire(this, StoredFileAction.Expire, reason);
 
     /// <summary>标记文件为已彻底删除，标记后不可再关联或恢复</summary>
@@ -314,7 +320,6 @@ public sealed class StoredFile : AggregateRoot<StoredFileId>
         return Result.Success();
     }
 
-    /// <summary>检查当前状态是否允许指定操作</summary>
     public Result CanFire(StoredFileAction action) => _machine.CanFire(this, action);
 
     private static StateMachine<StoredFile, StoredFileStatus, StoredFileAction> Build()
@@ -334,12 +339,13 @@ public sealed class StoredFile : AggregateRoot<StoredFileId>
             .Permit(StoredFileStatus.Detached, StoredFileAction.Expire, StoredFileStatus.Deleting)
             .Permit(StoredFileStatus.Rejected, StoredFileAction.Expire, StoredFileStatus.Deleting);
 
+        // 彻底删除可从除 Deleting/Purged 外的任意状态直接触发，避免与正在异步删除的任务冲突
         foreach (var from in new[] { StoredFileStatus.Uploading, StoredFileStatus.Scanning, StoredFileStatus.Available, StoredFileStatus.Attached, StoredFileStatus.Detached, StoredFileStatus.Rejected })
         {
             builder.Permit(from, StoredFileAction.Purge, StoredFileStatus.Purged);
         }
 
-        // 对账发现对象丢失
+        // 对账发现存储对象丢失时，将已落盘状态转为 Rejected 等待保留期满清理
         foreach (var from in new[] { StoredFileStatus.Available, StoredFileStatus.Attached, StoredFileStatus.Detached })
         {
             builder.Permit(from, StoredFileAction.Lose, StoredFileStatus.Rejected);

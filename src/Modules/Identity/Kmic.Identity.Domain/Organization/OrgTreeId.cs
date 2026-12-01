@@ -3,7 +3,7 @@ using Vogen;
 
 namespace Kmic.Identity.Domain.Organization;
 
-/// <summary>组织树 ID；系统仅有一棵组织树，ID 固定。</summary>
+/// <summary>组织树 ID，系统仅有一棵组织树且 ID 固定</summary>
 [ValueObject<Guid>(conversions: Conversions.SystemTextJson | Conversions.TypeConverter, parsableForPrimitives: ParsableForPrimitives.HoistMethodsAndInterfaces, toPrimitiveCasting: CastOperator.None, fromPrimitiveCasting: CastOperator.None)]
 public readonly partial struct OrgTreeId : IStronglyTypedId
 {

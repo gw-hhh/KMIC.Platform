@@ -4,7 +4,7 @@ using Kmic.BuildingBlocks.Application.UseCases;
 
 namespace Kmic.Operations.Application.Messages.Dead;
 
-/// <summary>分页查询各模块死信（发件箱与收件箱归并后按发生时间倒序返回，不含载荷）。</summary>
+/// <summary>分页查询各模块死信；发件箱与收件箱归并后按发生时间倒序返回，不含载荷</summary>
 /// <param name="Module">模块筛选</param>
 /// <param name="Box">消息箱：Outbox 或 Inbox</param>
 /// <param name="Subscription">订阅名</param>

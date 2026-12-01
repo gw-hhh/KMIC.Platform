@@ -3,16 +3,13 @@ using Kmic.Identity.Domain.Sessions;
 
 namespace Kmic.Identity.Application.Authentication;
 
-/// <summary>接口客户端类型编码（小写 web 或 app）</summary>
+/// <summary>接口客户端类型编码，取值为小写 web 或 app</summary>
 public static class ClientKinds
 {
-    /// <summary>浏览器</summary>
     public const string Web = "web";
 
-    /// <summary>移动端</summary>
     public const string App = "app";
 
-    /// <summary>尝试解析客户端类型编码</summary>
     public static bool TryParse(string? text, [NotNullWhen(true)] out ClientType? clientType)
     {
         clientType = text switch

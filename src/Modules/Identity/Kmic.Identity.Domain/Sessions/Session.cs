@@ -3,7 +3,7 @@ using Kmic.BuildingBlocks.Domain.Identifiers;
 
 namespace Kmic.Identity.Domain.Sessions;
 
-/// <summary>会话聚合；作废后请求立即被拒绝，无需等待令牌过期。</summary>
+/// <summary>会话聚合，作废后请求立即被拒绝，无需等待访问令牌过期</summary>
 public sealed class Session : AggregateRoot<SessionId>
 {
     private readonly List<RefreshToken> _refreshTokens = [];
@@ -101,7 +101,7 @@ public sealed class Session : AggregateRoot<SessionId>
     /// </summary>
     public bool IsImpersonation => ImpersonatorUserId is not null;
 
-    /// <summary>创建普通会话，并保存首个刷新令牌哈希。</summary>
+    /// <summary>创建普通会话，并保存首个刷新令牌哈希</summary>
     public static Session Start(
         UserId userId,
         RoleId roleId,
@@ -128,7 +128,7 @@ public sealed class Session : AggregateRoot<SessionId>
         return session;
     }
 
-    /// <summary>创建模拟会话，不签发刷新令牌，按指定时长到期。</summary>
+    /// <summary>创建模拟会话，不签发刷新令牌，按指定时长到期</summary>
     public static Session StartImpersonation(
         UserId targetUserId,
         RoleId roleId,
@@ -156,10 +156,9 @@ public sealed class Session : AggregateRoot<SessionId>
         };
     }
 
-    /// <summary>判断会话是否未作废且尚未达到绝对到期时间。</summary>
     public bool IsUsable(DateTimeOffset now) => Status == SessionStatus.Active && now < AbsoluteExpiresAt;
 
-    /// <summary>使用刷新令牌轮换签发新令牌；超出宽限期重用旧令牌会作废会话。</summary>
+    /// <summary>使用刷新令牌轮换签发新令牌，超出宽限期重用旧令牌会作废整个会话</summary>
     public Rotation Rotate(string presentedHash, string newHash, DateTimeOffset now, TimeSpan refreshLifetime, TimeSpan grace)
     {
         ArgumentNullException.ThrowIfNull(presentedHash);
@@ -174,12 +173,14 @@ public sealed class Session : AggregateRoot<SessionId>
         var current = presented;
         if (!presented.IsCurrent)
         {
+            // 超出宽限期仍收到已使用旧令牌，按重放攻击处理并立即吊销整条会话
             if (now - presented.UsedAt!.Value > grace)
             {
                 Revoke(RevokeReason.RefreshTokenReused, now);
                 return Rotation.Reused();
             }
 
+            // 宽限期内允许并发刷新或弱网重试，顺延当前有效令牌继续轮换
             current = _refreshTokens.Find(t => t.IsCurrent);
             if (current is null)
             {
@@ -196,11 +197,12 @@ public sealed class Session : AggregateRoot<SessionId>
         return Rotation.Rotated(replacement);
     }
 
-    /// <summary>核实旧刷新令牌在宽限期外被重用时作废会话，本次作废返回 true。</summary>
+    /// <summary>核实旧刷新令牌在宽限期外被重用时作废会话，本次触发作废返回 true</summary>
     public bool RevokeIfReused(string presentedHash, DateTimeOffset now, TimeSpan grace)
     {
         ArgumentNullException.ThrowIfNull(presentedHash);
 
+        // 用于在独立事务中二次核实并落库吊销，避免随外层失败的刷新事务一起回滚
         var presented = _refreshTokens.Find(t => string.Equals(t.TokenHash, presentedHash, StringComparison.Ordinal));
         if (presented is null || presented.IsCurrent || !IsUsable(now) || now - presented.UsedAt!.Value <= grace)
         {
@@ -213,11 +215,12 @@ public sealed class Session : AggregateRoot<SessionId>
 
     public void SwitchRole(RoleId roleId) => CurrentRoleId = roleId;
 
-    /// <summary>作废会话；已作废时保留原原因和时间。</summary>
+    /// <summary>作废会话，已作废时保留首次作废原因与时间</summary>
     public void Revoke(RevokeReason reason, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(reason);
 
+        // 幂等保留首次作废信息，防止后续级联清理覆盖真实诱因
         if (Status == SessionStatus.Revoked)
         {
             return;

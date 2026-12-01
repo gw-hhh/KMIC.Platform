@@ -1,6 +1,6 @@
 namespace Kmic.BuildingBlocks.Application.Settings;
 
-/// <summary>声明系统设置。</summary>
+/// <summary>声明系统设置</summary>
 [AttributeUsage(AttributeTargets.Class, AllowMultiple = false, Inherited = false)]
 public sealed class SystemSettingAttribute(string key, string displayName) : Attribute
 {

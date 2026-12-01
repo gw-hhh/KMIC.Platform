@@ -32,12 +32,12 @@ public static class IdentityErrors
 
     public static readonly Error EmployeeNoInvalid = Error.Validation("Identity.EmployeeNoInvalid", "工号最长 50 个字符，不能含空白或控制字符");
 
-    /// <summary>系统账号不可修改、不可登录，也不能向其授予角色。</summary>
+    /// <summary>系统账号不可修改、不可登录，也不能向其授予角色</summary>
     public static readonly Error SystemUserImmutable = Error.BusinessRule("Identity.SystemUserImmutable", "系统账号不能修改");
 
     public static readonly Error InvalidState = Error.BusinessRule("Identity.InvalidState", "当前状态不允许此操作");
 
-    /// <summary>角色已停用，不能授予。</summary>
+    /// <summary>角色已停用，不能授予</summary>
     public static readonly Error RoleDisabled = Error.BusinessRule("Identity.RoleDisabled", "角色已停用");
 
     public static readonly Error SystemRoleImmutable = Error.BusinessRule("Identity.SystemRoleImmutable", "内置系统管理员角色不能停用，也不能修改权限或数据范围");
@@ -70,7 +70,7 @@ public static class IdentityErrors
 
     public static readonly Error CannotActOnSelf = Error.Forbidden("Identity.CannotActOnSelf", "不能对自己执行此操作");
 
-    /// <summary>命令复核操作者时发现授权已变更。</summary>
+    /// <summary>命令复核操作者时发现授权已变更</summary>
     public static readonly Error AuthorizationChanged = Error.Conflict("Identity.AuthorizationChanged", "当前授权已变化，请刷新后重试")
         .WithMetadata(ErrorMetadataKeys.Retryable, true);
 
@@ -78,15 +78,15 @@ public static class IdentityErrors
 
     public static readonly Error ScopeObjectUnknown = Error.Validation("Identity.ScopeObjectUnknown", "数据范围对象不存在");
 
-    /// <summary>账号、密码无效或账号被禁用时统一返回，避免泄露账号是否存在。</summary>
+    /// <summary>账号、密码无效或账号被禁用时统一返回，避免泄露账号是否存在</summary>
     public static readonly Error InvalidCredentials = Error.Unauthenticated("Identity.InvalidCredentials", "账号或密码错误");
 
-    /// <summary>验证码错误、已过期或尝试次数已耗尽。</summary>
+    /// <summary>验证码错误、已过期或尝试次数已耗尽</summary>
     public static readonly Error InvalidSmsCode = Error.Unauthenticated("Identity.InvalidSmsCode", "验证码错误或已过期");
 
     public static readonly Error InvalidRefreshToken = Error.Unauthenticated("Identity.InvalidRefreshToken", "登录已失效，请重新登录");
 
-    /// <summary>未过期的旧刷新令牌在宽限期外重用；仅内部流转，对外统一返回 InvalidRefreshToken。</summary>
+    /// <summary>未过期的旧刷新令牌在宽限期外重用；仅内部流转，对外统一返回 InvalidRefreshToken</summary>
     public static readonly Error RefreshTokenReused = Error.Unauthenticated("Identity.RefreshTokenReused", "登录已失效，请重新登录");
 
     public static readonly Error LoginThrottled = Error.TooManyRequests("Identity.LoginThrottled", "登录尝试过多，请稍后再试或联系管理员解锁", TimeSpan.FromMinutes(1));
@@ -95,7 +95,7 @@ public static class IdentityErrors
 
     public static readonly Error NoRoleAvailable = Error.Forbidden("Identity.NoRoleAvailable", "无可用角色，请联系管理员");
 
-    /// <summary>目标角色未授予或已停用，或当前为模拟会话。</summary>
+    /// <summary>目标角色未授予或已停用，或当前为模拟会话</summary>
     public static readonly Error RoleNotSwitchable = Error.Forbidden("Identity.RoleNotSwitchable", "无法切换到该角色");
 
     public static readonly Error OldPasswordWrong = Error.Validation("Identity.OldPasswordWrong", "旧密码错误");
@@ -110,7 +110,7 @@ public static class IdentityErrors
 
     public static readonly Error AlreadyBootstrapped = Error.Conflict("Identity.AlreadyBootstrapped", "系统中已有普通用户，不能再次初始化");
 
-    /// <summary>刷新 Cookie 请求缺少可信 Origin 或必需的自定义请求头。</summary>
+    /// <summary>刷新 Cookie 请求缺少可信 Origin 或必需的自定义请求头</summary>
     public static readonly Error CsrfRejected = Error.Forbidden("Identity.CsrfRejected", "请求来源不可信");
 
     public static readonly Error NotProtectedHolder = Error.BusinessRule("Identity.NotProtectedHolder", "此账号未持有受保护角色，不能执行应急密码重置");

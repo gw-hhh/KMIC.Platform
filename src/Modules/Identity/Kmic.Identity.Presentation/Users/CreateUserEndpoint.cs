@@ -11,7 +11,7 @@ internal sealed class CreateUserEndpoint : IEndpoint
         group.MapPost("/users", HandleAsync)
             .Sends<CreateUserCommand>()
             .WithSummary("新建用户")
-            .WithDescription("仅创建基础资料（密码、组织与角色需另行配置）；账号、手机号或工号冲突返回 409");
+            .WithDescription("仅创建用户基础资料，密码、组织与角色须另行配置。账号、手机号或工号冲突时返回 409。");
 
     private static async Task<IResult> HandleAsync(CreateUserRequest request, ICommandSender sender, CancellationToken ct) =>
         (await sender.SendAsync(new CreateUserCommand(request.Account, request.DisplayName, request.EnglishName, request.EmployeeNo, request.Mobile, request.Email), ct))

@@ -4,7 +4,7 @@ using Kmic.BuildingBlocks.Application.Authorization;
 
 namespace Kmic.Identity.Application.Catalog;
 
-/// <summary>代码声明的权限点与范围对象（待同步至数据库）</summary>
+/// <summary>待同步至数据库的权限点与范围对象快照</summary>
 public sealed class CatalogContent
 {
     private CatalogContent(IReadOnlyList<PermissionDefinition> permissions, IReadOnlyList<DataScopeObjectDefinition> scopeObjects)
@@ -29,7 +29,7 @@ public sealed class CatalogContent
             [.. scopeObjects.All.OrderBy(s => s.Code, StringComparer.Ordinal)]);
     }
 
-    /// <summary>计算用于比对目录变化的 SHA-256（小写十六进制）</summary>
+    /// <summary>计算用于比对目录变化的小写十六进制 SHA-256 哈希</summary>
     public string Hash()
     {
         var text = new StringBuilder();

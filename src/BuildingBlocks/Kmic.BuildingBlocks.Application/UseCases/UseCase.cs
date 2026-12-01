@@ -16,13 +16,13 @@ public sealed record UseCase
 
     public bool AllowWhenPasswordChangeRequired { get; init; }
 
-    /// <summary>只读模拟会话中是否允许执行。</summary>
+    /// <summary>只读模拟会话中是否允许执行</summary>
     public bool AllowWhenImpersonationReadOnly { get; init; }
 
-    /// <summary>消息容量软线熔断期间是否仍允许执行。</summary>
+    /// <summary>消息容量软线熔断期间是否仍允许执行</summary>
     public bool ExemptFromMessagingSuspension { get; init; }
 
-    /// <summary>契约查询授权方式，仅限 Contracts 查询。</summary>
+    /// <summary>契约查询授权方式，仅限 Contracts 查询</summary>
     public ContractAccess? ContractAccess { get; init; }
 
     public bool Idempotent { get; init; }
@@ -37,6 +37,6 @@ public sealed record UseCase
 
     public string? BypassesDataScope { get; init; }
 
-    /// <summary>完整用例名称，如 Sales.SubmitQuotationCommand。</summary>
+    /// <summary>完整用例名称，如 Sales.SubmitQuotationCommand</summary>
     public string Name => $"{Module}.{MessageType.Name}";
 }

@@ -135,6 +135,7 @@ const sidebarFloating = computed(
 const showSidebar = computed(
   () => !maximized.value && !hidden.value && (layout.value !== 'mixed-vertical' || hasSideMenu.value),
 );
+// 仅在桌面端侧栏处于固定展开态时允许拖拽调宽
 const dragBarVisible = computed(
   () =>
     showSidebar.value && !isMobile.value && !collapsed.value && (layout.value !== 'mixed-column' || panelPinned.value),
@@ -231,7 +232,7 @@ function startDrag(event: MouseEvent): void {
   });
 }
 
-// 取消固定时收起侧栏并开启悬停展开（因光标仍在侧栏上故暂保持展开）；固定后恢复常驻展开
+// 取消固定时收起侧栏并开启悬停展开，同时保持 hovering 为 true 避免光标未移开就立刻折叠；重新固定则恢复常驻展开
 function togglePinned(): void {
   const unpin = !hoverExpanded.value;
   shellSettings.update((draft) => {

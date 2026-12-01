@@ -3,7 +3,7 @@ namespace Kmic.Notifications.Domain.Deliveries;
 /// <summary>投递表影子属性列名</summary>
 public static class DeliveryColumns
 {
-    /// <summary>领取次数（人工重试时清零）</summary>
+    /// <summary>领取次数，人工重试时清零</summary>
     public const string Attempts = nameof(Attempts);
 
     /// <summary>下次可领取时间</summary>
@@ -24,7 +24,7 @@ public static class DeliveryColumns
     /// <summary>发送成功时间</summary>
     public const string SentAt = nameof(SentAt);
 
-    /// <summary>放弃时间（未放弃时为空）</summary>
+    /// <summary>放弃时间，未放弃时为空</summary>
     public const string AbandonedAt = nameof(AbandonedAt);
 
     /// <summary>放弃原因</summary>

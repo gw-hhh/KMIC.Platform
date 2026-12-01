@@ -3,7 +3,7 @@ using Kmic.BuildingBlocks.Application.UseCases;
 
 namespace Kmic.Identity.Application.Authentication.Login;
 
-/// <summary>账号密码登录（各类失败统一返回登录失败，避免泄露账号存在性）</summary>
+/// <summary>账号密码登录；各类凭证错误统一返回登录失败，避免泄露账号存在性</summary>
 /// <param name="Account">登录名</param>
 /// <param name="Password">密码</param>
 /// <param name="ClientType">客户端类型</param>

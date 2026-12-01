@@ -33,6 +33,7 @@ public sealed class SwitchRoleCommandHandler(
         var user = loadedUser.Value;
         var active = user.HasRole(command.RoleId)
             && await db.Roles.AnyAsync(r => r.Id == command.RoleId && r.Status == RoleStatus.Active, cancellationToken);
+        // 模拟会话锁定在发起时指定的目标角色，不允许切换
         if (!active || loadedSession.Value.IsImpersonation)
         {
             return IdentityErrors.RoleNotSwitchable;
@@ -43,6 +44,7 @@ public sealed class SwitchRoleCommandHandler(
         user.RecordRoleUsed(command.RoleId);
         securityEvents.Write(new SecurityEvent("RoleSwitched", SecuritySeverity.Info, null) { ResourceType = nameof(Role), ResourceId = command.RoleId.Value });
 
+        // 仅换发绑定新角色的访问令牌，不轮换刷新令牌
         var now = time.GetUtcNow();
         var accessToken = tokens.Issue(user.Id, session.Id, command.RoleId, ClientKinds.Claim(session.ClientType), now);
         return new AuthTokens(accessToken.Value, "Bearer", (int)(accessToken.ExpiresAt - now).TotalSeconds, null, user.PasswordChangeRequired);

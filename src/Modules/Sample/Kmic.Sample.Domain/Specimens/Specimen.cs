@@ -67,10 +67,11 @@ public sealed class Specimen : AggregateRoot<SpecimenId>, ISoftDeletable, IHasOw
     /// </summary>
     public IReadOnlyList<SpecimenAttachment> Attachments => _attachments;
 
-    /// <summary>创建草稿并记录初始状态</summary>
+    /// <summary>创建草稿并初始化状态机</summary>
     public static Specimen Create(string number, string title, UserId ownerId, OrgUnitId orgUnitId, string? reason = null)
     {
         var specimen = new Specimen(SpecimenId.New(), number, title, ownerId, orgUnitId);
+        // 由状态机写入初始 Draft 状态并记录首条状态轨迹
         _machine.Start(specimen, reason);
         return specimen;
     }
@@ -78,6 +79,7 @@ public sealed class Specimen : AggregateRoot<SpecimenId>, ISoftDeletable, IHasOw
     /// <summary>为草稿添加明细</summary>
     public Result<SpecimenItem> AddItem(string name, int quantity)
     {
+        // 明细仅在草稿阶段可增补，提交后冻结
         if (Status != SpecimenStatus.Draft)
         {
             return SampleErrors.InvalidState;
@@ -88,7 +90,7 @@ public sealed class Specimen : AggregateRoot<SpecimenId>, ISoftDeletable, IHasOw
         return item;
     }
 
-    /// <summary>校验当前状态是否允许增删附件（已关闭后不允许）</summary>
+    /// <summary>检查当前状态是否允许增删附件，已关闭后返回失败</summary>
     public Result CanEditAttachments() => Status == SpecimenStatus.Closed ? SampleErrors.InvalidState : Result.Success();
 
     /// <summary>添加附件；调用前须先经 IFileAttachments 校验文件可用性</summary>
@@ -132,6 +134,7 @@ public sealed class Specimen : AggregateRoot<SpecimenId>, ISoftDeletable, IHasOw
     /// <summary>提交示例，至少须包含一项明细</summary>
     public Result Submit(string? reason = null)
     {
+        // 先校验明细非空再触发状态流转，避免无明细单据进入已提交状态
         if (_items.Count == 0)
         {
             return SampleErrors.NoItems;
@@ -148,6 +151,5 @@ public sealed class Specimen : AggregateRoot<SpecimenId>, ISoftDeletable, IHasOw
 
     public Result Close(string? reason = null) => _machine.Fire(this, SpecimenAction.Close, reason);
 
-    /// <summary>当前状态是否允许执行指定动作</summary>
     public Result CanFire(SpecimenAction action) => _machine.CanFire(this, action);
 }

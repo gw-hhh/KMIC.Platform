@@ -3,7 +3,7 @@ using Vogen;
 
 namespace Kmic.Operations.Domain.Jobs;
 
-/// <summary>定时任务设置 ID。</summary>
+/// <summary>定时任务设置 ID</summary>
 [ValueObject<Guid>(conversions: Conversions.SystemTextJson | Conversions.TypeConverter, parsableForPrimitives: ParsableForPrimitives.HoistMethodsAndInterfaces, toPrimitiveCasting: CastOperator.None, fromPrimitiveCasting: CastOperator.None)]
 public readonly partial struct ScheduledJobSettingId : IStronglyTypedId
 {

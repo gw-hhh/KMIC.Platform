@@ -2,7 +2,7 @@ using Kmic.BuildingBlocks.Application.Querying;
 
 namespace Kmic.Notifications.Application.Deliveries.List;
 
-/// <summary>投递列表排序字段映射（默认按创建时间倒序）</summary>
+/// <summary>投递列表排序字段映射，默认按创建时间倒序</summary>
 public static class DeliverySort
 {
     public static readonly SortMap<DeliveryListItem> Map = SortMap<DeliveryListItem>

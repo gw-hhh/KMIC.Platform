@@ -11,7 +11,7 @@ internal sealed class RetryMessagesEndpoint : IEndpoint
         group.MapPost("/messages/retry", HandleAsync)
             .Sends<RetryMessagesCommand>()
             .WithSummary("重试死信")
-            .WithDescription("批量重试死信（单批最多 200 条），清零重试次数并恢复待处理；逐条返回结果，不存在或状态不符不影响其他项");
+            .WithDescription("批量重试死信，单批最多 200 条，清零重试次数并恢复为待处理。逐条返回结果，不存在或状态不符的项不影响其他项。");
 
     private static async Task<IResult> HandleAsync(RetryMessagesRequest request, ICommandSender sender, CancellationToken ct) =>
         (await sender.SendAsync(new RetryMessagesCommand(request.Messages), ct)).ToOk();

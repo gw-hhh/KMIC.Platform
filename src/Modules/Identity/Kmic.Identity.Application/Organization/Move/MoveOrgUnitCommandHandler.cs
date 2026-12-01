@@ -19,6 +19,7 @@ public sealed class MoveOrgUnitCommandHandler(IOrgTreeRepository trees, ISecurit
             return loaded.Error;
         }
 
+        // 子树移动、防成环及路径重算均在 OrgTree 聚合内完成，由整树版本号保证并发一致
         return AuthorizationChangeEvents.Complete(securityEvents, loaded.Value.Move(command.Id, command.NewParentId), "OrgTree", loaded.Value.Id, "OrgUnitMoved");
     }
 }

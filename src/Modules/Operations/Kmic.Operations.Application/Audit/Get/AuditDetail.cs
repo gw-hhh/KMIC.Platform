@@ -2,7 +2,7 @@ using System.Text.Json;
 
 namespace Kmic.Operations.Application.Audit.Get;
 
-/// <summary>审计记录详情。</summary>
+/// <summary>审计记录详情</summary>
 /// <param name="Id">审计记录 ID</param>
 /// <param name="OccurredAt">操作发生时间</param>
 /// <param name="ReceivedAt">审计汇总接收时间</param>

@@ -13,7 +13,7 @@ using Microsoft.Extensions.Options;
 
 namespace Kmic.Identity.Infrastructure.Operations;
 
-/// <summary>运维命令执行器（首次初始化及应急重置密码），直接连接数据库而不经过命令管道。</summary>
+/// <summary>运维命令执行器，负责首次初始化与应急重置密码，直接操作数据库而不经过命令管道</summary>
 public sealed class IdentityBootstrapper
 {
     private const string DefaultRootUnitName = "总部";
@@ -21,7 +21,7 @@ public sealed class IdentityBootstrapper
     private readonly PasswordService _passwords = new();
     private readonly PasswordPolicy _policy = new(Options.Create(new PasswordOptions()), new EmbeddedWeakPasswordList());
 
-    /// <summary>创建首个系统管理员、内置角色、授予及组织树根单元，仅在尚无普通用户时可执行。</summary>
+    /// <summary>创建首个系统管理员、内置角色、授予及组织树根单元，仅在尚无普通用户时可执行</summary>
     public async Task<Result> BootstrapAsync(string connectionString, string account, string displayName, string password, string? rootUnitName, DateTimeOffset now, CancellationToken ct)
     {
         await using var db = StandaloneContexts.Create<IdentityDbContext>(connectionString);
@@ -63,7 +63,7 @@ public sealed class IdentityBootstrapper
         return Result.Success();
     }
 
-    /// <summary>应急重置受保护角色持有人的密码，作废其全部会话并清零登录限制（不启用已禁用账号）。</summary>
+    /// <summary>应急重置受保护角色持有人的密码，作废其全部会话并清零登录限制，不会自动启用已禁用账号</summary>
     public async Task<Result> ResetAdministratorPasswordAsync(string connectionString, string account, string password, DateTimeOffset now, CancellationToken ct)
     {
         await using var db = StandaloneContexts.Create<IdentityDbContext>(connectionString);
@@ -95,7 +95,7 @@ public sealed class IdentityBootstrapper
 
         await db.SaveForToolAsync(ct);
 
-        // 命令管道通过领域事件作废会话；应急重置直接作废会话，并额外清零登录限制
+        // 直连工具绕过了领域事件分发，此处手动撤销目标用户及其发起的模拟会话，并同步清零登录限流记录
         var loginHash = LoginNames.Hash(user.Account);
         await db.Database.ExecuteSqlAsync(
             $"""
@@ -112,6 +112,7 @@ public sealed class IdentityBootstrapper
 
     private static async Task WriteEventAsync(IdentityDbContext db, string type, string severity, UserId target, string account, DateTimeOffset now, CancellationToken ct)
     {
+        // 离线运维工具无 HTTP 链路上下文，使用全零 TraceId 占位
         var severityValue = string.Equals(severity, "High", StringComparison.Ordinal) ? (short)2 : (short)0;
         await db.Database.ExecuteSqlAsync(
             $"""

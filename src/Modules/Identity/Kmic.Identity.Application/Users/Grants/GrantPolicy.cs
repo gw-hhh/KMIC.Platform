@@ -5,7 +5,7 @@ using Kmic.Identity.Domain.Users;
 
 namespace Kmic.Identity.Application.Users.Grants;
 
-/// <summary>角色授予的操作限制，收回后须保留至少一位可登录的受保护角色持有人。</summary>
+/// <summary>角色授予资源策略，禁止变更系统账号或本人授予，且收回后须保留至少一位可登录的受保护角色持有人</summary>
 public sealed class GrantPolicy : IResourcePolicy<GrantTarget, GrantAction>
 {
     public PolicyDecision Evaluate(IAccessContext access, GrantTarget resource, GrantAction action)

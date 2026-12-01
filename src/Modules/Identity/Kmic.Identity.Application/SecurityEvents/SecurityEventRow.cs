@@ -1,6 +1,6 @@
 namespace Kmic.Identity.Application.SecurityEvents;
 
-/// <summary>框架安全事件的只读查询结果。</summary>
+/// <summary>框架安全事件的只读查询结果</summary>
 public sealed record SecurityEventRow
 {
     /// <summary>事件 ID</summary>

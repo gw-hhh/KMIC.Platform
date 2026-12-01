@@ -1,6 +1,6 @@
 namespace Kmic.Operations.Application.Audit.List;
 
-/// <summary>审计记录列表项。</summary>
+/// <summary>审计记录列表项</summary>
 /// <param name="Id">审计记录 ID</param>
 /// <param name="OccurredAt">操作发生时间</param>
 /// <param name="Module">产生审计的模块</param>

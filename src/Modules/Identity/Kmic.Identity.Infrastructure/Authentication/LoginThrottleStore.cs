@@ -31,6 +31,7 @@ internal sealed class LoginThrottleStore(IIndependentDatabase database, LoginThr
                     await ensure.ExecuteNonQueryAsync(token);
                 }
 
+                // 首次插入的占位行失败次数为 0，按无历史失败记录交由策略计算
                 var previous = await ReadAsync(connection, transaction, loginNameHash, forUpdate: true, token);
                 var next = policy.OnFailure(previous is { FailureCount: 0 } ? null : previous, now);
                 await using var update = Command(connection, transaction, """
@@ -63,6 +64,7 @@ internal sealed class LoginThrottleStore(IIndependentDatabase database, LoginThr
         await database.InTransactionAsync(
             async (connection, transaction, token) =>
             {
+                // 仅清理最后失败过旧且已解除锁定与退避的记录，避免误删仍在限制期内的账号
                 await using var delete = Command(connection, transaction, """
                     DELETE FROM "Identity"."LoginThrottle"
                     WHERE "LastFailedAt" < @before

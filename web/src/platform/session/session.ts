@@ -18,6 +18,7 @@ export function createSession(): Session {
 
   function nextEpoch(): void {
     epoch++;
+    // 拷贝快照后再遍历，防止回调中增删订阅导致漏通知
     for (const listener of [...epochListeners]) {
       listener();
     }
@@ -37,6 +38,7 @@ export function createSession(): Session {
       nextEpoch();
     },
     expire() {
+      // 先清空令牌并递增 epoch（同步清掉查询缓存），再通知失效监听者触发登录态回退
       token = null;
       nextEpoch();
       for (const listener of [...expiredListeners]) {

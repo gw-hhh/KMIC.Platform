@@ -12,7 +12,7 @@ public sealed class FilesStorageOptions
     [Required]
     public string Environment { get; init; } = "dev";
 
-    /// <summary>存储提供程序：Local 为本地目录（开发、测试），S3 为兼容对象存储（生产使用阿里云 OSS）</summary>
+    /// <summary>存储提供程序：Local 为本地目录，适用于开发和测试；S3 为兼容对象存储，生产环境使用阿里云 OSS</summary>
     [Required]
     public string Provider { get; init; } = "Local";
 

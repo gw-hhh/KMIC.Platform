@@ -118,7 +118,7 @@ internal sealed class AccessContextLoader(IQueryScopeFactory queries, HybridCach
         var snapshot = await cache.GetOrCreateAsync(key, new RoleSnapshotLoader(db, permissions, role), static (loader, token) => loader.LoadAsync(token), _versionedEntry, cancellationToken: ct);
         if (snapshot.Version != version)
         {
-            // 版本与缓存键不符时移除缓存，本次仍使用已加载的快照
+            // 若角色在读取状态行与加载快照之间发生并发修改，缓存会把新快照写进旧版本键；立即驱逐该脏键，本次直接使用新快照
             await cache.RemoveAsync(key, ct);
         }
 
@@ -136,6 +136,7 @@ internal sealed class AccessContextLoader(IQueryScopeFactory queries, HybridCach
         var snapshot = await cache.GetOrCreateAsync(key, new OrgTreeLoader(db), static (loader, token) => loader.LoadAsync(token), _versionedEntry, cancellationToken: ct);
         if (snapshot.Version != version)
         {
+            // 同角色快照处理，避免旧版本键缓存到并发修改后的新组织树
             await cache.RemoveAsync(key, ct);
         }
 
@@ -178,6 +179,7 @@ internal sealed class AccessContextLoader(IQueryScopeFactory queries, HybridCach
         }
     }
 
+    // 单次查询汇总会话、用户、当前角色授予、锚点与组织树版本，减少每次请求鉴权的数据库往返
     private static async Task<AccessStateRow?> ReadSessionStateAsync(IdentityQueryDbContext db, SessionId session, RoleId role, CancellationToken ct) =>
         await db.Database.SqlQuery<AccessStateRow>(
             $"""

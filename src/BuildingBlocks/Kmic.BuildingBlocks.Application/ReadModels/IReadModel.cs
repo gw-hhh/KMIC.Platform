@@ -2,7 +2,7 @@ using Kmic.BuildingBlocks.Contracts.References;
 
 namespace Kmic.BuildingBlocks.Application.ReadModels;
 
-/// <summary>跨模块只读副本（读模型），仅允许通过 IReadModelWriter 更新</summary>
+/// <summary>跨模块只读副本，仅允许通过 IReadModelWriter 更新</summary>
 public interface IReadModel
 {
     /// <summary>实体 ID，与源数据 ID 一致</summary>

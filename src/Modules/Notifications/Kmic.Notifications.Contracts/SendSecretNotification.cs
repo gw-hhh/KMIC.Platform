@@ -5,7 +5,7 @@ using Kmic.BuildingBlocks.Contracts.Notifications;
 
 namespace Kmic.Notifications.Contracts;
 
-/// <summary>敏感通知发送请求，仅限携带 5 分钟内用后即失效的凭据（如验证码）</summary>
+/// <summary>敏感通知发送请求，仅限携带 5 分钟内用后即失效的验证码等凭据</summary>
 /// <param name="TemplateKey">模板键</param>
 /// <param name="To">收件人</param>
 /// <param name="Model">模板数据</param>
@@ -13,7 +13,7 @@ namespace Kmic.Notifications.Contracts;
 [IntegrationMessage("Notifications.SendSecretNotification", CarriesSecret = true, SecretLifetimeSeconds = SendSecretNotification.LifetimeSeconds)]
 public sealed record SendSecretNotification(string TemplateKey, IReadOnlyList<Recipient> To, JsonElement Model, string DedupKey) : IIntegrationRequest
 {
-    /// <summary>敏感投递有效期（秒）</summary>
+    /// <summary>敏感投递有效期，单位秒</summary>
     public const int LifetimeSeconds = 300;
 
     /// <summary>按敏感模板模型声明构造发送请求</summary>

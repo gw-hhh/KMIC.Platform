@@ -17,7 +17,7 @@ using Microsoft.Extensions.Options;
 
 namespace Kmic.Notifications.Application.Processing;
 
-/// <summary>按收件人与渠道处理通知发送请求，生成投递记录或站内消息（不直接调用外部渠道）</summary>
+/// <summary>按收件人与渠道展开通知发送请求，生成投递记录或站内消息，不直接调用外部渠道</summary>
 public sealed class NotificationProcessor(
     NotificationTemplateCatalog catalog,
     ITemplateRenderer renderer,
@@ -45,6 +45,7 @@ public sealed class NotificationProcessor(
             return NotificationsErrors.TemplateSecretMismatch;
         }
 
+        // 按来源消息 ID 幂等去重，消息总线重复投递时直接跳过
         if (await notifications.ExistsForAsync(request.SourceMessageId, ct))
         {
             return Result.Success();
@@ -137,6 +138,7 @@ public sealed class NotificationProcessor(
     private void AddDelivery(Recipient recipient, DeliveryChannel channel, FanOut context)
     {
         var (userId, key, address, skip) = Resolve(recipient, channel, context);
+        // 同时过滤本次请求内的重复收件人与历史同去重键投递，避免重复外发
         if (!context.Seen.Add($"{key}|{channel.Code}") || context.Existing.Contains($"{key}|{channel.Code}"))
         {
             return;
@@ -151,6 +153,7 @@ public sealed class NotificationProcessor(
             return;
         }
 
+        // 系统用户仅存脱敏地址，外发时再取最新联系方式；开启捕获时另落明文快照且不入外发队列
         var masked = channel == DeliveryChannel.Email ? AddressMasking.Email(address) : AddressMasking.Phone(address);
         var direct = userId is null ? address : null;
         var parameters = channel == DeliveryChannel.Sms ? SmsParametersOf(context.Model) : null;

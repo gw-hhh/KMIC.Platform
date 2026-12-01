@@ -1,9 +1,9 @@
 #:property RestorePackagesWithLockFile=false
 
-// 创建模块骨架：dotnet run scripts/new-module.cs -- <模块名> <编号>
-// 先在 docs/modules/README.md 登记模块名、中文名和编号。
-// 脚本会更新项目引用和模块注册、编译解决方案，并生成含 schema 初始化的初始迁移。
-// 完成后按已确认的模块设计实现用例，再运行 dotnet run scripts/check.cs -- --fix
+// 创建业务模块骨架：dotnet run scripts/new-module.cs -- <模块名> <编号>
+// 执行前须先在 docs/modules/README.md 登记模块名、中文名与编号
+// 脚本会自动生成项目骨架、更新解决方案与宿主/迁移/架构测试引用、编译并生成含 schema 初始化的初始迁移
+// 完成后按模块设计实现业务用例，再运行 dotnet run scripts/check.cs -- --fix
 using System.Diagnostics;
 using System.Globalization;
 using System.Text;
@@ -49,7 +49,7 @@ foreach (var (name, run) in steps)
     }
 }
 
-Console.WriteLine($"== 模块 {module} 已创建。下一步：按已确认的模块设计逐个实现用例，并运行 dotnet run scripts/check.cs -- --fix");
+Console.WriteLine($"== 模块 {module} 已创建。下一步：按模块设计逐个实现用例，并运行 dotnet run scripts/check.cs -- --fix");
 return 0;
 
 static string FindRepositoryRoot()
@@ -79,7 +79,7 @@ static (List<string> Problems, string DisplayName) Validate(string root, string 
 
     if (number is < 10 or > 99 or (> 89 and < 99))
     {
-        problems.Add("编号：10～19 平台模块，20～89 业务模块，99 参考模块。");
+        problems.Add("编号范围：10～19 为平台模块，20～89 为业务模块，99 为参考模块。");
     }
 
     var registry = File.ReadAllLines(Path.Combine(root, "docs", "modules", "README.md"));
@@ -97,7 +97,7 @@ static (List<string> Problems, string DisplayName) Validate(string root, string 
     var displayName = row?.Split('|', StringSplitOptions.TrimEntries) is [_, _, var name, ..] ? name : "";
     if (row is not null && displayName.Length == 0)
     {
-        problems.Add($"登记表里 {module} 没有填中文名。");
+        problems.Add($"登记表中 {module} 未填写中文名。");
     }
 
     var others = registry.Where(l => l.Contains($"| {number} |", StringComparison.Ordinal) && !l.StartsWith($"| {module} |", StringComparison.Ordinal));
@@ -179,7 +179,8 @@ static void InsertAfterLast(string file, string marker, string newLines)
     File.WriteAllLines(file, lines);
 }
 
-// dotnet ef 需指定可执行启动项目（此处用 Kmic.Api）；生成迁移后在 Up 开头补充模块 schema 初始化与授权
+// dotnet ef 需要指定可执行的启动项目，此处使用 Kmic.Api
+// 初始迁移生成后，在 Up 方法开头注入模块 schema 创建与运行角色授权
 static int Migration(string root, string module)
 {
     var arguments = $"ef migrations add InitializeModuleSchema --project src/Modules/{module}/Kmic.{module}.Infrastructure --startup-project src/Hosts/Kmic.Api --context {module}DbContext --output-dir Persistence/Migrations";
@@ -198,8 +199,8 @@ static int Migration(string root, string module)
     return Run(root, "dotnet", "build Kmic.slnx --nologo");
 }
 
-// dotnet CLI 生成的文件默认使用 CRLF（迁移文件还含 BOM），需统一转换为 UTF-8 无 BOM 与 LF 换行；
-// restore --force-evaluate 会重写所有项目的锁文件（仅换行差异），一并规整以避免 git status 出现大量误报修改
+// dotnet CLI 生成的文件默认带 CRLF（迁移文件还含 UTF-8 BOM），此处统一转为 UTF-8 无 BOM 与 LF
+// 前一步 restore --force-evaluate 会以 CRLF 重写所有 packages.lock.json，一并规整以避免 git status 误报变更
 static int Normalize(string root, string module)
 {
     var files = Directory.GetFiles(Path.Combine(root, "src", "Modules", module), "*", SearchOption.AllDirectories)

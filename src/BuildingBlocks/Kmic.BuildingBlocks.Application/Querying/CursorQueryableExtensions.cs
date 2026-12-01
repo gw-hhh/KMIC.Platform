@@ -156,7 +156,7 @@ public static class CursorQueryableExtensions
         protected override Expression VisitParameter(ParameterExpression node) => replacement;
     }
 
-    // 强类型 ID 由 Vogen 生成，具备静态方法 From(Guid)；游标中保存 Guid，翻页时须还原为强类型 ID 以匹配列类型
+    // 强类型 ID 由 Vogen 生成并带 From(Guid) 工厂方法，翻页时须将游标中的 Guid 还原为强类型 ID 以匹配列类型
     private static class StronglyTypedIds<TId>
         where TId : struct, IStronglyTypedId
     {

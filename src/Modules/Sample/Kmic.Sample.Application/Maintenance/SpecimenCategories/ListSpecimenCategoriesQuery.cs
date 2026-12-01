@@ -22,7 +22,7 @@ public sealed record SpecimenCategoryListItem(SpecimenCategoryId Id, string Name
 
 public static class SpecimenCategorySort
 {
-    /// <summary>示例分类排序字段映射（默认按名称）</summary>
+    /// <summary>示例分类排序字段映射，默认按名称排序</summary>
     public static readonly SortMap<SpecimenCategoryListItem> Map = SortMap<SpecimenCategoryListItem>
         .Field("name", x => x.Name)
         .Default("name");

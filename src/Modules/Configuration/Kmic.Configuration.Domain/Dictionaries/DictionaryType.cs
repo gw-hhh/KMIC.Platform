@@ -74,7 +74,7 @@ public sealed partial class DictionaryType : AggregateRoot<DictionaryTypeId>
         return changed;
     }
 
-    /// <summary>将代码中已移除的类型标记为已废弃（保留历史数据），返回是否有变更</summary>
+    /// <summary>将代码中已移除的类型标记为已废弃并保留历史数据，返回状态是否有变更</summary>
     public bool Retire()
     {
         if (Status == DictionaryTypeStatus.Retired)
@@ -86,13 +86,13 @@ public sealed partial class DictionaryType : AggregateRoot<DictionaryTypeId>
         return true;
     }
 
-    /// <summary>按编码查找字典项（不区分大小写）</summary>
+    /// <summary>按编码不区分大小写查找字典项</summary>
     public DictionaryItem? FindItem(string? code) => code is null ? null : _items.Find(i => string.Equals(i.Code, code, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>检查字典项是否存在且已启用</summary>
     public bool IsSelectable(string? code) => FindItem(code)?.Status == DictionaryItemStatus.Active;
 
-    /// <summary>添加字典项（非层级字典的 parentCode 须为空）</summary>
+    /// <summary>添加字典项；非层级字典不得指定父项编码</summary>
     public Result<DictionaryItem> AddItem(string? code, string? name, string? parentCode, int? sortOrder, int maxItems)
     {
         var active = EnsureActive();
@@ -113,11 +113,13 @@ public sealed partial class DictionaryType : AggregateRoot<DictionaryTypeId>
             return ConfigurationErrors.DictionaryItemNameInvalid;
         }
 
+        // 同类型下编码按大小写不敏感判重，包含已停用项以保留历史引用唯一性
         if (FindItem(cleanCode) is not null)
         {
             return ConfigurationErrors.DictionaryItemCodeExists;
         }
 
+        // 上限按全部项（含停用项）计数，防止聚合无限膨胀
         if (_items.Count >= maxItems)
         {
             return ConfigurationErrors.DictionaryTooManyItems;
@@ -178,7 +180,7 @@ public sealed partial class DictionaryType : AggregateRoot<DictionaryTypeId>
         return Result.Success();
     }
 
-    /// <summary>调整同级字典项顺序（须包含全部同级项且不可重复）</summary>
+    /// <summary>调整同级字典项顺序，传入编码须覆盖该父项下全部项且不可重复</summary>
     public Result ReorderItems(string? parentCode, IReadOnlyList<string> orderedCodes)
     {
         ArgumentNullException.ThrowIfNull(orderedCodes);
@@ -189,6 +191,7 @@ public sealed partial class DictionaryType : AggregateRoot<DictionaryTypeId>
             return active;
         }
 
+        // 要求全量、无重复且全部归属同一父项，避免局部排序造成序号冲突或跨层级混排
         var siblings = _items.Where(i => string.Equals(i.ParentCode, parentCode, StringComparison.OrdinalIgnoreCase)).ToList();
         var ordered = orderedCodes.Select(c => FindItem(c)).ToList();
         if (ordered.Count != siblings.Count || ordered.Exists(i => i is null) || ordered.Distinct().Count() != ordered.Count || ordered.Exists(i => !siblings.Contains(i!)))
@@ -204,7 +207,7 @@ public sealed partial class DictionaryType : AggregateRoot<DictionaryTypeId>
         return Result.Success();
     }
 
-    /// <summary>停用字典项（存在启用子项时拒绝）</summary>
+    /// <summary>停用字典项；存在启用中的子项时拒绝停用</summary>
     public Result DisableItem(string? code)
     {
         var found = Find(code);
@@ -219,6 +222,7 @@ public sealed partial class DictionaryType : AggregateRoot<DictionaryTypeId>
             return ConfigurationErrors.InvalidState;
         }
 
+        // 要求先停用子项再停用父项，避免出现启用子项挂在已停用父项下的断层
         if (_items.Exists(i => i.Status == DictionaryItemStatus.Active && string.Equals(i.ParentCode, item.Code, StringComparison.OrdinalIgnoreCase)))
         {
             return ConfigurationErrors.DictionaryItemHasEnabledChildren;
@@ -228,7 +232,7 @@ public sealed partial class DictionaryType : AggregateRoot<DictionaryTypeId>
         return Result.Success();
     }
 
-    /// <summary>启用字典项（有父项时父项须已启用）</summary>
+    /// <summary>启用字典项；存在父项时要求父项已启用</summary>
     public Result EnableItem(string? code)
     {
         var found = Find(code);
@@ -291,6 +295,7 @@ public sealed partial class DictionaryType : AggregateRoot<DictionaryTypeId>
         return parent;
     }
 
+    // 沿父编码向上回溯，拦截将节点移到自身或后代下形成的环
     private bool IsSelfOrDescendant(DictionaryItem root, DictionaryItem candidate)
     {
         for (var current = candidate; current is not null; current = FindItem(current.ParentCode))

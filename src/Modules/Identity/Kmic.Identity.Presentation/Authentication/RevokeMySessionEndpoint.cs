@@ -13,7 +13,7 @@ internal sealed class RevokeMySessionEndpoint : IEndpoint
         group.MapDelete("/me/sessions/{id}", HandleAsync)
             .Sends<RevokeMySessionCommand>()
             .WithSummary("结束当前用户的登录会话")
-            .WithDescription("作废本人非模拟登录会话（不存在、属他人或模拟会话返回 404）；目标已撤销时幂等返回 204");
+            .WithDescription("作废当前用户的指定登录会话，目标已作废时幂等返回 204。会话不存在、属于他人或为模拟会话时统一返回 404。");
 
     private static async Task<IResult> HandleAsync([Description("会话 ID")] SessionId id, ICommandSender sender, CancellationToken ct) =>
         (await sender.SendAsync(new RevokeMySessionCommand(id), ct)).ToNoContent();

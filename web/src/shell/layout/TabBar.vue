@@ -173,6 +173,7 @@ onMounted(() => {
       delay: 400,
       delayOnTouchOnly: true,
       draggable: '.tab',
+      // 固定标签不参与拖拽，也不允许普通标签拖入固定区
       filter: '.is-pinned',
       onMove: (event) => !event.related.classList.contains('is-pinned'),
       onEnd: (event) => {

@@ -2,10 +2,10 @@ using Kmic.BuildingBlocks.Domain.Enumerations;
 
 namespace Kmic.Operations.Application.ScheduledJobs;
 
-/// <summary>定时任务管理动作。</summary>
+/// <summary>定时任务管理动作</summary>
 public sealed class ScheduledJobAction : Enumeration<ScheduledJobAction>
 {
-    /// <summary>停用、启用或修改执行计划。</summary>
+    /// <summary>停用、启用或修改执行计划</summary>
     public static readonly ScheduledJobAction Edit = new("Edit", "修改计划");
 
     public static readonly ScheduledJobAction RestoreDefault = new("RestoreDefault", "恢复默认");

@@ -1,6 +1,6 @@
 namespace Kmic.Operations.Application.ClientErrors;
 
-/// <summary>前端上报的单条错误（含未知字段时拒绝整次请求）。</summary>
+/// <summary>前端上报的单条错误，含未知字段时拒绝整次请求</summary>
 /// <param name="Type">错误类型</param>
 /// <param name="Message">错误消息</param>
 /// <param name="Stack">堆栈</param>

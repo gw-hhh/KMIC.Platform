@@ -4,7 +4,7 @@ using Kmic.BuildingBlocks.Domain.Results;
 
 namespace Kmic.Sample.Application;
 
-/// <summary>示例提交设置（仅作声明与校验演示，创建与提交命令暂未读取）</summary>
+/// <summary>示例提交设置，仅作声明与校验演示，创建与提交命令暂未读取</summary>
 /// <param name="MaxItems">明细数量上限</param>
 /// <param name="ReasonRequired">提交时是否必填说明</param>
 /// <param name="ContactEmail">联系邮箱</param>

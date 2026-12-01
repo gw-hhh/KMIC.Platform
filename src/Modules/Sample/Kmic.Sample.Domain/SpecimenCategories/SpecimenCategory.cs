@@ -2,7 +2,7 @@ using Kmic.BuildingBlocks.Domain.Entities;
 
 namespace Kmic.Sample.Domain.SpecimenCategories;
 
-/// <summary>示例分类（简单维护档示例，仅含名称与启用状态）</summary>
+/// <summary>示例分类，演示仅含名称与启用状态的简单维护档</summary>
 public sealed class SpecimenCategory : AggregateRoot<SpecimenCategoryId>
 {
     private SpecimenCategory(SpecimenCategoryId id, string name)
@@ -21,7 +21,7 @@ public sealed class SpecimenCategory : AggregateRoot<SpecimenCategoryId>
     /// </summary>
     public bool IsEnabled { get; private set; } = true;
 
-    /// <summary>新建示例分类（默认启用）</summary>
+    /// <summary>新建示例分类，默认启用</summary>
     public static SpecimenCategory Create(string name) => new(SpecimenCategoryId.New(), name);
 
     public void Update(string name, bool isEnabled)

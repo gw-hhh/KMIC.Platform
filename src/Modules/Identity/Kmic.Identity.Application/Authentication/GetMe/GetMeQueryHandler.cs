@@ -30,6 +30,7 @@ public sealed class GetMeQueryHandler(IIdentityQueryDb db, IExecutionContext exe
             .ThenBy(r => r.Name)
             .Select(r => new MeRole(r.Id.Value, r.Name))
             .ToListAsync(cancellationToken);
+        // 当前会话角色可能已被停用或收回，不在可选启用角色列表中时回查角色名兜底
         var current = roles.Find(r => r.Id == access.RoleId.Value)
             ?? new MeRole(access.RoleId.Value, await db.Roles.Where(r => r.Id == access.RoleId).Select(r => r.Name).SingleOrDefaultAsync(cancellationToken) ?? string.Empty);
 

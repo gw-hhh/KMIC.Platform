@@ -8,6 +8,7 @@ namespace Kmic.Identity.Infrastructure.Access;
 // 使用写上下文同步目录，与所属命令共用事务
 internal sealed class PermissionCatalogStore(IdentityDbContext context) : IPermissionCatalogStore
 {
+    // 事务级咨询锁键，防止多实例并发启动同时同步权限目录
     private const long SyncLockKey = 0x4B4D_4943_0003;
     private const string StateName = "Permissions";
 
@@ -63,6 +64,7 @@ internal sealed class PermissionCatalogStore(IdentityDbContext context) : IPermi
         var renames = RenameInPlace(content, byCode, touched);
         var added = Upsert(content, byCode, touched);
 
+        // 代码中已移除的权限先软标记为废弃，过保留期后再由定时作业物理清理
         var declared = content.Permissions.Select(p => p.Code).ToHashSet(StringComparer.Ordinal);
         var gone = byCode.Values.Where(r => !declared.Contains(r.Code) && !r.IsRetired).ToList();
         foreach (var row in gone)

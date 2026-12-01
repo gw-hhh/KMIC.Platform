@@ -4,7 +4,7 @@ using Kmic.Configuration.Domain.Dictionaries;
 
 namespace Kmic.Configuration.Application.Dictionaries.Admin;
 
-/// <summary>字典类型详情（含全部字典项）</summary>
+/// <summary>字典类型详情，包含全部字典项</summary>
 public sealed record DictionaryTypeDetail(
     string Code,
     string DisplayName,

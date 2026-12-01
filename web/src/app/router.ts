@@ -13,6 +13,7 @@ export interface RouterDeps {
   loginRestored: Promise<void>;
 }
 
+// 工作区页面由 ShellLayout 内的 TabContent 统一托管渲染，路由表仅负责路径匹配与参数解析，故使用空占位组件
 const stub = { render: () => null };
 
 export function createAppRouter(catalog: RouteCatalog): Router {
@@ -82,6 +83,7 @@ export function installNavigationGuards(router: Router, deps: RouterDeps): void 
       if (to.name === target) {
         return true;
       }
+      // 仅记录业务页路径作为登录后回跳目标，跳过首页与独立认证页，避免登录后循环跳转
       const redirect = to.fullPath === '/' || to.meta['layout'] === 'blank' ? {} : { redirect: to.fullPath };
       return { name: target, query: currentUser.status === 'anonymous' ? redirect : {} };
     }

@@ -12,7 +12,7 @@ internal sealed class CancelMyJobEndpoint : IEndpoint
         group.MapPost("/my-jobs/{module}/{id}/cancel", HandleAsync)
             .Sends<CancelMyJobCommand>()
             .WithSummary("请求取消本人提交的后台作业")
-            .WithDescription("仅可取消本人作业（不存在或属他人返回 404）；排队中直接取消，运行中标记取消中，已结束或取消中返回 409");
+            .WithDescription("仅可取消本人提交的作业，不存在或属于他人时返回 404。排队中直接取消，运行中标记为取消中，已结束或取消中时返回 409。");
 
     private static async Task<IResult> HandleAsync(
         [Description("作业所属模块，如 Sample")] string module,

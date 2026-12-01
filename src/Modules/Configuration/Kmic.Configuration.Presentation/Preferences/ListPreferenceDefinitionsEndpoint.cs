@@ -11,7 +11,7 @@ internal sealed class ListPreferenceDefinitionsEndpoint : IEndpoint
         group.MapGet("/preferences", HandleAsync)
             .Sends<ListPreferenceDefinitionsQuery>()
             .WithSummary("查询偏好清单")
-            .WithDescription("返回偏好定义、默认值及系统/角色层的当前值与版本号（不含个人设置）");
+            .WithDescription("返回偏好定义、默认值以及系统层和角色层的当前值与版本号，不含个人设置。");
 
     private static async Task<IResult> HandleAsync(IQuerySender sender, CancellationToken ct) =>
         (await sender.SendAsync(new ListPreferenceDefinitionsQuery(), ct)).ToOk();

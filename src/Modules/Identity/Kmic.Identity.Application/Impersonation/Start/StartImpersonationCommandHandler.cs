@@ -55,7 +55,7 @@ public sealed class StartImpersonationCommandHandler(
             return IdentityErrors.ImpersonationDenied.WithDetail(command.RoleId is null ? "目标用户没有可用角色" : "目标用户未获授该角色，或该角色已停用");
         }
 
-        // 写入权限由“模拟身份时允许写入”权限点决定，创建时确定且会话期间不可变更
+        // 按目标用户策略判断是否允许写入；写入权限在创建时固定，会话期间不可变更
         var allowsWrite = allowedActions.For(await UserTargets.BuildAsync(db, target, access, cancellationToken)).Contains(UserAdminAction.ImpersonateWrite.Code, StringComparer.Ordinal);
         var now = time.GetUtcNow();
         var lifetime = sessionOptions.Value.ImpersonationLifetime;
@@ -74,7 +74,7 @@ public sealed class StartImpersonationCommandHandler(
             },
         });
 
-        // 不签发刷新令牌，访问令牌随会话到期；每次请求校验会话状态，撤销仍会立即生效
+        // 模拟会话不签发刷新令牌，也不要求操作者替目标用户改密；每次请求实时核验会话状态，撤销立即生效
         var accessToken = tokens.Issue(target.Id, session.Id, role.Id, ClientKinds.Claim(ClientType.Web), now, lifetime);
         return new AuthTokens(accessToken.Value, "Bearer", (int)(accessToken.ExpiresAt - now).TotalSeconds, null, PasswordChangeRequired: false);
     }

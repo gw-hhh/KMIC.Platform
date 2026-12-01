@@ -13,7 +13,7 @@ namespace Kmic.Configuration.Infrastructure.Operations;
 /// <summary>运维端系统设置写入工具，通过独立运维连接直接写库</summary>
 public static class ConfigurationOperator
 {
-    /// <summary>保存系统设置（未保存过时新建记录；自定义校验失败时返回失败且不写库）</summary>
+    /// <summary>保存系统设置；未保存过时新建记录，校验失败则直接返回且不写库</summary>
     /// <param name="connectionString">运维账号数据库连接串</param>
     /// <param name="definition">设置定义</param>
     /// <param name="value">设置值，类型须与定义一致</param>

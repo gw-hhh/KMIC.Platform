@@ -2,7 +2,8 @@ using System.Text.RegularExpressions;
 
 namespace Kmic.BuildingBlocks.Application.Settings;
 
-/// <summary>偏好族：键名带动态后缀的透传配置，后端不解析内容（用于纯前端界面偏好，如表格列配置）。</summary>
+/// <summary>偏好族：键名带动态后缀的透传配置，后端不解析内容</summary>
+/// <remarks>用于纯前端界面偏好，如表格列配置、界面外壳设置。</remarks>
 public sealed partial class PreferenceFamily
 {
     private readonly Regex _keyPattern;
@@ -16,12 +17,12 @@ public sealed partial class PreferenceFamily
 
     public const int MaxKeyLength = 128;
 
-    /// <summary>族名，同时作为键的前缀。</summary>
+    /// <summary>族名，同时作为键的前缀</summary>
     public string Name { get; }
 
     public string DisplayName { get; }
 
-    /// <summary>判断键名格式与长度是否符合当前偏好族。</summary>
+    /// <summary>判断键名格式与长度是否符合当前偏好族</summary>
     public bool Matches(string key)
     {
         ArgumentNullException.ThrowIfNull(key);
