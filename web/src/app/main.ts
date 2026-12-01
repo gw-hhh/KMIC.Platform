@@ -65,7 +65,7 @@ app.provide(navigateKey, (name, params) => workspace.open(name, params));
 app.use(router);
 app.mount('#app');
 
-// 启动动画淡出后移除；后台标签页可能不触发 transitionend，超时后强制移除
+// 淡出后移除启动遮罩；后台标签页可能不触发 transitionend，超时兜底
 const loading = document.getElementById('app-loading');
 if (loading !== null) {
   loading.classList.add('is-done');

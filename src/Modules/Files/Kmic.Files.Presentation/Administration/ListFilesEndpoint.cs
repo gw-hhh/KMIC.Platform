@@ -13,7 +13,7 @@ internal sealed class ListFilesEndpoint : IEndpoint
             .Sends<ListFilesQuery>()
             .Sortable(FileSort.Map)
             .WithSummary("查询文件列表")
-            .WithDescription("分页查询文件元数据与状态，不含文件内容和存储键。支持按名称、状态、上传配置、人员、时间及业务引用筛选。");
+            .WithDescription("含元数据与状态，不含内容和存储键；支持名称、状态、配置、人员、时间及引用筛选");
 
     private static async Task<IResult> HandleAsync([AsParameters] ListFilesRequest request, IQuerySender sender, CancellationToken ct) =>
         (await sender.SendAsync(

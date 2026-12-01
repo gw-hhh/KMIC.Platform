@@ -14,7 +14,7 @@ internal sealed class SwitchRoleEndpoint : IEndpoint
             .NoStore()
             .AllowWhenRoleUnavailable()
             .WithSummary("切换当前角色")
-            .WithDescription("切换至已获授且启用的角色并签发新访问令牌，当前角色不可用时仍允许重选。令牌与会话角色不一致时拒绝，模拟会话不可切换角色。");
+            .WithDescription("仅限已获授的启用角色，当前角色不可用时仍可重选；令牌与会话角色不符或模拟会话禁止切换");
 
     private static async Task<IResult> HandleAsync(SwitchRoleRequest request, ICommandSender sender, CancellationToken ct) =>
         (await sender.SendAsync(new SwitchRoleCommand(request.RoleId), ct)).ToOk();

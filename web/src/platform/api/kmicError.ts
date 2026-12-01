@@ -27,7 +27,7 @@ export interface KmicErrorInit {
   cause?: unknown;
 }
 
-/** 平台统一错误类型；业务逻辑应依据 code 判断，而非匹配错误文案 */
+/** 业务侧应按 code 判断，勿匹配错误文案 */
 export class KmicError extends Error {
   readonly kind: KmicErrorKind;
   readonly status: number | undefined;

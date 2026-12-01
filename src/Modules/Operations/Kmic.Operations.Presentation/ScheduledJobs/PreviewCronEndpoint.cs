@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using Kmic.BuildingBlocks.Application.Messaging;
 using Kmic.BuildingBlocks.Presentation.Endpoints;
 using Kmic.BuildingBlocks.Presentation.Http;
@@ -12,8 +11,8 @@ internal sealed class PreviewCronEndpoint : IEndpoint
         group.MapGet("/scheduled-jobs/cron-preview", HandleAsync)
             .Sends<PreviewCronQuery>()
             .WithSummary("校验 Cron 并预览后续触发时间")
-            .WithDescription("按业务时区校验含秒 Quartz Cron 表达式并预览后续触发时间，如 0 0 7 * * ?。格式无效、无后续触发或间隔不足 1 分钟时返回 cron 字段错误。");
+            .WithDescription("按业务时区校验含秒 Quartz Cron（如 0 0 7 * * ?）；格式无效、无触发或间隔不足 1 分钟报 cron 错误");
 
-    private static async Task<IResult> HandleAsync([Description("Cron 表达式")] string cron, IQuerySender sender, CancellationToken ct) =>
+    private static async Task<IResult> HandleAsync(string cron, IQuerySender sender, CancellationToken ct) =>
         (await sender.SendAsync(new PreviewCronQuery(cron), ct)).ToOk();
 }

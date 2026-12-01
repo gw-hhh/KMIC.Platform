@@ -5,7 +5,7 @@ using Kmic.Identity.Domain.Users;
 
 namespace Kmic.Identity.Application.Users;
 
-/// <summary>用户管理资源策略，保护系统账号、本人及受保护角色持有人，并禁止禁用最后一位可登录的受保护角色持有人</summary>
+/// <summary>用户管理策略，保护系统账号、本人及受保护角色持有人</summary>
 public sealed class UserPolicy : IResourcePolicy<UserTarget, UserAdminAction>
 {
     public PolicyDecision Evaluate(IAccessContext access, UserTarget resource, UserAdminAction action)

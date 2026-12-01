@@ -7,7 +7,7 @@ export function providePage(page: PageInstance): void {
   provide(pageKey, page);
 }
 
-/** 注入当前页面实例；位于非页面环境（如外壳组件）时返回 null */
+/** 注入当前页面实例，非页面环境返回 null */
 export function injectPage(): PageInstance | null {
   return inject(pageKey, null);
 }

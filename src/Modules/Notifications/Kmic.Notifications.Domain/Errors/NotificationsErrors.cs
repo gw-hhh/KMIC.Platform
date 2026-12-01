@@ -7,14 +7,14 @@ public static class NotificationsErrors
     /// <summary>站内消息不存在或不属于当前用户</summary>
     public static readonly Error SiteMessageNotFound = Error.NotFound("Notifications.SiteMessageNotFound", "消息不存在");
 
-    public static readonly Error SiteMessageLinkInvalid = Error.BusinessRule("Notifications.SiteMessageLinkInvalid", "链接须为以单个 / 开头的站内相对路径");
+    public static readonly Error SiteMessageLinkInvalid = Error.BusinessRule("Notifications.SiteMessageLinkInvalid", "链接须以单个 / 开头，且为站内相对路径");
 
-    /// <summary>模板语法或渲染失败，具体原因见 <paramref name="reason" /></summary>
+    /// <summary>模板语法或渲染失败</summary>
     public static Error TemplateInvalid(string reason) => Error.BusinessRule("Notifications.TemplateInvalid", $"模板有误：{reason}");
 
     public static readonly Error TemplateNotFound = Error.NotFound("Notifications.TemplateNotFound", "通知模板不存在");
 
-    public static readonly Error TemplateSecretMismatch = Error.BusinessRule("Notifications.TemplateSecretMismatch", "敏感模板只能用敏感通知方式发送，普通模板只能用普通通知方式发送");
+    public static readonly Error TemplateSecretMismatch = Error.BusinessRule("Notifications.TemplateSecretMismatch", "敏感模板须用敏感接口发送，普通模板须用普通接口发送");
 
     public static readonly Error TemplateRetired = Error.BusinessRule("Notifications.TemplateRetired", "模板已从代码中移除，不能修改");
 
@@ -38,7 +38,7 @@ public static class NotificationsErrors
     public static readonly Error DeliveryDuplicated = Error.Conflict("Notifications.DeliveryDuplicated", "通知记录已存在");
 
     /// <summary>发送数据与模板声明的模型不符</summary>
-    public static Error ModelInvalid(string templateKey) => Error.BusinessRule("Notifications.ModelInvalid", $"通知数据不符合模板 {templateKey} 声明的数据模型");
+    public static Error ModelInvalid(string templateKey) => Error.BusinessRule("Notifications.ModelInvalid", $"通知数据与模板 {templateKey} 的数据模型不符");
 
     public static readonly Error NotificationNotFound = Error.NotFound("Notifications.NotificationNotFound", "通知记录不存在");
 

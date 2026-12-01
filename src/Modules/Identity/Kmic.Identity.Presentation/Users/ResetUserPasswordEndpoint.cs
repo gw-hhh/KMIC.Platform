@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using Kmic.BuildingBlocks.Application.Messaging;
 using Kmic.BuildingBlocks.Domain.Identifiers;
 using Kmic.BuildingBlocks.Presentation.Endpoints;
@@ -14,8 +13,8 @@ internal sealed class ResetUserPasswordEndpoint : IEndpoint
             .Sends<ResetUserPasswordCommand>()
             .NoStore()
             .WithSummary("重置用户密码")
-            .WithDescription("生成仅在本次响应中返回的临时密码，用户全部会话立即失效且下次登录须改密。无需幂等键，重复提交将覆盖旧临时密码；目标持有受保护角色时，操作者当前角色也须受保护。");
+            .WithDescription("返回一次性临时密码，全部会话失效且下次须改密；重复提交覆盖旧密；目标含受保护角色时操作者也须受保护");
 
-    private static async Task<IResult> HandleAsync([Description("用户 ID")] UserId id, ICommandSender sender, CancellationToken ct) =>
+    private static async Task<IResult> HandleAsync(UserId id, ICommandSender sender, CancellationToken ct) =>
         (await sender.SendAsync(new ResetUserPasswordCommand(id), ct)).ToOk();
 }

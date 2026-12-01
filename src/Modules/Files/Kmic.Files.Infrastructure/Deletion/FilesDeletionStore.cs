@@ -10,7 +10,7 @@ internal sealed class FilesDeletionStore(FilesDbContext context)
     private static readonly string _deleting = StoredFileStatus.Deleting.Code;
     private static readonly string _purged = StoredFileStatus.Purged.Code;
 
-    // 使用 FOR UPDATE SKIP LOCKED 避免多实例重复领取；覆盖 Deleting 与尚未删除对象的 Purged 记录，并排除已达重试上限的项
+    // 用 SKIP LOCKED 防多实例重复领取；覆盖 Deleting 及未删对象的 Purged 记录
     public async Task<IReadOnlyList<DeletionItem>> ClaimAsync(int max, Guid token, TimeSpan lease, int maxAttempts, CancellationToken ct) =>
         await context.Database.SqlQuery<DeletionItem>(
             $"""

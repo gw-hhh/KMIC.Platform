@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// 全局菜单搜索弹窗，交互参考 Vben Admin 的 global-search（MIT）
+// 全局搜索弹窗，交互参考 Vben Admin（MIT）
 import { useEventListener } from '@vueuse/core';
 import { Modal } from 'antdv-next';
 import { computed, nextTick, ref, shallowRef, useTemplateRef, watch } from 'vue';
@@ -25,7 +25,7 @@ const list = useTemplateRef<HTMLElement>('list');
 
 const keyword = ref('');
 const activeIndex = ref(0);
-// 键盘方向键导航滚动列表时锁定鼠标悬停选中，避免指针被动触发高亮切换
+// 键盘上下移动时锁住鼠标悬停，防滚动被动切高亮
 const keyboardMoving = ref(false);
 const matcher = shallowRef<Matcher>(matchInOrder);
 let pinyinRequested = false;
@@ -72,7 +72,6 @@ watch(open, async (isOpen) => {
   input.value?.focus();
 });
 
-// 监听 Ctrl+K / ⌘+K，并阻止浏览器默认行为
 useEventListener(window, 'keydown', (event: KeyboardEvent) => {
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
     event.preventDefault();
@@ -111,7 +110,7 @@ function remove(routeName: string): void {
 }
 
 function onKeydown(event: KeyboardEvent): void {
-  // 输入法组合输入阶段（IME）忽略回车与方向键，交由输入法处理
+  // IME 组字中忽略回车与方向键
   if (event.isComposing) {
     return;
   }

@@ -118,7 +118,7 @@ internal sealed class AccessContextLoader(IQueryScopeFactory queries, HybridCach
         var snapshot = await cache.GetOrCreateAsync(key, new RoleSnapshotLoader(db, permissions, role), static (loader, token) => loader.LoadAsync(token), _versionedEntry, cancellationToken: ct);
         if (snapshot.Version != version)
         {
-            // 若角色在读取状态行与加载快照之间发生并发修改，缓存会把新快照写进旧版本键；立即驱逐该脏键，本次直接使用新快照
+            // 角色在读状态后被并发修改时，新快照会写进旧版本键，立即驱逐脏键
             await cache.RemoveAsync(key, ct);
         }
 

@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using Kmic.BuildingBlocks.Application.Messaging;
 using Kmic.BuildingBlocks.Presentation.Endpoints;
 using Kmic.BuildingBlocks.Presentation.Http;
@@ -12,8 +11,8 @@ internal sealed class ResetMyPreferenceEndpoint : IEndpoint
         group.MapPost("/preferences/me/{key}/reset", HandleAsync)
             .Sends<ResetMyPreferenceCommand>()
             .WithSummary("重置个人偏好")
-            .WithDescription("移除当前角色下的个人偏好，按角色、系统、默认值依次生效；若无个人设置则不做改动。只读模拟会话不可操作。");
+            .WithDescription("清除当前角色个人设置后回退角色、系统或默认值，无设置时不改动；只读模拟会话不可操作");
 
-    private static async Task<IResult> HandleAsync([Description("偏好键")] string key, ICommandSender sender, CancellationToken ct) =>
+    private static async Task<IResult> HandleAsync(string key, ICommandSender sender, CancellationToken ct) =>
         (await sender.SendAsync(new ResetMyPreferenceCommand(key), ct)).ToNoContent();
 }

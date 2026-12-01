@@ -12,13 +12,13 @@ public sealed class FilesStorageOptions
     [Required]
     public string Environment { get; init; } = "dev";
 
-    /// <summary>存储提供程序：Local 为本地目录，适用于开发和测试；S3 为兼容对象存储，生产环境使用阿里云 OSS</summary>
+    /// <summary>存储提供程序：Local 用于开发测试，S3 用于对象存储</summary>
     [Required]
     public string Provider { get; init; } = "Local";
 
     /// <summary>本地存储根目录，不可位于站点目录内</summary>
     public string LocalRoot { get; init; } = string.Empty;
 
-    /// <summary>S3 连接配置，仅 Provider 为 S3 时使用；密钥从密钥源读取，不写入仓库</summary>
+    /// <summary>S3 连接配置，仅 Provider 为 S3 时使用，密钥不写入仓库</summary>
     public S3FileStorageOptions S3 { get; init; } = new();
 }

@@ -74,7 +74,7 @@ public sealed class StartImpersonationCommandHandler(
             },
         });
 
-        // 模拟会话不签发刷新令牌，也不要求操作者替目标用户改密；每次请求实时核验会话状态，撤销立即生效
+        // 模拟会话不发刷新令牌且不要求改密；每次请求实时核验，撤销即生效
         var accessToken = tokens.Issue(target.Id, session.Id, role.Id, ClientKinds.Claim(ClientType.Web), now, lifetime);
         return new AuthTokens(accessToken.Value, "Bearer", (int)(accessToken.ExpiresAt - now).TotalSeconds, null, PasswordChangeRequired: false);
     }

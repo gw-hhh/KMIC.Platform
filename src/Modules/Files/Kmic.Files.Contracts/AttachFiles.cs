@@ -2,7 +2,7 @@ using Kmic.BuildingBlocks.Contracts.Messaging;
 
 namespace Kmic.Files.Contracts;
 
-/// <summary>请求 Files 登记业务对象对一批文件的引用，仅限经 <see cref="IFileAttachments" /> 发送</summary>
+/// <summary>登记业务对象对文件的引用，仅限经 IFileAttachments 发送</summary>
 /// <param name="FileIds">文件 ID</param>
 /// <param name="OwnerModule">引用文件的业务模块</param>
 /// <param name="OwnerType">业务对象类型</param>

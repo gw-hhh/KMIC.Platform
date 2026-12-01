@@ -7,7 +7,7 @@ namespace Kmic.Identity.Infrastructure.Authentication;
 
 internal sealed class PasswordService : IPasswordService
 {
-    // PBKDF2-HMAC-SHA512 迭代次数采用 OWASP 建议值；旧哈希迭代数更低时在登录成功后自动升级
+    // 采用 OWASP 建议迭代数；低于此数的旧哈希在登录成功后自动升级
     internal const int IterationCount = 210_000;
 
     private readonly PasswordHasher<User> _hasher = new(Options.Create(new PasswordHasherOptions { IterationCount = IterationCount }));

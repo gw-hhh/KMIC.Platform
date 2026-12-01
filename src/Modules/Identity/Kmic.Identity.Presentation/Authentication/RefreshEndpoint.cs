@@ -18,7 +18,7 @@ internal sealed class RefreshEndpoint : IEndpoint
             .AllowAnonymous()
             .AddEndpointFilter<CookieEndpointGuard>()
             .WithSummary("刷新令牌")
-            .WithDescription("使用刷新令牌换取新访问令牌并轮换刷新令牌。Web 端通过 HttpOnly Cookie 提交，须携带可信 Origin 与 X-Requested-With: kmic 请求头；移动端通过请求体提交 refreshToken。宽限期外重用旧令牌将作废整个会话并返回 401。");
+            .WithDescription("Web 端走 HttpOnly Cookie（须带可信 Origin 与 X-Requested-With: kmic），移动端传 refreshToken；宽限期外重用旧令牌将作废会话并返回 401");
 
     private static async Task<IResult> HandleAsync(
         RefreshRequest? request,

@@ -19,7 +19,7 @@ internal static class UserAdminLoading
         IAccessContext access,
         CancellationToken ct)
     {
-        // 禁用前须先加串行锁（与收回受保护角色共用），防止并发禁用或收回清空最后一位可登录的受保护角色持有人
+        // 禁用前加串行锁（与收回受保护角色共用），防并发清空最后受保护持有人
         if (action == UserAdminAction.Disable)
         {
             await users.LockProtectedHolderChecksAsync(ct);

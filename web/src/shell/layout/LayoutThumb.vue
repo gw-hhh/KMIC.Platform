@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// 偏好设置中的布局模式缩略图，图形移植自 Vben Admin（MIT）
+// 布局缩略图，图形参考 Vben Admin（MIT）
 import type { LayoutMode } from '../settings/shell-settings';
 
 const { mode } = defineProps<{ mode: LayoutMode }>();

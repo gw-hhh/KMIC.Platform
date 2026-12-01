@@ -73,7 +73,7 @@ public sealed class SiteMessage : AggregateRoot<SiteMessageId>
     /// </summary>
     public DateTimeOffset? ReadAt { get; private set; }
 
-    /// <summary>创建站内消息，<paramref name="link" /> 仅支持站内相对路径</summary>
+    /// <summary>创建站内消息，链接仅支持站内相对路径</summary>
     public static Result<SiteMessage> Create(UserId recipient, NotificationId? notificationId, string title, string body, string? link, string category, DateTimeOffset now)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(title);

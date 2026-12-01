@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using Kmic.BuildingBlocks.Application.Messaging;
 using Kmic.BuildingBlocks.Presentation.Endpoints;
 using Kmic.BuildingBlocks.Presentation.Http;
@@ -15,6 +14,6 @@ internal sealed class SubmitSpecimenEndpoint : IEndpoint
             .WithSummary("提交示例")
             .WithDescription("仅负责人可提交包含至少一项明细的草稿。");
 
-    private static async Task<IResult> HandleAsync([Description("示例 ID")] SpecimenId id, SubmitSpecimenRequest request, ICommandSender sender, CancellationToken ct) =>
+    private static async Task<IResult> HandleAsync(SpecimenId id, SubmitSpecimenRequest request, ICommandSender sender, CancellationToken ct) =>
         (await sender.SendAsync(new SubmitSpecimenCommand(id, request.ExpectedVersion), ct)).ToOk();
 }

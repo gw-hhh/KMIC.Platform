@@ -28,12 +28,9 @@ export interface PageInstance {
   readonly leaveStatus: ComputedRef<LeaveStatus>;
   readonly signal: AbortSignal;
   setTitle(title: string | null): void;
-  /** 动态绑定标签页标题；返回空值时回退至路由默认标题 */
+  /** 动态绑定标题；空值时回退默认标题 */
   useTitle(title: () => string | null | undefined): void;
-  /**
-   * 页面级查询：非活动标签页暂停请求；缓存失效时仅当前页立即刷新，其余标签页切回时再后台刷新
-   * @remarks `enabled` 仅支持布尔值、Ref 或无参 getter
-   */
+  /** 非活动页暂停请求，切回时按过期状态刷新；enabled 仅支持 boolean/Ref/无参 getter */
   useQuery<TQueryFnData, TError = Error, TData = TQueryFnData, TQueryKey extends QueryKey = QueryKey>(
     options: () => UseQueryOptions<TQueryFnData, TError, TData, TQueryFnData, TQueryKey>,
   ): UseQueryReturnType<TData, TError>;
@@ -51,7 +48,7 @@ export function createPageInstance(options: { key: string; epoch: number; isActi
   const unknown = shallowRef<readonly (() => boolean)[]>([]);
   const active = computed(options.isActive ?? (() => true));
 
-  // 按风险从高到低汇总：存在待确认写操作 > 正在保存 > 有未保存修改 > 可安全离开
+  // 风险从高到低：unknown > saving > dirty > free
   const leaveStatus = computed<LeaveStatus>(() => {
     if (unknown.value.some((check) => check())) {
       return 'unknown';
@@ -62,7 +59,6 @@ export function createPageInstance(options: { key: string; epoch: number; isActi
     return dirty.value.some((check) => check()) ? 'dirty' : 'free';
   });
 
-  // 作用域销毁（组件卸载）时自动注销
   function track(list: Ref<readonly (() => boolean)[]>, check: () => boolean): void {
     list.value = [...list.value, check];
     if (getCurrentScope()) {
@@ -88,7 +84,6 @@ export function createPageInstance(options: { key: string; epoch: number; isActi
       });
     },
     useQuery(getOptions) {
-      // 动态 enabled 联动标签页激活态：非活动标签页暂停拉取，切回时由 vue-query 按过期状态刷新
       return useTanstackQuery(() => {
         const queryOptions = unref(getOptions());
         const enabled = queryOptions.enabled as MaybeRefOrGetter<boolean | undefined>;

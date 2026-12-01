@@ -1,6 +1,4 @@
 namespace Kmic.Operations.Presentation.ScheduledJobs;
 
-/// <param name="Enabled">是否启用</param>
-/// <param name="Cron">Cron 表达式</param>
-/// <param name="ExpectedVersion">预期版本号，取自列表中的 overrideVersion</param>
+/// <param name="ExpectedVersion">取自列表 overrideVersion</param>
 public sealed record SetJobOverrideRequest(bool? Enabled, string? Cron, long? ExpectedVersion);

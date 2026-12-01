@@ -9,7 +9,6 @@ internal sealed class MessagingCapacitySource(IFreshSettings settings) : IMessag
     {
         var setting = await settings.GetAsync<MessagingCapacitySetting>(ct);
 
-        // 0 表示未配置
         return setting is { SavedAt: { } savedAt, Value.CapacityBytes: > 0 and var bytes } ? new MessagingCapacity(bytes, savedAt) : null;
     }
 }

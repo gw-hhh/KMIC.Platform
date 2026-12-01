@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// 当前用户的后台作业列表：存在进行中作业时每 2 秒轮询，页面不可见时暂停
+// 存在进行中作业时每 2s 轮询
 import { useQuery } from '@tanstack/vue-query';
 import { Badge, Popconfirm, Popover, Progress, Spin, Tag, message } from 'antdv-next';
 import { computed, ref, watch } from 'vue';
@@ -55,7 +55,7 @@ async function cancelJob(job: BackgroundJob): Promise<void> {
   if (result.ok) {
     message.success(t.cancelRequested);
   } else {
-    // 即使结果未知也无需确认，刷新列表即可获取作业实际状态
+    // 无需 confirm，刷新列表即可核对状态
     cancel.reset();
     message.error(result.error.message);
     void jobs.refetch();

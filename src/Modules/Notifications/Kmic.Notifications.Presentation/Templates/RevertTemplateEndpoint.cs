@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using Kmic.BuildingBlocks.Application.Messaging;
 using Kmic.BuildingBlocks.Presentation.Endpoints;
 using Kmic.BuildingBlocks.Presentation.Http;
@@ -14,6 +13,6 @@ internal sealed class RevertTemplateEndpoint : IEndpoint
             .WithSummary("恢复指定渠道的模板默认内容")
             .WithDescription("恢复指定渠道的代码默认内容，保留已发布的历史版本。");
 
-    private static async Task<IResult> HandleAsync([Description("模板键")] string key, RevertTemplateRequest request, ICommandSender sender, CancellationToken ct) =>
+    private static async Task<IResult> HandleAsync(string key, RevertTemplateRequest request, ICommandSender sender, CancellationToken ct) =>
         (await sender.SendAsync(new RevertTemplateCommand(key, request.Channel, request.ExpectedVersion), ct)).ToOk();
 }

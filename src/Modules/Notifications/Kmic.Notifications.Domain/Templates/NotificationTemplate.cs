@@ -141,7 +141,7 @@ public sealed class NotificationTemplate : AggregateRoot<NotificationTemplateId>
     /// <summary>在代码声明移除后将模板标记为已废弃，保留历史版本但禁止继续修改</summary>
     public void Retire() => Status = TemplateStatus.Retired;
 
-    /// <summary>发布新版本并设为该渠道当前生效版本，站内消息的 <paramref name="subject" /> 即消息标题</summary>
+    /// <summary>发布并启用新版本；站内消息的 subject 即标题</summary>
     public Result<TemplateVersion> Publish(TemplateChannel channel, string subject, string body, UserId publishedBy, string? remark, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(channel);

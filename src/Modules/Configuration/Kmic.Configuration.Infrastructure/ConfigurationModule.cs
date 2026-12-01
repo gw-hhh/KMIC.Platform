@@ -43,7 +43,6 @@ public sealed class ConfigurationModule : IModule
         services.AddScoped<IPreferenceLayers, PreferenceLayerReader>();
         services.AddScoped<IPreferences, PreferencesReader>();
 
-        // 通过契约查询转发实现 IDictionaries
         services.AddScoped<IDictionaries, DictionaryLookup>();
         services.AddScoped<IStartupTask, SyncDictionaryTypesTask>();
         services.AddKmicOptions<DictionaryOptions>(DictionaryOptions.Section);

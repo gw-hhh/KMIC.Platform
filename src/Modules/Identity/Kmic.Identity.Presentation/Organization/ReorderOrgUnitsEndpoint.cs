@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using Kmic.BuildingBlocks.Application.Messaging;
 using Kmic.BuildingBlocks.Domain.Identifiers;
 using Kmic.BuildingBlocks.Presentation.Endpoints;
@@ -15,6 +14,6 @@ internal sealed class ReorderOrgUnitsEndpoint : IEndpoint
             .WithSummary("调整直属下级的顺序")
             .WithDescription("必须提交指定组织单元的全部直属下级，且不能重复。");
 
-    private static async Task<IResult> HandleAsync([Description("上级组织单元 ID")] OrgUnitId parentId, ReorderOrgUnitsRequest request, ICommandSender sender, CancellationToken ct) =>
+    private static async Task<IResult> HandleAsync(OrgUnitId parentId, ReorderOrgUnitsRequest request, ICommandSender sender, CancellationToken ct) =>
         (await sender.SendAsync(new ReorderOrgUnitsCommand(request.ExpectedVersion, parentId, request.OrderedChildren), ct)).ToOk();
 }

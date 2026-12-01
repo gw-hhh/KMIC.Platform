@@ -14,10 +14,6 @@ namespace Kmic.Sample.Application.Maintenance.SpecimenCategories;
 public sealed record ListSpecimenCategoriesQuery(string? Q, PageRequest Page, SortRequest Sort) : IQuery<PagedResult<SpecimenCategoryListItem>>;
 
 /// <summary>示例分类列表项</summary>
-/// <param name="Id">示例分类 ID</param>
-/// <param name="Name">名称</param>
-/// <param name="IsEnabled">是否启用</param>
-/// <param name="Version">版本号，修改、删除时带上</param>
 public sealed record SpecimenCategoryListItem(SpecimenCategoryId Id, string Name, bool IsEnabled, long Version);
 
 public static class SpecimenCategorySort

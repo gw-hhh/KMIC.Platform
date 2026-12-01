@@ -5,6 +5,6 @@ public sealed class TrustedOriginsOptions
 {
     public const string Section = "Identity:Cookie";
 
-    /// <summary>可信来源地址列表，格式如 https://app.example.com，不含末尾斜杠</summary>
+    /// <summary>可信来源列表，如 https://app.example.com，不含末尾斜杠</summary>
     public IReadOnlyList<string> TrustedOrigins { get; init; } = [];
 }

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-// 站内消息面板，布局参考 Vben Admin 通知面板
 import { useQuery, useQueryClient } from '@tanstack/vue-query';
 import { Badge, Popover, Spin, message } from 'antdv-next';
 import { computed, onScopeDispose, ref, watch } from 'vue';
@@ -30,7 +29,6 @@ onScopeDispose(() => {
 
 const unread = computed(() => counter.count.value ?? 0);
 
-// 仅在面板打开时查询消息列表（服务端按未读优先、时间倒序返回）
 const list = useQuery(
   computed(() => ({
     ...siteMessagesApi.list.options({ params: { query: { PageSize: 10 } } }),
@@ -279,7 +277,7 @@ async function readAll(): Promise<void> {
 </style>
 
 <style lang="scss">
-// 浮层挂载于 body，清零默认内边距由面板内部控制
+// 浮层挂在 body，清零默认内边距
 .kmic-inbox .ant-popover-container {
   padding: 0;
 }

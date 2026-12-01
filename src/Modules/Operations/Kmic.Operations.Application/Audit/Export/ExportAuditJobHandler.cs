@@ -24,7 +24,7 @@ public sealed class ExportAuditJobHandler(
         ArgumentNullException.ThrowIfNull(job);
         ArgumentNullException.ThrowIfNull(context);
 
-        // 流式写入临时 CSV 后再交由 Files 模块持久化，避免大导出占用过多内存；结束时确保清理临时文件
+        // 流式写入临时 CSV 防内存溢出，结束后由 Files 持久化并清理临时文件
         var path = Path.Combine(Path.GetTempPath(), $"kmic-audit-export-{context.JobId:N}.csv");
         try
         {

@@ -5,13 +5,11 @@ export interface RouteCatalog {
   readonly entries: readonly RouteEntry[];
   readonly groups: readonly MenuGroup[];
   find(name: string): RouteEntry | undefined;
-  /** 生成标签页唯一键；相同键仅保留单个标签页 */
   tabKey(name: string, params: RouteParams, instance?: string): string;
   menu(has: (permission: PermissionCode) => boolean): readonly MenuNode[];
   breadcrumb(name: string): readonly Crumb[];
 }
 
-/** 汇总各模块路由与菜单分组并执行完整性校验 */
 export function createRouteCatalog(entries: readonly RouteEntry[], groups: readonly MenuGroup[]): RouteCatalog {
   const problems = validate(entries, groups);
   if (problems.length > 0) {
@@ -43,7 +41,7 @@ export function createRouteCatalog(entries: readonly RouteEntry[], groups: reado
     menu: (has) => buildMenu(entries, groups, has),
 
     breadcrumb(name) {
-      // 先沿路由 parent 链向上追溯页面层级，再在最前面拼入当前页所属的菜单目录链
+      // 先追溯页面 parent 链，再前置所属菜单目录链
       const pages: Crumb[] = [];
       for (let entry = byName.get(name); entry; entry = entry.parent ? byName.get(entry.parent) : undefined) {
         pages.unshift({ title: entry.title, routeName: entry.name, ...(entry.icon ? { icon: entry.icon } : {}) });
@@ -129,7 +127,6 @@ function buildMenu(
 
     for (const group of groups.filter((g) => g.parent === parent)) {
       const children = build(group.key);
-      // 隐藏无可见子项的菜单目录
       if (children.length > 0) {
         items.push({
           order: group.order,

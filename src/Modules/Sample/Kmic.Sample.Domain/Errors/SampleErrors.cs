@@ -23,5 +23,5 @@ public static class SampleErrors
 
     public static readonly Error CategoryNotFound = Error.NotFound("Sample.CategoryNotFound", "示例分类不存在");
 
-    public static readonly Error CategoryNameExists = Error.Conflict("Sample.CategoryNameExists", "已有同名的示例分类");
+    public static readonly Error CategoryNameExists = Error.Conflict("Sample.CategoryNameExists", "示例分类名称已存在");
 }

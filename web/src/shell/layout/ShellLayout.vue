@@ -39,24 +39,22 @@ const shellSettings = useShellSettingsStore();
 const settings = computed(() => shellSettings.settings);
 const me = computed(() => currentUser.me);
 
-// 视口宽度小于 1280px 时自动折叠侧栏，小于 768px 时切换为抽屉模式
-// 紧凑模式下侧栏固定为折叠态，隐藏折叠与固定切换按钮
+// <1280px 自动折叠侧栏（隐藏折叠/固定按钮），<768px 切换抽屉模式
 const isCompact = useMediaQuery('(max-width: 1279px)');
 const isMobile = useMediaQuery('(max-width: 767px)');
 const mobileOpen = ref(false);
 const hovering = ref(false);
-// 拖拽调整侧栏宽度时仅实时移动参考线，释放鼠标后再应用目标宽度
+// 拖拽时仅移参考线，松手后应用宽度
 const drag = ref<{ offset: number; out: boolean } | null>(null);
 const maximized = ref(false);
 const settingsOpen = ref(false);
 const searchOpen = ref(false);
 
-// 移动端视口统一回退为垂直布局
 const layout = computed(() => (isMobile.value ? 'vertical' : settings.value.layout));
 
 const nodes = computed(() => catalog.menu((permission) => currentUser.has(permission)));
 
-// 无独立菜单项的页面（如详情页），在菜单中高亮其上级路由
+// 无菜单项的子页面高亮其上级路由
 const activeRouteName = computed(
   () => workspace.tabs.value.find((tab) => tab.key === workspace.activeKey.value)?.routeName ?? null,
 );
@@ -72,7 +70,7 @@ const crumbs = computed(() =>
   activeRouteName.value === null ? [] : toCrumbViews(catalog.breadcrumb(activeRouteName.value), nodes.value),
 );
 
-// 双列及混合垂直布局下，侧栏仅展示当前选中一级目录的子菜单
+// 双列与混合垂直布局：侧栏只展示当前一级目录子菜单
 const selectedRootKey = ref<string | null>(null);
 const previewRootKey = ref<string | null>(null);
 watch(
@@ -93,7 +91,7 @@ const expandedWidth = computed(() => settings.value.sidebar.width);
 const hidden = computed(() => settings.value.sidebar.hidden && !isMobile.value && layout.value !== 'mixed-column');
 const hasSideMenu = computed(() => sideNodes.value.length > 0);
 
-// 双列布局：首列固定宽度；次列在折叠态下隐藏，悬停侧栏时浮动展开
+// 双列布局：首列定宽，次列折叠隐藏、悬停浮动展开
 const columnWidth = shellSizes.mixedColumnWidth;
 const panelPinned = computed(() => !collapsed.value && hasSideMenu.value);
 const panelVisible = computed(() => hasSideMenu.value && (!collapsed.value || hovering.value));
@@ -110,7 +108,7 @@ const menuCollapsed = computed(
   () => layout.value !== 'mixed-column' && collapsed.value && !hoverExpanded.value && !isMobile.value,
 );
 
-// 悬停展开的侧栏浮动覆盖在内容区之上，不挤压主内容区宽度
+// 悬停展开的侧栏浮动覆盖，不占内容区宽度
 const layoutWidth = computed(() => {
   if (isMobile.value || maximized.value || hidden.value) {
     return 0;
@@ -135,13 +133,12 @@ const sidebarFloating = computed(
 const showSidebar = computed(
   () => !maximized.value && !hidden.value && (layout.value !== 'mixed-vertical' || hasSideMenu.value),
 );
-// 仅在桌面端侧栏处于固定展开态时允许拖拽调宽
 const dragBarVisible = computed(
   () =>
     showSidebar.value && !isMobile.value && !collapsed.value && (layout.value !== 'mixed-column' || panelPinned.value),
 );
 
-// 顶栏侧栏开关：桌面端控制侧栏显隐（双列布局下切换折叠），移动端控制抽屉开关
+// 顶栏侧栏开关：双列切折叠，桌面切显隐，移动端切抽屉
 function toggleSidebar(): void {
   if (isMobile.value) {
     mobileOpen.value = !mobileOpen.value;
@@ -165,7 +162,6 @@ async function openRoute(routeName: string): Promise<void> {
   await workspace.open(routeName);
 }
 
-// 将站内消息携带的站内路径解析为路由名称与参数并打开对应标签页
 async function openLink(path: string): Promise<void> {
   const target = router.resolve(path);
   const name = typeof target.name === 'string' ? target.name : null;
@@ -215,13 +211,12 @@ function startDrag(event: MouseEvent): void {
   const stopUp = useEventListener(window, 'mouseup', (up: MouseEvent) => {
     stopMove();
     stopUp();
-    // 未发生实际位移的点击（如双击重置宽度）不触发宽度变更
+    // 无位移点击（如双击重置）不改宽度
     if (drag.value === null) {
       return;
     }
     drag.value = null;
     const width = clamp(widthAt(up.clientX));
-    // 拖拽至最小宽度阈值时自动折叠侧栏
     shellSettings.update((draft) => {
       if (width <= min) {
         draft.sidebar.collapsed = true;
@@ -232,7 +227,7 @@ function startDrag(event: MouseEvent): void {
   });
 }
 
-// 取消固定时收起侧栏并开启悬停展开，同时保持 hovering 为 true 避免光标未移开就立刻折叠；重新固定则恢复常驻展开
+// 取消固定时保持 hovering=true，避免光标未移开就立刻收起
 function togglePinned(): void {
   const unpin = !hoverExpanded.value;
   shellSettings.update((draft) => {
@@ -242,7 +237,6 @@ function togglePinned(): void {
   hovering.value = unpin;
 }
 
-// 双列布局：取消固定后次列切换为悬停浮动展开，移开光标后自动收起
 function togglePanelPinned(): void {
   shellSettings.update((draft) => {
     draft.sidebar.collapsed = panelPinned.value;
@@ -284,7 +278,7 @@ async function switchRole(roleId: string): Promise<void> {
     return;
   }
   await auth.switchRole(roleId);
-  // 偏好设置包含角色默认配置层，切换角色后需重新加载
+  // 切角色后重载含角色默认层的偏好设置
   await shellSettings.load();
   workspace.onEpochChange();
   message.success(t.header.roleSwitched.replace('{role}', me.value?.currentRole.name ?? ''));
@@ -501,7 +495,7 @@ async function resetSettings(): Promise<void> {
   background: var(--kmic-sidebar-background);
   border-right: 1px solid var(--kmic-sidebar-border);
 
-  // 仅侧栏使用过渡动画，内容区宽度一步到位，避免表格等组件逐帧重算
+  // 仅侧栏做过渡，内容区一步到位防表格逐帧重算
   transition:
     width var(--kmic-motion-slow) var(--kmic-easing-drawer),
     transform var(--kmic-motion-slow) var(--kmic-easing-drawer);
@@ -608,7 +602,7 @@ async function resetSettings(): Promise<void> {
   font-weight: 600;
 }
 
-// 底部预留 42px 空间给折叠与固定按钮，避免遮挡菜单项
+// 底部留 42px 给折叠/固定按钮
 .menu-scroll {
   flex: 1;
   margin-bottom: 42px;
@@ -668,7 +662,6 @@ async function resetSettings(): Promise<void> {
   top: var(--kmic-header-height);
 }
 
-// 拖拽全局遮罩层：维持调整光标样式并禁止文本选中
 .drag-overlay {
   position: fixed;
   inset: 0;

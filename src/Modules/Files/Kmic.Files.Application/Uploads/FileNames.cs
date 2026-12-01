@@ -7,7 +7,6 @@ internal static class FileNames
 
     private static readonly char[] _separators = ['/', '\\'];
 
-    // 为空、"." 或 ".." 时返回 null
     public static string? Sanitize(string fileName)
     {
         ArgumentNullException.ThrowIfNull(fileName);

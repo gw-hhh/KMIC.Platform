@@ -1,7 +1,3 @@
 namespace Kmic.Identity.Presentation.Roles;
 
-/// <param name="ExpectedVersion">预期版本号</param>
-/// <param name="Name">名称</param>
-/// <param name="Description">说明</param>
-/// <param name="SortOrder">次序</param>
 public sealed record UpdateRoleRequest(long ExpectedVersion, string Name, string? Description, int SortOrder);

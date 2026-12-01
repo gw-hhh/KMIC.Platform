@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using Kmic.BuildingBlocks.Application.Messaging;
 using Kmic.BuildingBlocks.Domain.Identifiers;
 using Kmic.BuildingBlocks.Presentation.Endpoints;
@@ -14,6 +13,6 @@ internal sealed class EnableUserEndpoint : IEndpoint
             .Sends<EnableUserCommand>()
             .WithSummary("启用用户");
 
-    private static async Task<IResult> HandleAsync([Description("用户 ID")] UserId id, EnableUserRequest request, ICommandSender sender, CancellationToken ct) =>
+    private static async Task<IResult> HandleAsync(UserId id, EnableUserRequest request, ICommandSender sender, CancellationToken ct) =>
         (await sender.SendAsync(new EnableUserCommand(id, request.ExpectedVersion), ct)).ToOk();
 }

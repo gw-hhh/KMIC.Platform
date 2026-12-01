@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// 登录、修改密码与角色选择等独立认证页布局：左侧品牌展示区，右侧表单区，参考 Vben Admin 的 authentication 布局（MIT）
+// 独立认证页布局，参考 Vben Admin authentication（MIT）
 import { ConfigProvider } from 'antdv-next';
 import { computed } from 'vue';
 import { shellTexts } from '@/platform/texts/shell';
@@ -122,7 +122,6 @@ function toggleTheme(event: MouseEvent): void {
   }
 }
 
-// 展示区仅在宽屏显示，底色较表单区深一阶，中央叠加斜向主色光晕
 .intro {
   position: relative;
   display: none;
@@ -250,7 +249,6 @@ function toggleTheme(event: MouseEvent): void {
   margin-top: 28px;
 }
 
-// 进场动效：自右侧 50px 错峰淡入
 .enter-x > * {
   opacity: 0;
   transform: translateX(50px);

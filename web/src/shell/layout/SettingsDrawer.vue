@@ -38,7 +38,6 @@ const densityOptions = computed(() => [
 const tabStyleOptions = computed(() => tabStyles.map((value) => ({ label: t.layout.styles[value], value })));
 const effectOptions = computed(() => transitionEffects.map((value) => ({ label: t.general.effects[value], value })));
 
-// 开关配置项定义：点击整行均可切换对应布尔状态
 interface SwitchRow {
   label: string;
   get: (settings: ShellSettings) => boolean;
@@ -464,7 +463,7 @@ function change(change: (draft: ShellSettings) => void): void {
   }
 }
 
-// 细描边选项框：悬停时主色描边自中心向四周展开，选中后保留加粗主色描边
+// 悬停主色描边展开，选中保留加粗描边
 .outline-box {
   position: relative;
   display: flex;

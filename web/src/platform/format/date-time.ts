@@ -5,12 +5,11 @@ import utc from 'dayjs/plugin/utc';
 dayjs.extend(utc);
 dayjs.extend(timezone);
 
-/** 将接口返回的 ISO 时间戳（含偏移量）按指定业务时区格式化至分钟 */
 export function formatDateTime(value: string, timeZone: string): string {
   return dayjs(value).tz(timeZone).format('YYYY-MM-DD HH:mm');
 }
 
-/** 当浏览器时区与业务时区在该时刻的偏移量不一致时，返回如“UTC+8”的时区标注 */
+/** 业务与浏览器时区偏移不同时返回 UTC 标注 */
 export function timeZoneNote(value: string, timeZone: string, browserTimeZone: string): string | null {
   const at = dayjs(value);
   const offset = at.tz(timeZone).utcOffset();

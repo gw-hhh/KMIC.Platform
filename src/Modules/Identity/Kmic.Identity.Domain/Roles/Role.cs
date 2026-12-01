@@ -6,7 +6,7 @@ using Kmic.Identity.Domain.Errors;
 
 namespace Kmic.Identity.Domain.Roles;
 
-/// <summary>角色聚合，维护权限点与数据范围配置；内置系统管理员不持久化权限点行，加载时自动授予全部有效权限</summary>
+/// <summary>角色聚合；内置系统管理员不落库权限行，加载时自动拥有全部有效权限</summary>
 public sealed class Role : AggregateRoot<RoleId>
 {
     private static readonly StateMachine<Role, RoleStatus, RoleAction> _machine =

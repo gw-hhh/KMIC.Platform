@@ -2,7 +2,7 @@ using Kmic.BuildingBlocks.Contracts.Notifications;
 
 namespace Kmic.Sample.Application.Notifications;
 
-/// <summary>含一次性凭据的短信模板，须通过 SendSecretNotification 发送</summary>
+/// <summary>一次性凭据短信模板，须通过 SendSecretNotification 发送</summary>
 /// <param name="Code">验证码</param>
 [NotificationTemplate("Sample.SpecimenCode", "示例确认码", Channels = NotificationChannels.Sms, CarriesSecret = true)]
 public sealed record SpecimenCode(string Code) : INotificationModel<SpecimenCode>, ISmsTemplateModel

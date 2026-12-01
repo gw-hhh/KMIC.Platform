@@ -5,7 +5,7 @@ namespace Kmic.Identity.Application.Authentication;
 
 public static class LoginNames
 {
-    /// <summary>生成登录失败计数键：去首尾空白并转小写后，计算小写十六进制 SHA-256</summary>
+    /// <summary>生成登录失败计数键：去空白转小写后取小写 SHA-256</summary>
     public static string Hash(string account)
     {
         ArgumentNullException.ThrowIfNull(account);

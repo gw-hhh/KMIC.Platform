@@ -4,7 +4,7 @@ using Kmic.BuildingBlocks.Domain.Results;
 
 namespace Kmic.Operations.Application.MessagingCapacity;
 
-/// <summary>数据库已分配容量配置，供消息容量保护判断存储是否紧张，0 表示未配置</summary>
+/// <summary>数据库已分配容量配置，0 表示未配置</summary>
 /// <param name="CapacityBytes">已分配容量，0 或不少于 1 GiB</param>
 [SystemSetting("Operations.MessagingCapacity", "消息容量保护", Group = "运维", EditPermission = OperationsPermissions.MessagingCapacityManage)]
 public sealed record MessagingCapacitySetting(

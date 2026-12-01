@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using Kmic.BuildingBlocks.Application.Messaging;
 using Kmic.BuildingBlocks.Domain.Identifiers;
 using Kmic.BuildingBlocks.Presentation.Endpoints;
@@ -13,8 +12,8 @@ internal sealed class GetFileEndpoint : IEndpoint
         group.MapGet("/{id}", HandleAsync)
             .Sends<GetFileQuery>()
             .WithSummary("查询文件详情")
-            .WithDescription("返回文件元数据、状态、引用与历史记录，不含存储键与下载地址。下载文件须经业务对象授权。");
+            .WithDescription("含元数据、状态、引用与历史，不含存储键和下载地址；下载须经业务对象授权");
 
-    private static async Task<IResult> HandleAsync([Description("文件 ID")] StoredFileId id, IQuerySender sender, CancellationToken ct) =>
+    private static async Task<IResult> HandleAsync(StoredFileId id, IQuerySender sender, CancellationToken ct) =>
         (await sender.SendAsync(new GetFileQuery(id), ct)).ToOk();
 }

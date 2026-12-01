@@ -12,7 +12,7 @@ internal sealed class ListAuditEndpoint : IEndpoint
         group.MapGet("/audit", HandleAsync)
             .Sends<ListAuditQuery>()
             .WithSummary("查询审计记录")
-            .WithDescription("按发生时间倒序游标分页查询审计记录，将 nextCursor 传入 after 翻页，时间范围必填且最长 93 天。不按数据范围过滤，查询会记录读取审计。");
+            .WithDescription("时间倒序游标分页（after 传 nextCursor），时间范围必填且最长 93 天；不限数据范围，记读取审计");
 
     private static async Task<IResult> HandleAsync([AsParameters] ListAuditRequest request, IQuerySender sender, CancellationToken ct) =>
         (await sender.SendAsync(

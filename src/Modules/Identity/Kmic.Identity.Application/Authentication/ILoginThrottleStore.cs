@@ -12,6 +12,6 @@ public interface ILoginThrottleStore
     /// <summary>清除指定登录名的失败计数与限制</summary>
     Task ClearAsync(string loginNameHash, CancellationToken ct);
 
-    /// <summary>清理最近失败早于 <paramref name="lastFailedBefore" /> 且当前未限流或锁定的记录，返回删除条数</summary>
+    /// <summary>清理早于指定时间且未限流锁定的失败记录，返回删除数</summary>
     Task<int> PurgeAsync(DateTimeOffset lastFailedBefore, DateTimeOffset now, CancellationToken ct);
 }

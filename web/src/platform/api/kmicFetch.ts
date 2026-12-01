@@ -6,7 +6,6 @@ type AuthTokens = components['schemas']['AuthTokens'];
 
 const readMethods = new Set(['GET', 'HEAD', 'OPTIONS']);
 
-/** navigator.locks 的最小接口 */
 export interface RefreshLocks {
   request<T>(name: string, callback: () => Promise<T>): Promise<T>;
 }
@@ -16,16 +15,15 @@ export interface KmicFetchOptions {
   fetch?: typeof fetch;
   origin?: string;
   refreshUrl?: string;
-  /** 单次请求超时时间（毫秒），略长于后端 30 秒超时阈值 */
+  /** 单次请求超时（毫秒），略长于后端 30s 阈值 */
   timeoutMs?: number;
-  /** 用于多标签页间互斥刷新令牌的锁实现 */
   locks?: RefreshLocks | null;
   newId?: () => string;
 }
 
 const authPaths = ['/auth/login', '/auth/refresh'];
 
-/** 供 openapi-fetch 使用的请求包装器：负责注入令牌、401 自动刷新、幂等键透传、epoch 校验与错误归一化 */
+/** 注入令牌、处理 401 刷新、幂等键、epoch 校验与错误归一化 */
 export function createKmicFetch(options: KmicFetchOptions): (request: Request) => Promise<Response> {
   const session = options.session;
   const send = options.fetch ?? globalThis.fetch.bind(globalThis);
@@ -40,16 +38,15 @@ export function createKmicFetch(options: KmicFetchOptions): (request: Request) =
   return async (request) => {
     const isWrite = !readMethods.has(request.method.toUpperCase());
     const epoch = session.epoch;
-    // 先克隆留底：fetch 消费请求体流后无法复发，401 刷新成功后需基于 pristine 原样重放
+    // 克隆留底：body 流被消费后无法重放，供 401 刷新后原样重发
     const pristine = request.clone();
-    // 写请求优先沿用调用方传入的幂等键，未传时在此兜底生成，防止 401 重放导致重复落库
+    // 兜底生成幂等键，防 401 重放重复落库
     const idempotencyKey = isWrite ? (request.headers.get('Idempotency-Key') ?? newId()) : null;
 
     let expired = false;
     let response = await attempt(pristine, request);
     if (response.status === 401 && !isAuthRequest(request.url)) {
       if (await refresh()) {
-        // 复用原幂等键重放请求，避免重复执行
         response = await attempt(pristine, request);
       } else {
         session.expire();
@@ -57,7 +54,7 @@ export function createKmicFetch(options: KmicFetchOptions): (request: Request) =
       }
     }
 
-    // 刷新失败调用 session.expire() 时 epoch 也会递增，该场景仍按原 401 报错，不改抛 aborted
+    // 刷新失败触发 expire() 也会递增 epoch，此时按原 401 报错而不抛 aborted
     if (!expired && session.epoch !== epoch) {
       throw new KmicError({ kind: 'aborted', message: '身份已变化，请求结果已丢弃' });
     }
@@ -78,7 +75,6 @@ export function createKmicFetch(options: KmicFetchOptions): (request: Request) =
         headers.set('Idempotency-Key', idempotencyKey);
       }
 
-      // 每次发送基于 pristine 重新构造 Request，并合并调用方取消信号与单次超时信号
       const outgoing = new Request(source.clone(), { headers, signal: signalOf(original.signal) });
       try {
         return await send(outgoing);
@@ -92,7 +88,7 @@ export function createKmicFetch(options: KmicFetchOptions): (request: Request) =
     return AbortSignal.any([caller, AbortSignal.timeout(timeoutMs)]);
   }
 
-  // 同标签页并发 401 复用同一次刷新；跨标签页通过互斥锁串行化，避免旋转刷新令牌并发失效
+  // 同页并发 401 复用刷新；跨页加锁串行，防旋转刷新令牌并发失效
   function refresh(): Promise<boolean> {
     refreshing ??= (locks === null ? doRefresh() : locks.request('kmic-refresh', doRefresh)).finally(() => {
       refreshing = null;
@@ -103,7 +99,7 @@ export function createKmicFetch(options: KmicFetchOptions): (request: Request) =
   async function doRefresh(): Promise<boolean> {
     let response: Response;
     try {
-      // 刷新接口依赖 Cookie 凭据，携带自定义请求头以通过后端 CSRF 校验，并设超时避免长时间占用跨页锁
+      // 携自定义头过 CSRF 校验，设超时防长期占锁
       response = await send(
         new Request(refreshUrl, {
           method: 'POST',
@@ -140,7 +136,7 @@ function toTransportError(error: unknown, isWrite: boolean, caller: AbortSignal 
     return error;
   }
 
-  // 写请求超时或断网时无法确认服务端是否已执行，标记为 unknown；调用方主动取消视为已放弃，不标 unknown
+  // 写请求超时/断网标记 unknown；主动取消视为已放弃
   const unknown: KmicOutcome | undefined = isWrite ? 'unknown' : undefined;
   if (caller?.aborted === true) {
     return new KmicError({ kind: 'aborted', message: '请求已取消', cause: error });

@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using Kmic.BuildingBlocks.Application.Messaging;
 using Kmic.BuildingBlocks.Presentation.Endpoints;
 using Kmic.BuildingBlocks.Presentation.Http;
@@ -14,6 +13,6 @@ internal sealed class EnableDictionaryItemEndpoint : IEndpoint
             .WithSummary("启用字典项")
             .WithDescription("有父项时，父项必须已启用。");
 
-    private static async Task<IResult> HandleAsync([Description("字典类型编码")] string typeCode, [Description("字典项编码")] string code, DictionaryItemVersionRequest request, ICommandSender sender, CancellationToken ct) =>
+    private static async Task<IResult> HandleAsync(string typeCode, string code, DictionaryItemVersionRequest request, ICommandSender sender, CancellationToken ct) =>
         (await sender.SendAsync(new EnableDictionaryItemCommand(typeCode, request.ExpectedVersion, code), ct)).ToOk();
 }

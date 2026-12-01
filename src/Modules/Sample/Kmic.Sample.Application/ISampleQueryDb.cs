@@ -8,8 +8,5 @@ public interface ISampleQueryDb
 {
     IQueryable<Specimen> Specimens { get; }
 
-    /// <summary>
-    /// 示例分类
-    /// </summary>
     IQueryable<SpecimenCategory> SpecimenCategories { get; }
 }

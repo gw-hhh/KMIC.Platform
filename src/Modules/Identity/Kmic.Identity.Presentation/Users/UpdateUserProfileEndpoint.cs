@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using Kmic.BuildingBlocks.Application.Messaging;
 using Kmic.BuildingBlocks.Domain.Identifiers;
 using Kmic.BuildingBlocks.Presentation.Endpoints;
@@ -13,8 +12,8 @@ internal sealed class UpdateUserProfileEndpoint : IEndpoint
         group.MapPut("/users/{id}", HandleAsync)
             .Sends<UpdateUserProfileCommand>()
             .WithSummary("修改用户资料")
-            .WithDescription("全量覆盖用户资料字段。修改账号或手机号时，若目标持有受保护角色，操作者当前角色也须受保护。");
+            .WithDescription("全量覆盖资料；改账号或手机号时，目标含受保护角色须操作者也受保护");
 
-    private static async Task<IResult> HandleAsync([Description("用户 ID")] UserId id, UpdateUserProfileRequest request, ICommandSender sender, CancellationToken ct) =>
+    private static async Task<IResult> HandleAsync(UserId id, UpdateUserProfileRequest request, ICommandSender sender, CancellationToken ct) =>
         (await sender.SendAsync(new UpdateUserProfileCommand(id, request.ExpectedVersion, request.Account, request.DisplayName, request.EnglishName, request.EmployeeNo, request.Mobile, request.Email), ct)).ToOk();
 }

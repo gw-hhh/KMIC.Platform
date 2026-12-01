@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// 深浅主题切换按钮（日月变形动效），移植自 Vben Admin 的 theme-button（MIT）
+// 日月变形主题开关，移植自 Vben Admin（MIT）
 const { dark } = defineProps<{ dark: boolean }>();
 </script>
 
@@ -27,7 +27,6 @@ const { dark } = defineProps<{ dark: boolean }>();
 </template>
 
 <style scoped lang="scss">
-// is-light 呈现太阳与光芒；is-dark 移入月牙遮罩并淡出光芒
 .theme-toggle {
   display: flex;
 }

@@ -51,7 +51,7 @@ internal sealed class MailKitEmailSender(IOptions<NotificationsEmailOptions> opt
         }
         catch (SmtpCommandException exception)
         {
-            // 4xx 为暂时性错误（如邮箱繁忙，可稍后重试），5xx 为永久性错误（如邮箱不存在或被拒收）
+            // 4xx 为暂时错误可重试，5xx 为永久错误
             return (int)exception.StatusCode >= 500 ? SendResult.Permanent($"邮件服务器拒绝发送：{(int)exception.StatusCode}") : SendResult.Transient($"邮件服务器暂时拒绝发送：{(int)exception.StatusCode}");
         }
         catch (SmtpUtf8AddressException)

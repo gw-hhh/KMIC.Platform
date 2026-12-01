@@ -10,7 +10,6 @@ export type TabStyle = (typeof tabStyles)[number];
 export const transitionEffects = ['fade-slide', 'fade', 'fade-up', 'fade-down'] as const;
 export type TransitionEffect = (typeof transitionEffects)[number];
 
-/** 个人偏好 `Ui.Shell` 的结构定义 */
 export interface ShellSettings {
   appearance: Appearance;
   layout: LayoutMode;
@@ -19,7 +18,7 @@ export interface ShellSettings {
     width: number;
     accordion: boolean;
     showCollapsedTitle: boolean;
-    /** 折叠态悬停时是否展开整个侧栏；关闭时仅在右侧弹出当前目录子菜单 */
+    /** 折叠悬停是否整栏展开，关闭则只弹当前子菜单 */
     hoverExpandAll: boolean;
     hidden: boolean;
   };
@@ -102,7 +101,6 @@ const shellSettingsSchema = z.object({
   ),
 });
 
-/** 解析外壳设置，对缺失或非法字段自动回退为默认值 */
 export function parseShellSettings(raw: unknown): ShellSettings {
   return shellSettingsSchema.parse(typeof raw === 'object' && raw !== null ? raw : {});
 }

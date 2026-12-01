@@ -45,7 +45,7 @@ public sealed class IdentityModule : IModule
         services.AddScoped<IOrgTreeRepository, OrgTreeRepository>();
         services.AddScoped<ISessionRepository, SessionRepository>();
 
-        // Contracts 的实现：薄适配器，经 IContractQuerySender 调用本模块的契约查询
+        // Contracts 薄适配器，经 IContractQuerySender 转发契约查询
         services.AddScoped<IUserReferences, UserReferences>();
         services.AddScoped<IRoleReferences, RoleReferences>();
         services.AddScoped<IOrgUnitReferences, OrgUnitReferences>();

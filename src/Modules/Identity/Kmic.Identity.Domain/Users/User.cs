@@ -60,9 +60,6 @@ public sealed class User : AggregateRoot<UserId>
     /// <summary>
     /// 所属组织单元
     /// </summary>
-    /// <remarks>
-    /// 授予没设锚点时，作为“本组织”的起点
-    /// </remarks>
     public OrgUnitId? OrgUnitId { get; private set; }
 
     /// <summary>

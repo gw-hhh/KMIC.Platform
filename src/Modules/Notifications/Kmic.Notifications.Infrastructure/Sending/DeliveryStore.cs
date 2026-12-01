@@ -14,7 +14,7 @@ internal sealed class DeliveryStore(NotificationsDbContext context)
     private static readonly string _skipped = DeliveryStatus.Skipped.Code;
     private static readonly string _high = DeliveryPriority.High.Code;
 
-    // 高优先级优先领取，同时回收租约已过期的发送中记录，配合 SKIP LOCKED 支持多实例并发
+    // 优先领取高优先级与租约过期记录，配合 SKIP LOCKED 支持多实例并发
     public async Task<IReadOnlyList<DeliveryItem>> ClaimAsync(int max, Guid token, TimeSpan lease, CancellationToken ct) =>
         await context.Database.SqlQuery<DeliveryItem>(
             $"""

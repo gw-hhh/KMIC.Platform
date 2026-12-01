@@ -13,7 +13,7 @@ internal sealed class ListScheduledJobRunsEndpoint : IEndpoint
         group.MapGet("/scheduled-jobs/{name}/runs", HandleAsync)
             .Sends<ListScheduledJobRunsQuery>()
             .WithSummary("查询定时任务执行记录")
-            .WithDescription("按开始时间倒序游标分页查询执行记录，将 nextCursor 传入 after 翻页。任务声明已移除时仍可查询历史记录。");
+            .WithDescription("按开始时间倒序游标分页（after 传 nextCursor）；任务已移除声明仍可查历史");
 
     private static async Task<IResult> HandleAsync(
         [Description("任务名，如 Identity.PurgeSessions")] string name,

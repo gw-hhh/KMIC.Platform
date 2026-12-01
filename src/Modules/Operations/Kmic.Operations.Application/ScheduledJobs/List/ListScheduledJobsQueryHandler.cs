@@ -25,7 +25,7 @@ public sealed class ListScheduledJobsQueryHandler(
         var latest = await db.LatestScheduledJobRuns.ToDictionaryAsync(r => r.JobName, StringComparer.Ordinal, cancellationToken);
         var names = await users.ResolveAsync(ScheduledJobRunItems.UsersOf(latest.Values), cancellationToken);
 
-        // 合并代码已声明任务与仅存于数据库的遗留自定义设置，已移除声明的任务按停用展示且不返回可执行动作
+        // 合并已声明任务与库中遗留设置；已移除声明的任务按停用展示且无操作
         var items = declared
             .Select(job => Declared(job, overrides.GetValueOrDefault(job.Name), latest.GetValueOrDefault(job.Name), names))
             .Concat(overrides.Values.Where(o => declared.All(d => !string.Equals(d.Name, o.JobName, StringComparison.Ordinal))).Select(o => Retired(o, latest.GetValueOrDefault(o.JobName), names)))

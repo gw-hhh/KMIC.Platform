@@ -32,29 +32,29 @@ public static class OperationsErrors
 
     public static readonly Error RouteNotFound = Error.NotFound("Operations.RouteNotFound", "订阅路由不存在");
 
-    public static readonly Error RouteNotRetiring = Error.Conflict("Operations.RouteNotRetiring", "仅待终结的订阅可终结，请先在代码中声明废弃");
+    public static readonly Error RouteNotRetiring = Error.Conflict("Operations.RouteNotRetiring", "请先在代码中声明废弃该订阅，再执行终结");
 
-    public static readonly Error RouteNotFinalized = Error.Conflict("Operations.RouteNotFinalized", "仅已终结的订阅可重新激活");
+    public static readonly Error RouteNotFinalized = Error.Conflict("Operations.RouteNotFinalized", "只有已终结的订阅才能重新激活");
 
-    public static readonly Error RouteStillDeclared = Error.Conflict("Operations.RouteStillDeclared", "仍有心跳未过期的实例声明此订阅，请核对并停止相关实例，待心跳过期后重试");
+    public static readonly Error RouteStillDeclared = Error.Conflict("Operations.RouteStillDeclared", "仍有活跃实例声明此订阅，请停止相关实例并待心跳过期后重试");
 
-    public static readonly Error RouteInFlight = Error.Conflict("Operations.RouteInFlight", "仍有消息被占用，暂不能终结订阅，请稍后重试").WithMetadata(ErrorMetadataKeys.Retryable, true);
+    public static readonly Error RouteInFlight = Error.Conflict("Operations.RouteInFlight", "仍有消息正在处理，暂不能终结订阅，请稍后重试").WithMetadata(ErrorMetadataKeys.Retryable, true);
 
     public static Error RouteHasUnfinished(long count) =>
-        Error.Conflict("Operations.RouteHasUnfinished", $"订阅还有 {count} 条未完成消息，请先处理完成，或选择放弃后再终结");
+        Error.Conflict("Operations.RouteHasUnfinished", $"订阅还有 {count} 条未完成消息，请先处理或放弃后再终结");
 
-    public static readonly Error RouteFinalizedForRedelivery = Error.Conflict("Operations.RouteFinalized", "订阅已终结，请先重新激活后再补投");
+    public static readonly Error RouteFinalizedForRedelivery = Error.Conflict("Operations.RouteFinalized", "订阅已终结，请先重新激活再补投");
 
     public static readonly Error RedeliverSourceUnknown = Error.Validation("Operations.RedeliverSourceUnknown", "来源模块未注册");
 
     public static Error RedeliverTooMany(int max) =>
-        Error.BusinessRule("Operations.RedeliverTooMany", $"所选区间内的消息超过单次补投上限（{max} 条），请缩小区间后分批补投");
+        Error.BusinessRule("Operations.RedeliverTooMany", $"区间内消息超过单次上限（{max} 条），请缩小范围后分批补投");
 
-    public static readonly Error RebuildSubscriptionUnknown = Error.NotFound("Operations.RebuildSubscriptionUnknown", "订阅不存在或未声明读模型重建方式");
+    public static readonly Error RebuildSubscriptionUnknown = Error.NotFound("Operations.RebuildSubscriptionUnknown", "订阅不存在或不支持读模型重建");
 
-    public static readonly Error RebuildAlreadyRunning = Error.Conflict("Operations.RebuildAlreadyRunning", "该订阅已有未结束的重建任务，请先处理现有任务");
+    public static readonly Error RebuildAlreadyRunning = Error.Conflict("Operations.RebuildAlreadyRunning", "该订阅已有进行中的重建任务，请先处理");
 
-    public static readonly Error RebuildNotAwaitingConfirmation = Error.Conflict("Operations.RebuildNotAwaitingConfirmation", "此订阅没有等待确认的重建任务");
+    public static readonly Error RebuildNotAwaitingConfirmation = Error.Conflict("Operations.RebuildNotAwaitingConfirmation", "该订阅没有待确认的重建任务");
 
     /// <summary>错误上报超限；丢弃本批数据，等待后再上报新数据</summary>
     public static Error ClientErrorsThrottled(TimeSpan retryAfter) =>

@@ -7,9 +7,7 @@ using Kmic.Sample.Domain.Specimens.Events;
 
 namespace Kmic.Sample.Domain.Specimens;
 
-/// <summary>
-/// 业务模块示例
-/// </summary>
+/// <summary>业务模块示例</summary>
 public sealed class Specimen : AggregateRoot<SpecimenId>, ISoftDeletable, IHasOwner, IHasOrgUnit
 {
     private static readonly StateMachine<Specimen, SpecimenStatus, SpecimenAction> _machine =
@@ -93,7 +91,7 @@ public sealed class Specimen : AggregateRoot<SpecimenId>, ISoftDeletable, IHasOw
     /// <summary>检查当前状态是否允许增删附件，已关闭后返回失败</summary>
     public Result CanEditAttachments() => Status == SpecimenStatus.Closed ? SampleErrors.InvalidState : Result.Success();
 
-    /// <summary>添加附件；调用前须先经 IFileAttachments 校验文件可用性</summary>
+    /// <summary>添加附件；调用前须经 IFileAttachments 校验文件</summary>
     public Result<SpecimenAttachment> AddAttachment(StoredFileId fileId, string fileName, long size, string fileType)
     {
         var editable = CanEditAttachments();

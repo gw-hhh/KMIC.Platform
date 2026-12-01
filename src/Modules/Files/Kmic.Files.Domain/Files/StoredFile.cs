@@ -122,9 +122,7 @@ public sealed class StoredFile : AggregateRoot<StoredFileId>
     /// <summary>
     /// 对象删除登记时间
     /// </summary>
-    /// <remarks>
-    /// 为空不代表对象还在
-    /// </remarks>
+    /// <remarks>为空不代表对象还在</remarks>
     public DateTimeOffset? ObjectDeletedAt { get; private set; }
 
     /// <summary>
@@ -224,8 +222,7 @@ public sealed class StoredFile : AggregateRoot<StoredFileId>
         return fired;
     }
 
-    /// <summary>关联业务对象</summary>
-    /// <remarks>调用方须在锁内先完成可关联性校验</remarks>
+    /// <summary>关联业务对象；调用方须在锁内先校验可关联性</summary>
     public Result Attach(string ownerModule, string ownerType, Guid ownerId, DateTimeOffset now)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(ownerModule);
@@ -285,8 +282,7 @@ public sealed class StoredFile : AggregateRoot<StoredFileId>
         return fired;
     }
 
-    /// <summary>将到期文件转为删除中</summary>
-    /// <remarks>内部不加锁，调用方须先获取排他锁并重读最新状态</remarks>
+    /// <summary>将到期文件转为删除中；内部不加锁，调用方须先取排他锁并重读</summary>
     public Result Expire(string reason) => _machine.Fire(this, StoredFileAction.Expire, reason);
 
     /// <summary>标记文件为已彻底删除，标记后不可再关联或恢复</summary>
@@ -339,13 +335,13 @@ public sealed class StoredFile : AggregateRoot<StoredFileId>
             .Permit(StoredFileStatus.Detached, StoredFileAction.Expire, StoredFileStatus.Deleting)
             .Permit(StoredFileStatus.Rejected, StoredFileAction.Expire, StoredFileStatus.Deleting);
 
-        // 彻底删除可从除 Deleting/Purged 外的任意状态直接触发，避免与正在异步删除的任务冲突
+        // 排除 Deleting/Purged，避免与异步删除冲突
         foreach (var from in new[] { StoredFileStatus.Uploading, StoredFileStatus.Scanning, StoredFileStatus.Available, StoredFileStatus.Attached, StoredFileStatus.Detached, StoredFileStatus.Rejected })
         {
             builder.Permit(from, StoredFileAction.Purge, StoredFileStatus.Purged);
         }
 
-        // 对账发现存储对象丢失时，将已落盘状态转为 Rejected 等待保留期满清理
+        // 对账发现对象丢失时转为 Rejected 等待期满清理
         foreach (var from in new[] { StoredFileStatus.Available, StoredFileStatus.Attached, StoredFileStatus.Detached })
         {
             builder.Permit(from, StoredFileAction.Lose, StoredFileStatus.Rejected);

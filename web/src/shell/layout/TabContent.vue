@@ -13,7 +13,7 @@ const { workspace, catalog, settings } = defineProps<{
 
 const scroller = useTemplateRef<HTMLElement>('scroller');
 
-// KeepAlive 按组件 name 缓存实例；以“标签键@重载代次”动态生成包装组件，隔离同路由多实例并在重载时彻底重建
+// KeepAlive 按组件 name 缓存：以“键@代次”包一层，兼顾多实例隔离与重载重建
 const wrappers = new Map<string, Component>();
 
 function idOf(tab: Tab): string {
@@ -39,7 +39,7 @@ const included = computed(() => workspace.tabs.value.map(idOf));
 const animated = computed(() => settings.transition.enabled);
 const transitionName = computed(() => `page-${settings.transition.effect}`);
 
-// 页面 DOM 随 KeepAlive 缓存复用并在关闭标签后回收，使用 WeakMap 按元素记录状态
+// 页面 DOM 随 KeepAlive 复用，用 WeakMap 随关闭自动回收
 interface PageMemory {
   scrollTop: number;
   focused: HTMLElement | null;
@@ -58,7 +58,7 @@ function trackFocus(event: FocusEvent): void {
   }
 }
 
-// 追踪离场过渡中的页面：新切换开始时立即强制收尾，防止快速连续切换引发多层叠加
+// 追踪离场中页面：新切换开始时强制收尾，防连切叠加
 const leaving = new Map<HTMLElement, () => void>();
 
 function finishLeaving(): void {
@@ -85,7 +85,7 @@ function onLeave(el: Element, done: () => void): void {
     finish();
     return;
   }
-  // Vue 需延迟两帧挂载离场过渡类，待过渡正式启动后再等待其全部动画结束
+  // Vue 延迟两帧挂离场类，等动画真正启动后再 await 结束
   requestAnimationFrame(() => {
     requestAnimationFrame(() => {
       void Promise.allSettled(page.getAnimations().map((animation) => animation.finished)).then(finish);
@@ -93,13 +93,13 @@ function onLeave(el: Element, done: () => void): void {
   });
 }
 
-// 在新页面挂载后、首帧绘制前恢复滚动条位置，避免入场后发生视觉跳变
+// 首帧前恢复滚动位置防跳变
 function onEnter(el: Element): void {
   const box = scroller.value;
   if (box) {
     const before = box.scrollTop;
     box.scrollTop = memories.get(el)?.scrollTop ?? 0;
-    // 同步偏移绝对定位的离场页面，抵消容器 scrollTop 变化以维持视觉静止
+    // 反向偏移绝对定位离场页，抵消 scrollTop 变化
     const shift = box.scrollTop - before;
     for (const page of leaving.keys()) {
       page.style.top = `${String((Number.parseFloat(page.style.top) || 0) + shift)}px`;
@@ -108,7 +108,7 @@ function onEnter(el: Element): void {
   restoreFocus(el);
 }
 
-// 若用户正通过键盘在标签栏或菜单中导航，则不抢占当前焦点
+// 键盘在页外导航时不抢焦点
 function restoreFocus(page: Element): void {
   const focused = memories.get(page)?.focused;
   const current = document.activeElement;
@@ -146,7 +146,7 @@ function restoreFocus(page: Element): void {
   min-height: 100%;
 }
 
-// 离场页面脱离文档流避免挤压布局引发跳动
+// 离场页脱离文档流防挤压
 .tab-stage > .page-fade-slide-leave-active,
 .tab-stage > .page-fade-leave-active,
 .tab-stage > .page-fade-up-leave-active,

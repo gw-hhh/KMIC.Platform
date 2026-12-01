@@ -1,8 +1,7 @@
 import { http, HttpResponse } from 'msw';
 import type { components } from '@/generated/api';
 
-// 本地 Mock 后台作业与站内消息，按账号隔离存储于 sessionStorage
-// 首次访问时预置示例数据：运行中导出（40 秒后完成并推送站内消息）、失败导入与已完成作业
+// 本地 Mock 作业与站内消息，按账号存于 sessionStorage；首次访问预置示例数据（40s 完成导出）
 
 type Job = components['schemas']['BackgroundJobItem'];
 type Message = components['schemas']['SiteMessageItem'];
@@ -104,7 +103,7 @@ function seed(): Inbox {
   };
 }
 
-// 按已耗时推进运行中作业进度，完成后向提交人发送站内消息（与真实后端行为一致）
+// 按耗时推进运行中作业，完成后推送站内消息
 function advance(inbox: Inbox): void {
   for (const item of inbox.jobs) {
     if (item.status !== 'Running' || item.startedAt === null) {
@@ -167,7 +166,6 @@ const notFound = (): Response =>
     { status: 404, headers: { 'Content-Type': 'application/problem+json' } },
   );
 
-// 未读优先，同状态按发送时间倒序
 const ordered = (messages: Message[]): Message[] =>
   [...messages].sort((a, b) => Number(a.isRead) - Number(b.isRead) || b.sentAt.localeCompare(a.sentAt));
 

@@ -42,7 +42,6 @@ internal static class AuditFilters
         return TargetFilter(resourceType, resourceId) is { } targets ? db.WithTarget(audits, targets) : audits;
     }
 
-    // 类型和 ID 可单独筛选，未指定的字段不写入条件
     private static string? TargetFilter(string? resourceType, Guid? resourceId)
     {
         if (resourceType is not { Length: > 0 } && resourceId is null)

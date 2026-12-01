@@ -2,7 +2,6 @@ import { inject, provide, type InjectionKey, type Ref } from 'vue';
 
 export interface MenuContext {
   activeKey: Readonly<Ref<string | null>>;
-  /** 当前活动页面所属的各级祖先目录键集合 */
   activeAncestors: Readonly<Ref<ReadonlySet<string>>>;
   openKeys: Readonly<Ref<ReadonlySet<string>>>;
   collapsed: Readonly<Ref<boolean>>;

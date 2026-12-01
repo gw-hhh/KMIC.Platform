@@ -7,7 +7,7 @@ import { useNavigate } from '@/platform/routing';
 const navigate = useNavigate();
 const canCreate = useCan(Permissions.Sample.Specimen.Create);
 const ids = ['SP-001', 'SP-002', 'SP-003'];
-// 生成足够行以撑出滚动条，用于验证切换标签页后滚动位置与焦点的恢复
+// 撑出滚动条，验证切回标签页后恢复滚动位置与焦点
 const rows = Array.from({ length: 40 }, (_, i) => `示例记录 ${String(i + 1)}`);
 </script>
 

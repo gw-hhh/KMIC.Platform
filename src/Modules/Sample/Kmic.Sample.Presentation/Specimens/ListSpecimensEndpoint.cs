@@ -13,7 +13,7 @@ internal sealed class ListSpecimensEndpoint : IEndpoint
             .Sends<ListSpecimensQuery>()
             .Sortable(SpecimenSort.Map)
             .WithSummary("查询示例列表")
-            .WithDescription("分页返回当前用户有权查看的示例，越界页码返回空列表。每页条数须为 1～200，否则返回 400。");
+            .WithDescription("仅返回有权查看的示例，越界页返回空；pageSize 须为 1～200，否则 400");
 
     private static async Task<IResult> HandleAsync([AsParameters] ListSpecimensRequest request, IQuerySender sender, CancellationToken ct)
     {

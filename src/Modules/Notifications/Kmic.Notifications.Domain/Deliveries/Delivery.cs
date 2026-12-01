@@ -4,7 +4,7 @@ using Kmic.Notifications.Domain.Notifications;
 
 namespace Kmic.Notifications.Domain.Deliveries;
 
-/// <summary>单收件人单渠道的通知投递记录；渲染结果随记录保存，重试不受后续模板修改影响</summary>
+/// <summary>单收件人单渠道投递记录；保存渲染快照，重试不受模板修改影响</summary>
 public sealed class Delivery : AggregateRoot<DeliveryId>
 {
     private Delivery(
@@ -139,7 +139,7 @@ public sealed class Delivery : AggregateRoot<DeliveryId>
     /// </summary>
     public DeliverySkipReason? SkipReason { get; private set; }
 
-    // 聚合根仅负责初始入队、跳过与捕获三条创建路径；后续发送态流转与退避由 DeliveryStore 按租约令牌直接更新
+    // 聚合根仅负责创建路径；后续发送状态与退避由 DeliveryStore 按租约直接更新
 
     /// <summary>创建待发送的投递记录</summary>
     public static Delivery Queue(

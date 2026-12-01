@@ -14,6 +14,6 @@ internal sealed class ListRoutesEndpoint : IEndpoint
             .WithSummary("查询订阅路由")
             .WithDescription("返回订阅路由及当前心跳未过期且声明该订阅的构建清单，供终结前核对。");
 
-    private static async Task<IResult> HandleAsync([Description("状态编码，多值须重复参数名，未指定时查询全部状态")] string[]? status, IQuerySender sender, CancellationToken ct) =>
+    private static async Task<IResult> HandleAsync([Description("状态编码，多值须重复传参")] string[]? status, IQuerySender sender, CancellationToken ct) =>
         (await sender.SendAsync(new ListRoutesQuery(status), ct)).ToOk();
 }

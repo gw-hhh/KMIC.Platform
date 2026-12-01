@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using Kmic.BuildingBlocks.Application.Messaging;
 using Kmic.BuildingBlocks.Domain.Identifiers;
 using Kmic.BuildingBlocks.Presentation.Endpoints;
@@ -15,6 +14,6 @@ internal sealed class UpdateRoleEndpoint : IEndpoint
             .WithSummary("修改角色名称、说明和顺序")
             .WithDescription("修改受保护角色时，操作者的当前角色也必须受保护。");
 
-    private static async Task<IResult> HandleAsync([Description("角色 ID")] RoleId id, UpdateRoleRequest request, ICommandSender sender, CancellationToken ct) =>
+    private static async Task<IResult> HandleAsync(RoleId id, UpdateRoleRequest request, ICommandSender sender, CancellationToken ct) =>
         (await sender.SendAsync(new UpdateRoleCommand(id, request.ExpectedVersion, request.Name, request.Description, request.SortOrder), ct)).ToOk();
 }

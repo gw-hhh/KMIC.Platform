@@ -17,7 +17,7 @@ using Microsoft.Extensions.Options;
 
 namespace Kmic.Notifications.Application.Processing;
 
-/// <summary>按收件人与渠道展开通知发送请求，生成投递记录或站内消息，不直接调用外部渠道</summary>
+/// <summary>展开通知请求并生成投递记录或站内消息，不直接发外部渠道</summary>
 public sealed class NotificationProcessor(
     NotificationTemplateCatalog catalog,
     ITemplateRenderer renderer,

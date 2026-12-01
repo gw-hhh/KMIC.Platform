@@ -53,12 +53,7 @@ public static class CommonErrors
     public static readonly Error ResultUnknown =
         Error.Unavailable("Common.ResultUnknown", "无法确认操作是否成功，请刷新后确认");
 
-    /// <summary>
-    /// 依赖数据尚未同步就绪，稍后自动重试
-    /// </summary>
-    /// <remarks>
-    /// 供集成事件处理器使用；若返回其他业务错误将直接进入死信队列
-    /// </remarks>
+    /// <summary>依赖数据尚未同步就绪，稍后自动重试；仅供集成事件处理器使用，返回其他业务错误将进死信队列</summary>
     public static readonly Error NotReadyYet =
         Error.Unavailable("Common.NotReadyYet", "依赖数据尚未就绪，稍后自动重试");
 
@@ -68,7 +63,7 @@ public static class CommonErrors
 
     /// <summary>作业提交人已被禁用或已丧失执行权限</summary>
     public static readonly Error JobSubmitterUnavailable =
-        Error.Forbidden("Common.JobSubmitterUnavailable", "提交人已被禁用或已无此权限，作业未执行");
+        Error.Forbidden("Common.JobSubmitterUnavailable", "提交人已被禁用或失去权限，作业未执行");
 
     /// <summary>作业执行失败</summary>
     public static readonly Error JobFailed =
@@ -76,11 +71,11 @@ public static class CommonErrors
 
     /// <summary>作业已中断且无法续跑</summary>
     public static readonly Error JobInterrupted =
-        Error.Conflict("Common.JobInterrupted", "作业已中断，请重新提交（已完成部分将保留）");
+        Error.Conflict("Common.JobInterrupted", "作业已中断，请重新提交，已完成部分会保留");
 
     /// <summary>作业运行超时</summary>
     public static readonly Error JobTimedOut =
-        Error.Conflict("Common.JobTimedOut", "作业超时已停止，请缩小范围后重新提交（已完成部分将保留）");
+        Error.Conflict("Common.JobTimedOut", "作业超时已停止，请缩小范围后重新提交，已完成部分会保留");
 
     /// <summary>功能开关已关闭，对外统一返回资源不存在</summary>
     public static readonly Error FeatureDisabled =

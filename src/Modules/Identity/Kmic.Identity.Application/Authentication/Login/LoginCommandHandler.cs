@@ -40,7 +40,7 @@ public sealed class LoginCommandHandler(
         var failure = CheckCredentials(user, command.Password);
         if (failure is { } reason)
         {
-            // 对外统一返回 InvalidCredentials，具体失败原因仅记入安全事件，防止枚举账号状态
+            // 对外统一返回 InvalidCredentials，防止枚举账号状态
             await RecordFailureAsync(key, account, reason, command, now, cancellationToken);
             return IdentityErrors.InvalidCredentials;
         }

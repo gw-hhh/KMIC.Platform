@@ -153,7 +153,6 @@ function onClick(): void {
     transform: scale(1.2);
   }
 
-  // 选中项在悬停时保留激活态底色
   &:not(.is-active):hover {
     color: var(--kmic-sidebar-item-hover-color);
     background: var(--kmic-sidebar-accent);
@@ -169,7 +168,6 @@ function onClick(): void {
     background: var(--kmic-sidebar-item-active-background);
   }
 
-  // 活动页面所属目录仅高亮文字颜色，不添加背景底色
   &.is-active-group {
     color: var(--kmic-sidebar-group-active-color);
   }

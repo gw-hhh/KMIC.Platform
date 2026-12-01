@@ -2,7 +2,7 @@ using Kmic.BuildingBlocks.Application.Authorization;
 
 namespace Kmic.Configuration.Application;
 
-/// <summary>Configuration 模块管理权限点；字典查询及个人偏好读写仅需登录，不使用此处权限点</summary>
+/// <summary>Configuration 管理权限点；字典查询与个人偏好仅需登录</summary>
 [PermissionGroup("Configuration", "配置")]
 public static class ConfigurationPermissions
 {

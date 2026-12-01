@@ -104,7 +104,7 @@ public sealed class AuditLog : AggregateRoot<AuditLogId>
         ArgumentException.ThrowIfNullOrWhiteSpace(action);
         ArgumentException.ThrowIfNullOrWhiteSpace(origin);
         ArgumentNullException.ThrowIfNull(traceId);
-        // Targets（操作对象 JSON 数组，含 resourceType/resourceId 供 JSONB 包含筛选）、Changes 与 Details 均由上游序列化，此处仅校验非空白
+        // Targets/Changes/Details 由上游序列化，此处仅校验非空白
         ArgumentException.ThrowIfNullOrWhiteSpace(targets);
         ArgumentException.ThrowIfNullOrWhiteSpace(changes);
         ArgumentException.ThrowIfNullOrWhiteSpace(details);

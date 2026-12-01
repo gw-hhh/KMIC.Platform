@@ -10,26 +10,24 @@ export type CommandResult<Data> = { ok: true; data: Data } | { ok: false; error:
 export interface CommandHandle<Input, Data> {
   readonly state: Readonly<Ref<CommandState>>;
   readonly error: Readonly<Ref<KmicError | null>>;
-  /** 处于结果未知状态，可使用原幂等键与冻结的请求内容重发确认 */
+  /** 结果未知且有幂等键时可重发确认 */
   readonly canConfirm: ComputedRef<boolean>;
-  /** 发起提交；若正处于保存中则返回当前在途请求的 Promise */
+  /** 发起提交；在途时复用当前请求 */
   run(input: Input): Promise<CommandResult<Data>>;
-  /** 结果未知时以原幂等键重发确认；若服务端已处理，将重放首次结果 */
+  /** 结果未知时以原幂等键重发确认 */
   confirm(): Promise<CommandResult<Data>>;
-  /** 用户核对结果后放弃本次提交，重置为初始状态 */
   reset(): void;
 }
 
 export interface CommandRunnerOptions<Input, Data> {
   def: CommandDef<Input, Data>;
   api: ApiClient;
-  /** 提交成功后的回调，用于使关联查询缓存失效 */
   onSucceeded?: (data: Data) => void;
   newId?: () => string;
   sleep?: (ms: number) => Promise<void>;
 }
 
-/** 服务端返回 409 Common.RequestInProgress 时的重试退避间隔，单位毫秒 */
+/** 409 处理中重试退避（毫秒） */
 export const inProgressDelays = [1000, 2000, 4000, 4000, 4000] as const;
 
 const unconfirmed = (): KmicError =>
@@ -38,12 +36,11 @@ const unconfirmed = (): KmicError =>
 const nothingToConfirm = (): KmicError => new KmicError({ kind: 'client', message: '没有需要确认的提交' });
 
 interface Intent<Input> {
-  /** 首次发送时深拷贝冻结，避免后续表单修改影响重试载荷 */
   input: Input;
   idempotencyKey: string | undefined;
 }
 
-/** 管理单次提交意图的生命周期：幂等键、载荷冻结与结果未知后的重发确认 */
+/** 管理命令提交、幂等重试与待确认重发 */
 export function createCommandRunner<Input, Data>(
   options: CommandRunnerOptions<Input, Data>,
 ): CommandHandle<Input, Data> {
@@ -59,7 +56,7 @@ export function createCommandRunner<Input, Data>(
   const canConfirm = computed(() => state.value === 'unknown' && intent?.idempotencyKey !== undefined);
 
   function run(input: Input): Promise<CommandResult<Data>> {
-    // 在途期间复用同一 Promise 防双击重复提交；上次结果待确认前禁止发起新提交，避免覆盖未核实的写操作
+    // 防双击并发；上次结果待确认前禁止新提交
     if (inflight !== null) {
       return inflight;
     }
@@ -112,7 +109,7 @@ export function createCommandRunner<Input, Data>(
           state.value = 'failed';
           throw caught;
         }
-        // 409 Common.RequestInProgress 表示同幂等键的首次请求仍在执行，按退避间隔复用原键轮询结果
+        // 同幂等键仍在执行时按退避间隔复用原键轮询
         const delay = inProgressDelays[retry];
         if (caught.code === 'Common.RequestInProgress' && delay !== undefined) {
           await sleep(delay);
@@ -120,7 +117,7 @@ export function createCommandRunner<Input, Data>(
         }
         error.value = caught;
         if (caught.outcome === 'unknown') {
-          // 保留冻结的 intent 以便 confirm() 原样重发；未启用幂等键时 canConfirm 为 false，需人工核对后 reset()
+          // 保留冻结 intent 供 confirm() 重发；无幂等键时需人工核对后 reset()
           state.value = 'unknown';
         } else {
           intent = null;
@@ -134,7 +131,7 @@ export function createCommandRunner<Input, Data>(
   return { state: readonly(state), error: readonly(error), canConfirm, run, confirm, reset };
 }
 
-// 深拷贝并剥离 Vue 响应式代理，避免后续表单改动污染待确认重发的原始载荷
+// 深拷贝剥离响应式代理，防表单改动污染重发载荷
 function freeze<T>(input: T): T {
   return input === undefined ? input : (JSON.parse(JSON.stringify(input)) as T);
 }

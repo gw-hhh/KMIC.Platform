@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using Kmic.BuildingBlocks.Application.Messaging;
 using Kmic.BuildingBlocks.Domain.Identifiers;
 using Kmic.BuildingBlocks.Presentation.Endpoints;
@@ -13,8 +12,8 @@ internal sealed class DisableOrgUnitEndpoint : IEndpoint
         group.MapPost("/org-units/{id}/disable", HandleAsync)
             .Sends<DisableOrgUnitCommand>()
             .WithSummary("停用组织单元")
-            .WithDescription("存在启用的下级或启用的所属用户时，返回 409 Identity.OrgUnitInUse。根单元不能停用。");
+            .WithDescription("存在启用下级或启用用户时返回 409（Identity.OrgUnitInUse），根单元不可停用");
 
-    private static async Task<IResult> HandleAsync([Description("组织单元 ID")] OrgUnitId id, OrgUnitVersionRequest request, ICommandSender sender, CancellationToken ct) =>
+    private static async Task<IResult> HandleAsync(OrgUnitId id, OrgUnitVersionRequest request, ICommandSender sender, CancellationToken ct) =>
         (await sender.SendAsync(new DisableOrgUnitCommand(request.ExpectedVersion, id), ct)).ToOk();
 }

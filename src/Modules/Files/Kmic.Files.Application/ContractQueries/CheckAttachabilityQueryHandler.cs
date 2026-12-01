@@ -14,7 +14,7 @@ public sealed class CheckAttachabilityQueryHandler(IFilesQueryDb db) : IQueryHan
         var ids = query.FileIds.Select(StoredFileId.From).ToList();
         var uploader = UserId.From(query.UploaderId);
         var bySystem = uploader == UserId.System;
-        // Detached 保留期内允许重新关联；Available 须由原上传人关联，系统身份可关联无上传人的生成文件
+        // Detached 保留期内可重关联；Available 限原上传人或系统生成文件
         var rows = await db.Files
             .Where(f => ids.Contains(f.Id)
                 && (f.Status == StoredFileStatus.Detached

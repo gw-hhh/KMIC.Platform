@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// 偏好设置开关行组件：支持点击整行切换，参考 Vben 的 SwitchItem（MIT）
+// 整行可点开关，参考 Vben SwitchItem（MIT）
 import { Switch } from 'antdv-next';
 
 const { label, checked } = defineProps<{ label: string; checked: boolean }>();

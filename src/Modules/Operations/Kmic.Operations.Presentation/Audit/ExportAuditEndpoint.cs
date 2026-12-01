@@ -11,7 +11,7 @@ internal sealed class ExportAuditEndpoint : IEndpoint
         group.MapPost("/audit/exports", HandleAsync)
             .Sends<ExportAuditCommand>()
             .WithSummary("导出审计记录")
-            .WithDescription("按与列表相同的筛选条件异步导出 CSV，返回 202 与 jobId，Location 响应头指向下载地址。行数超限时作业失败，须缩小时间范围重试。");
+            .WithDescription("按列表同条件异步导出 CSV，返回 202、jobId 与 Location 下载地址；超限失败须缩小时间重试");
 
     private static async Task<IResult> HandleAsync(ExportAuditRequest request, ICommandSender sender, CancellationToken ct) =>
         (await sender.SendAsync(

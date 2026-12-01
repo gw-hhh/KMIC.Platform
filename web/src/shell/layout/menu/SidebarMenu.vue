@@ -37,7 +37,7 @@ const activeAncestors = computed(() => {
   return chain;
 });
 
-// 自动展开当前页面所属目录，待展开动画完成后将活动菜单项平滑滚动至可视区居中
+// 展开所属目录后，延时将活动菜单滚动居中
 const scrollDelay = 320;
 let scrollTimer: ReturnType<typeof setTimeout> | undefined;
 

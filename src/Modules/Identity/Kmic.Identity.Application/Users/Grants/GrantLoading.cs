@@ -24,7 +24,7 @@ internal static class GrantLoading
         IAccessContext access,
         CancellationToken ct)
     {
-        // 收回前须先加串行锁（与禁用用户共用），防止并发收回或禁用清空最后一位可登录的受保护角色持有人
+        // 收回前加串行锁（与禁用用户共用），防并发清空最后受保护持有人
         if (action == GrantAction.Revoke)
         {
             await users.LockProtectedHolderChecksAsync(ct);

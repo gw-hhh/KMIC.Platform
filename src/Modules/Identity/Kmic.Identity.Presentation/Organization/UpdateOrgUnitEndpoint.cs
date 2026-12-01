@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using Kmic.BuildingBlocks.Application.Messaging;
 using Kmic.BuildingBlocks.Domain.Identifiers;
 using Kmic.BuildingBlocks.Presentation.Endpoints;
@@ -14,6 +13,6 @@ internal sealed class UpdateOrgUnitEndpoint : IEndpoint
             .Sends<UpdateOrgUnitCommand>()
             .WithSummary("修改组织单元的名称与编码");
 
-    private static async Task<IResult> HandleAsync([Description("组织单元 ID")] OrgUnitId id, UpdateOrgUnitRequest request, ICommandSender sender, CancellationToken ct) =>
+    private static async Task<IResult> HandleAsync(OrgUnitId id, UpdateOrgUnitRequest request, ICommandSender sender, CancellationToken ct) =>
         (await sender.SendAsync(new UpdateOrgUnitCommand(request.ExpectedVersion, id, request.Name, request.Code), ct)).ToOk();
 }

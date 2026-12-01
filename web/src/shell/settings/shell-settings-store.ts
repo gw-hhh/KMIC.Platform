@@ -19,7 +19,7 @@ const saveDelayMs = 1000;
 
 type Mode = ShellSettings['appearance']['mode'];
 
-/** 外壳偏好状态管理：变更即时生效并防抖 1 秒同步至服务端；同时缓存于本地以消除首屏默认主题闪烁 */
+/** 外壳偏好：变更即时生效、防抖 1s 同步，本地缓存防首屏闪烁 */
 export const useShellSettingsStore = defineStore('shellSettings', () => {
   const api = useApi();
   const currentUser = useCurrentUserStore();
@@ -60,12 +60,11 @@ export const useShellSettingsStore = defineStore('shellSettings', () => {
       if (!(error instanceof KmicError)) {
         throw error;
       }
-      // 持久化失败时不回滚当前预览状态，仅展示失败提示
       saveFailed.value = true;
     }
   }, saveDelayMs);
 
-  // 未登录状态（如在登录页切换深浅模式）仅写入本地缓存
+  // 未登录时仅存本地缓存
   function update(change: (draft: ShellSettings) => void): void {
     const draft = structuredClone(toRaw(settings.value));
     change(draft);
@@ -77,7 +76,6 @@ export const useShellSettingsStore = defineStore('shellSettings', () => {
     }
   }
 
-  /** 切换深浅模式，并以点击坐标为圆心触发扩散过渡 */
   async function toggleMode(origin: { x: number; y: number }): Promise<void> {
     const next = resolvedMode.value === 'dark' ? 'light' : 'dark';
     await switchWithRipple(
@@ -102,7 +100,6 @@ export const useShellSettingsStore = defineStore('shellSettings', () => {
         writeCache(userId, settings.value);
       }
     } catch (error) {
-      // 远程读取失败时保留本地缓存配置
       if (!(error instanceof KmicError)) {
         throw error;
       }
@@ -128,7 +125,7 @@ function readCache(userId: string | null): ShellSettings {
     raw = undefined;
   }
   const settings = parseShellSettings(raw);
-  // 首次未登录且无匿名缓存时，沿用本机上次记录的深浅模式，避免登录页回退为默认浅色造成闪烁
+  // 未登录无缓存时沿用上次深浅模式，防登录页闪烁
   return raw === undefined && userId === null
     ? { ...settings, appearance: { ...settings.appearance, mode: readLastMode() } }
     : settings;
@@ -138,7 +135,6 @@ function writeCache(userId: string | null, settings: ShellSettings): void {
   try {
     localStorage.setItem(cacheKey(userId), JSON.stringify(serializeShellSettings(settings)));
   } catch {
-    // 本地存储不可用时静默忽略
   }
 }
 
@@ -155,6 +151,5 @@ function writeLastMode(mode: Mode): void {
   try {
     localStorage.setItem(lastModeKey, mode);
   } catch {
-    // 本地存储不可用时静默忽略
   }
 }

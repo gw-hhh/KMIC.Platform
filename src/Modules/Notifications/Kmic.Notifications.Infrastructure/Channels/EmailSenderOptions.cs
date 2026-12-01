@@ -20,7 +20,7 @@ public sealed class EmailSenderOptions
     [Range(1, 65535)]
     public int Port { get; init; } = 587;
 
-    /// <summary>连接加密方式：StartTls、SslOnConnect 或 None；None 不加密，仅用于内网测试</summary>
+    /// <summary>加密方式：StartTls、SslOnConnect 或 None（仅内网测试）</summary>
     [Required]
     public string Security { get; init; } = "StartTls";
 

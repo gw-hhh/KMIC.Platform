@@ -1,7 +1,6 @@
 namespace Kmic.Configuration.Contracts;
 
-/// <summary>供其他模块读取字典快照或校验字典项是否可选</summary>
-/// <remarks>不校验权限，底层查询失败时抛出异常</remarks>
+/// <summary>读取字典快照或校验字典项；不校验权限，查询失败时抛异常</summary>
 public interface IDictionaries
 {
     /// <summary>读取指定类型的字典快照</summary>

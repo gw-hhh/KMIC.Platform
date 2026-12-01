@@ -2,8 +2,8 @@ import { http, HttpResponse } from 'msw';
 import type { PermissionCode } from '@/generated/permissions';
 import { inboxHandlers } from './inbox';
 
-// 本地 Mock 接口，会话状态持久化于 sessionStorage
-// 测试账号：admin（双角色）、sales、viewer、newbie（需首次修改密码）、norole（当前角色失效）；密码任意，输入 wrong 时返回登录失败
+// 本地 Mock 接口，会话持久化于 sessionStorage
+// 账号：admin、sales、viewer、newbie（首登改密）、norole（角色失效）；密码 wrong 失败
 
 interface Role {
   id: string;
@@ -68,7 +68,6 @@ function tokens(account: string, mustChangePassword: boolean): Response {
   });
 }
 
-// 令牌与当前账号不符时按未登录处理
 function authorize(request: Request): MockState | null {
   const state = readState();
   return state !== null && request.headers.get('Authorization') === `Bearer mock.${state.account}` ? state : null;
@@ -84,7 +83,7 @@ export const handlers = [
     const role = roles[account.roleKeys[0] ?? 'viewer'];
     const state: MockState = {
       account: body.account,
-      // 模拟当前角色已从可用角色列表中移除
+      // 模拟当前角色已被移除
       roleId: body.account === 'norole' ? 'r-gone' : (role?.id ?? 'r-viewer'),
       mustChangePassword: body.account === 'newbie',
       hasPassword: true,

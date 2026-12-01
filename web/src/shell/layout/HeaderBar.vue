@@ -44,7 +44,6 @@ const roleMenu = computed<MenuProps>(() => ({
   },
 }));
 
-// 点击上级面包屑时跳转至其下首个页面
 function targetOf(crumb: CrumbView): string | undefined {
   return crumb.routeName ?? crumb.pages[0]?.routeName;
 }
@@ -209,7 +208,6 @@ function onToggleTheme(event: MouseEvent): void {
   }
 }
 
-// 切换页面时新面包屑斜向滑入，旧面包屑直接移除
 .breadcrumb-enter-active {
   transition:
     transform 0.4s cubic-bezier(0.76, 0, 0.24, 1),

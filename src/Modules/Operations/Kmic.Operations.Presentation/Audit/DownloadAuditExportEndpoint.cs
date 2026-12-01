@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using Kmic.BuildingBlocks.Application.Messaging;
 using Kmic.BuildingBlocks.Presentation.Endpoints;
 using Kmic.BuildingBlocks.Presentation.Http;
@@ -12,9 +11,9 @@ internal sealed class DownloadAuditExportEndpoint : IEndpoint
         group.MapGet("/audit/exports/{jobId}/file", HandleAsync)
             .Sends<GetAuditExportFileQuery>()
             .WithSummary("下载审计导出文件")
-            .WithDescription("下载审计导出文件并记录读取审计，下载他人导出还须具备作业管理权限。作业未完成时返回可重试的 409，失败或已取消返回 422，不存在或无权返回 404。");
+            .WithDescription("记读取审计，下载他人导出须作业管理权限；未完成返回可重试 409，失败/取消 422，无权或不存在 404");
 
-    private static async Task<IResult> HandleAsync([Description("导出作业 ID")] Guid jobId, IQuerySender sender, CancellationToken ct)
+    private static async Task<IResult> HandleAsync(Guid jobId, IQuerySender sender, CancellationToken ct)
     {
         var result = await sender.SendAsync(new GetAuditExportFileQuery(jobId), ct);
         return result.IsSuccess ? FileResults.Stream(result.Value, inline: false) : result.ToOk();

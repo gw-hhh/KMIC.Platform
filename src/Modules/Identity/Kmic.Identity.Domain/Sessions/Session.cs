@@ -66,9 +66,6 @@ public sealed class Session : AggregateRoot<SessionId>
     /// <summary>
     /// 刷新令牌或模拟会话到期时间
     /// </summary>
-    /// <remarks>
-    /// 模拟会话里是会话到期时间
-    /// </remarks>
     public DateTimeOffset RefreshExpiresAt { get; private set; }
 
     /// <summary>

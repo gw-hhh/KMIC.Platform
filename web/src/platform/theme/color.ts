@@ -8,7 +8,7 @@ export function formatHsl({ h, s, l }: Hsl): string {
   return `hsl(${String(h)} ${String(s)}% ${String(l)}%)`;
 }
 
-/** 格式化带透明度的 HSL 颜色值，percent 取值范围为 0～100 */
+/** percent 取值 0～100 */
 export function formatHslAlpha({ h, s, l }: Hsl, percent: number): string {
   return `hsl(${String(h)} ${String(s)}% ${String(l)}% / ${String(percent)}%)`;
 }

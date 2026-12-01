@@ -1,6 +1,6 @@
 namespace Kmic.Notifications.Contracts;
 
-/// <summary>通知收件人；系统内用户仅需传 UserId，联系方式由 Identity 模块查询</summary>
+/// <summary>通知收件人；系统内用户传 UserId 即可，无需联系方式</summary>
 /// <param name="UserId">用户 ID</param>
 /// <param name="Email">外部收件人邮箱</param>
 /// <param name="Phone">外部收件人手机号</param>

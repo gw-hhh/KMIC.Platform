@@ -8,6 +8,6 @@ public interface INotificationRepository : IRepository<Notification, Notificatio
     /// <summary>指定来源消息是否已处理</summary>
     Task<bool> ExistsForAsync(Guid sourceMessageId, CancellationToken ct);
 
-    /// <summary>删除已无关联投递且创建时间早于 <paramref name="createdBefore" /> 的发送请求，返回删除条数</summary>
+    /// <summary>删除无关联投递且早于指定时间的请求，返回删除条数</summary>
     Task<int> PurgeAsync(DateTimeOffset createdBefore, CancellationToken ct);
 }

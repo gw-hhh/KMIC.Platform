@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using Kmic.BuildingBlocks.Application.Messaging;
 using Kmic.BuildingBlocks.Domain.Identifiers;
 using Kmic.BuildingBlocks.Presentation.Endpoints;
@@ -13,8 +12,8 @@ internal sealed class GetUserEndpoint : IEndpoint
         group.MapGet("/users/{id}", HandleAsync)
             .Sends<GetUserQuery>()
             .WithSummary("查询用户详情")
-            .WithDescription("返回用户资料、角色授予及组织锚点、登录限制截止时间、有效会话数、版本号和当前用户的可用操作。");
+            .WithDescription("含资料、角色授予与组织锚点、登录限制截止时间、有效会话数、版本号及可用操作");
 
-    private static async Task<IResult> HandleAsync([Description("用户 ID")] UserId id, IQuerySender sender, CancellationToken ct) =>
+    private static async Task<IResult> HandleAsync(UserId id, IQuerySender sender, CancellationToken ct) =>
         (await sender.SendAsync(new GetUserQuery(id), ct)).ToOk();
 }

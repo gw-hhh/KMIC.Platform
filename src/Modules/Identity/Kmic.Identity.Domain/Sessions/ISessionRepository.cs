@@ -11,6 +11,6 @@ public interface ISessionRepository : IRepository<Session, SessionId>
     /// <summary>查询涉及指定用户的未作废会话，包含其发起的模拟会话</summary>
     Task<IReadOnlyList<Session>> ListActiveInvolvingAsync(UserId userId, CancellationToken ct);
 
-    /// <summary>删除绝对到期或作废时间早于 <paramref name="before" /> 的会话及其刷新令牌，返回删除数量</summary>
+    /// <summary>删除早于指定时间到期或作废的会话及刷新令牌，返回删除数</summary>
     Task<int> PurgeEndedAsync(DateTimeOffset before, CancellationToken ct);
 }

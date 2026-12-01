@@ -10,7 +10,7 @@ export interface Tab {
   readonly params: RouteParams;
   readonly instance: string | null;
   readonly pinned: boolean;
-  /** 页面重载代次，递增后可强制重建 KeepAlive 实例 */
+  /** 重载代次，递增以重建 KeepAlive 实例 */
   readonly generation: number;
 }
 
@@ -23,19 +23,16 @@ export interface LeaveReport {
 export interface WorkspaceOptions {
   router: Router;
   catalog: RouteCatalog;
-  /** 首页路由名称，默认固定且不可关闭 */
   homeRouteName: string;
   epoch: () => number;
   maxTabs: () => number;
-  /** 存在未保存或保存中状态时的离开确认回调，返回 true 表示确认离开 */
   confirmLeave: (reports: readonly LeaveReport[]) => Promise<boolean>;
-  /** 标签页达到上限时的替换确认回调；candidate 为建议关闭的候选标签 */
+  /** 达上限时的替换确认；candidate 为建议关闭的候选 */
   confirmReplace: (candidate: { key: string; title: string } | null) => Promise<boolean>;
   storage: TabStorage | null;
   userId: () => string | null;
 }
 
-/** 工作区多标签状态管理接口；所有标签页变更均须经由该接口执行 */
 export interface Workspace {
   readonly tabs: ComputedRef<readonly Tab[]>;
   readonly activeKey: ComputedRef<string | null>;
@@ -46,13 +43,13 @@ export interface Workspace {
   close(key: string): Promise<boolean>;
   closeMany(keys: readonly string[]): Promise<boolean>;
   togglePin(key: string): void;
-  /** 调整标签页顺序，仅允许在固定区或非固定区各自内部移动 */
+  /** 调序，仅限固定区或非固定区内部 */
   move(from: number, to: number): void;
   reload(key: string): Promise<boolean>;
-  /** 身份代际变更后，递增无未保存变更页面的 generation 以重建实例 */
+  /** epoch 变更后重建无未保存改动的页面 */
   onEpochChange(): void;
   canLeaveAll(): Promise<boolean>;
-  /** 导航前置校验，检查标签上限并协商替换候选页，返回 false 时中止跳转 */
+  /** 导航前校验标签上限并协商替换，返回 false 中止 */
   beforeNavigate(to: RouteLocationNormalized): Promise<boolean>;
   commit(to: RouteLocationNormalized): void;
   reset(): void;
@@ -69,7 +66,7 @@ export function createWorkspace(options: WorkspaceOptions): Workspace {
     activeKey: null,
     visited: [],
   });
-  // 使用 shallowRef 持有 Map 并在增删时替换引用，避免深度代理 PageInstance 内部状态
+  // shallowRef 持有 Map，避免深度代理 PageInstance
   const pages = shallowRef(new Map<string, PageInstance>());
 
   const statusOf = (key: string): LeaveStatus => pages.value.get(key)?.leaveStatus.value ?? 'free';
@@ -118,7 +115,6 @@ export function createWorkspace(options: WorkspaceOptions): Workspace {
     saveStoredTabs(options.storage, userId, stored);
   }
 
-  // 固定标签始终排在非固定标签之前，保持分区有序
   function insert(tab: Tab): void {
     const firstUnpinned = state.tabs.findIndex((t) => !t.pinned);
     if (tab.pinned && firstUnpinned !== -1) {
@@ -141,7 +137,7 @@ export function createWorkspace(options: WorkspaceOptions): Workspace {
     if (!(await options.confirmLeave(reports))) {
       return false;
     }
-    // 仅放行确认弹窗中涵盖的标签页，防止确认期间新增脏状态被误关闭
+    // 仅放行已确认的标签，防确认期间新增脏状态被误关
     const confirmed = new Set(reports.map((report) => report.key));
     return keys.every((key) => confirmed.has(key) || statusOf(key) === 'free');
   }
@@ -153,7 +149,6 @@ export function createWorkspace(options: WorkspaceOptions): Workspace {
     }
   }
 
-  // 关闭当前活动标签后，优先切回最近访问的存活标签，否则回退至首页
   async function leaveClosedActive(closedKey: string): Promise<void> {
     const previous = [...state.visited]
       .reverse()
@@ -242,7 +237,7 @@ export function createWorkspace(options: WorkspaceOptions): Workspace {
     },
 
     onEpochChange() {
-      // 切换角色后重建无未保存改动的页面以刷新数据；有未保存或待确认状态的页面保留原实例，避免丢失用户输入
+      // 重建无改动页以刷新数据，有未保存或待确认状态的保留原实例
       state.tabs = state.tabs.map((tab) => {
         if (statusOf(tab.key) !== 'free') {
           return tab;
@@ -259,7 +254,6 @@ export function createWorkspace(options: WorkspaceOptions): Workspace {
       if (target === null || state.tabs.some((t) => t.key === target.key) || state.tabs.length < options.maxTabs()) {
         return true;
       }
-      // 优先建议关闭最久未访问、未固定且无未保存变更的标签页
       const replaceable = (t: Tab | undefined): t is Tab => t !== undefined && !t.pinned && statusOf(t.key) === 'free';
       const candidate =
         state.visited.map((key) => state.tabs.find((t) => t.key === key)).find(replaceable) ??

@@ -7,12 +7,10 @@ using Kmic.Configuration.Domain.Preferences;
 
 namespace Kmic.Configuration.Application.Preferences;
 
-// 可读写的偏好主体，来自目录声明或偏好族
 internal sealed record PreferenceSubject(string Key, string DisplayName, PreferenceLayers Layers, PreferenceDefinition? Definition)
 {
     public bool IsFamily => Definition is null;
 
-    // 优先匹配目录声明，其次匹配偏好族
     public static Result<PreferenceSubject> Find(PreferenceCatalog catalog, string key)
     {
         ArgumentNullException.ThrowIfNull(catalog);
@@ -35,7 +33,6 @@ internal sealed record PreferenceSubject(string Key, string DisplayName, Prefere
         return Layers.HasFlag(ToFlag(layer)) ? Result.Success() : ConfigurationErrors.PreferenceLayerNotAllowed;
     }
 
-    // 已声明偏好按类型校验并重序列化，偏好族只检查 JSON 对象格式与字节上限
     public Result<string> Normalize(JsonElement value, int familyMaxKb)
     {
         if (Definition is { } definition)
@@ -55,7 +52,6 @@ internal sealed record PreferenceSubject(string Key, string DisplayName, Prefere
             : json;
     }
 
-    // 返回允许设置的层，按优先级由高到低排列
     public IReadOnlyList<PreferenceLayer> LayerList() =>
         [.. PreferenceLayer.All.Where(l => Layers.HasFlag(ToFlag(l))).OrderByDescending(ToFlag)];
 

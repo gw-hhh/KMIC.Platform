@@ -63,7 +63,7 @@ export function buildCssVariables(appearance: Appearance, runtime: ThemeRuntime)
     '--kmic-color-foreground': formatHsl(colors.foreground),
     '--kmic-color-muted-foreground': formatHsl(colors.mutedForeground),
     '--kmic-color-muted': formatHsl(colors.muted),
-    // 活动标签页：浅色主题为主色文字配淡色底，深色主题为白字配灰底
+    // 活动标签：浅色用主色，深色用灰底白字
     '--kmic-tab-active-color': runtime.resolvedMode === 'dark' ? formatHsl(colors.accentForeground) : primary,
     '--kmic-tab-active-background':
       runtime.resolvedMode === 'dark' ? formatHsl(colors.accent) : `color-mix(in srgb, ${primary} 15%, transparent)`,
@@ -83,19 +83,18 @@ export function buildCssVariables(appearance: Appearance, runtime: ThemeRuntime)
     '--kmic-sidebar-foreground': formatHsl(sidebar.foreground),
     '--kmic-sidebar-accent': formatHsl(sidebar.accent),
     '--kmic-sidebar-accent-hover': formatHsl(sidebar.accentHover),
-    // 侧栏选中项：浅色模式下为主色文字配淡色底，深色模式下为白字配灰底
+    // 侧栏选中：浅色用主色，深色用灰底白字
     '--kmic-sidebar-item-color': sidebarDark
       ? formatHslAlpha(sidebar.foreground, 80)
       : formatHsl(sidebar.accentForeground),
     '--kmic-sidebar-item-hover-color': formatHsl(sidebar.accentForeground),
-    // 侧栏底部按钮等次要图标颜色
     '--kmic-sidebar-muted-color': formatHslAlpha(sidebar.foreground, 60),
     '--kmic-sidebar-item-active-color': sidebarDark ? formatHsl(sidebar.accentForeground) : primary,
     '--kmic-sidebar-item-active-background': sidebarDark
       ? formatHsl(sidebar.accent)
       : `color-mix(in srgb, ${primary} 15%, transparent)`,
     '--kmic-sidebar-group-active-color': sidebarDark ? formatHsl(sidebar.accentForeground) : primary,
-    // 图标栏菜单项：浅色模式下选中为主色实底，深色模式下与悬停态一致为灰底白字
+    // 图标栏：浅色选中用主色实底，深色与悬停同为灰底白字
     '--kmic-column-item-hover-color': sidebarDark ? formatHsl(sidebar.accentForeground) : primary,
     '--kmic-column-item-hover-background': formatHsl(sidebarDark ? sidebar.accent : sidebar.accentHover),
     '--kmic-column-item-active-background': sidebarDark ? formatHsl(sidebar.accent) : primary,

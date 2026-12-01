@@ -11,7 +11,7 @@ internal sealed class GetMessageSummaryEndpoint : IEndpoint
         group.MapGet("/messages/summary", HandleAsync)
             .Sends<GetMessageSummaryQuery>()
             .WithSummary("查询各模块的消息积压")
-            .WithDescription("汇总各模块发件箱与收件箱订阅的积压、死信及阻塞顺序键数。标记为 isRetiring 的订阅产生积压属正常现象，建议与普通订阅分开告警。");
+            .WithDescription("含收发件箱积压、死信与阻塞顺序键数；isRetiring 订阅积压属正常，建议分开告警");
 
     private static async Task<IResult> HandleAsync(IQuerySender sender, CancellationToken ct) =>
         (await sender.SendAsync(new GetMessageSummaryQuery(), ct)).ToOk();

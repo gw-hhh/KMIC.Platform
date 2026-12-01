@@ -107,7 +107,6 @@ async function runMenuAction(action: string, tab: Tab, index: number): Promise<v
 const activeTab = computed(() => tabs.value.find((tab) => tab.key === workspace.activeKey.value));
 
 function onMouseDown(event: MouseEvent, tab: Tab): void {
-  // 鼠标中键关闭标签页
   if (event.button === 1 && !tab.pinned) {
     event.preventDefault();
     void workspace.close(tab.key);
@@ -152,7 +151,6 @@ function onWheel(event: WheelEvent): void {
   }
 }
 
-// 自动将当前活动标签页滚动至可视区域内
 watch(
   () => workspace.activeKey.value,
   async () => {
@@ -173,7 +171,7 @@ onMounted(() => {
       delay: 400,
       delayOnTouchOnly: true,
       draggable: '.tab',
-      // 固定标签不参与拖拽，也不允许普通标签拖入固定区
+      // 固定标签不参与拖拽，且禁止普通标签拖入
       filter: '.is-pinned',
       onMove: (event) => !event.related.classList.contains('is-pinned'),
       onEnd: (event) => {
@@ -181,7 +179,7 @@ onMounted(() => {
         if (oldIndex === undefined || newIndex === undefined || oldIndex === newIndex) {
           return;
         }
-        // 还原 Sortable 产生的 DOM 变更，统一交由工作区状态驱动视图排序
+        // 还原 Sortable DOM 变更，改由 workspace 状态驱动排序
         from.removeChild(item);
         from.insertBefore(item, from.children[oldIndex] ?? null);
         workspace.move(oldIndex, newIndex);
@@ -377,7 +375,6 @@ $gap: 7px;
   }
 }
 
-// 标签页增删时自左侧滑入滑出，其余标签页平滑位移让位
 .tab-slide-enter-active,
 .tab-slide-leave-active {
   transition:
@@ -453,7 +450,6 @@ $gap: 7px;
   }
 }
 
-// 关闭按钮常驻显示，固定贴合于标签内侧右端
 .extra {
   position: absolute;
   top: 50%;
@@ -649,7 +645,6 @@ $gap: 7px;
   }
 }
 
-// 轻快风格：底部主色指示线在悬停或激活时自左向右展开
 .style-brisk .tab {
   &::after {
     position: absolute;

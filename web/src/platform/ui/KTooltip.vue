@@ -9,7 +9,6 @@ const {
 } = defineProps<{
   title: string;
   placement?: TooltipProps['placement'];
-  /** 弹出面板打开时隐藏提示，避免遮挡 */
   disabled?: boolean;
 }>();
 </script>
