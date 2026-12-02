@@ -37,5 +37,6 @@ export function saveStoredTabs(storage: TabStorage, userId: string, tabs: readon
   try {
     storage.setItem(storageKey(userId), JSON.stringify(tabs));
   } catch {
+    // 忽略存储写入异常
   }
 }

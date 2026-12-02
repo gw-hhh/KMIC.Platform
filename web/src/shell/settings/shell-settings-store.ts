@@ -135,6 +135,7 @@ function writeCache(userId: string | null, settings: ShellSettings): void {
   try {
     localStorage.setItem(cacheKey(userId), JSON.stringify(serializeShellSettings(settings)));
   } catch {
+    // 忽略存储写入异常
   }
 }
 
@@ -151,5 +152,6 @@ function writeLastMode(mode: Mode): void {
   try {
     localStorage.setItem(lastModeKey, mode);
   } catch {
+    // 忽略存储写入异常
   }
 }

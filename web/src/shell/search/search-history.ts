@@ -23,6 +23,7 @@ export function saveSearchHistory(storage: HistoryStorage, userId: string, route
   try {
     storage.setItem(storageKey(userId), JSON.stringify(routeNames.slice(0, historyLimit)));
   } catch {
+    // 忽略存储写入异常
   }
 }
 
