@@ -19,7 +19,7 @@ import { confirmLeave, confirmReplace } from './workspace-dialogs';
 import './styles/global.scss';
 
 // pnpm dev 使用本地 Mock 服务，pnpm dev:api 连接真实后端
-const mock = import.meta.env.VITE_API_MODE === 'mock' ? await import('./dev') : null;
+const mock = import.meta.env.MODE === 'mock' || import.meta.env.VITE_API_MODE === 'mock' ? await import('./dev') : null;
 await mock?.startMock();
 
 const entries: readonly RouteEntry[] = [...shellRoutes, ...(mock?.demoRoutes ?? [])];
