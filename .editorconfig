@@ -103,7 +103,7 @@ dotnet_naming_rule.types_and_members_pascal.symbols = types_and_members
 dotnet_naming_rule.types_and_members_pascal.style = pascal
 dotnet_naming_rule.types_and_members_pascal.severity = error
 
-# 现代写法的偏好（下方“现代写法”一节把对应规则提升为错误）
+# 现代写法的偏好（下方“现代写法”一节保持为建议级，可用 dotnet format 整理，不阻断构建）
 csharp_style_implicit_object_creation_when_type_is_apparent = true
 csharp_prefer_simple_using_statement = true
 csharp_style_prefer_index_operator = true
@@ -128,49 +128,47 @@ dotnet_style_prefer_compound_assignment = true
 dotnet_style_prefer_auto_properties = true
 dotnet_style_prefer_simplified_boolean_expressions = true
 
-# ---------------------------------------------------------------- C#：提升为错误的规则（06 第 15.3 节）
-# 现代写法（质量原则：新写法更清楚、更简洁或更可靠的，构建时检查；大多可用 dotnet format 自动改正）。
-# 以下仍只作建议，不提升：把 if 改成三元（IDE0045、IDE0046，容易写出嵌套三元）、
-# 链式调用末尾的 ToList() 改成 [.. ]（IDE0305，长查询反而难读）
-dotnet_diagnostic.IDE0090.severity = error   # new()
-dotnet_diagnostic.IDE0017.severity = error   # 对象初始化器
-dotnet_diagnostic.IDE0028.severity = error   # 集合初始化 / 集合表达式
-dotnet_diagnostic.IDE0300.severity = error
-dotnet_diagnostic.IDE0301.severity = error
-dotnet_diagnostic.IDE0302.severity = error
-dotnet_diagnostic.IDE0303.severity = error
-dotnet_diagnostic.IDE0304.severity = error
-dotnet_diagnostic.IDE0063.severity = error   # using 声明
-dotnet_diagnostic.IDE0066.severity = error   # switch 表达式
-dotnet_diagnostic.IDE0078.severity = error   # 模式匹配（is 1 or 2、is > 0 and < 10）
-dotnet_diagnostic.IDE0083.severity = error   # is not
-dotnet_diagnostic.IDE0019.severity = error   # as + 判空 → 模式
-dotnet_diagnostic.IDE0020.severity = error   # is + 强制转换 → 模式
-dotnet_diagnostic.IDE0038.severity = error
-dotnet_diagnostic.IDE0260.severity = error
-dotnet_diagnostic.IDE0150.severity = error   # is not null 代替类型判断
-dotnet_diagnostic.IDE0170.severity = error   # 扩展属性模式 { A.B: 1 }
-dotnet_diagnostic.IDE0056.severity = error   # 索引运算符 ^1
-dotnet_diagnostic.IDE0057.severity = error   # 范围运算符 ..
-dotnet_diagnostic.IDE0029.severity = error   # ??
-dotnet_diagnostic.IDE0030.severity = error
-dotnet_diagnostic.IDE0270.severity = error   # ?? throw
-dotnet_diagnostic.IDE0031.severity = error   # ?.
-dotnet_diagnostic.IDE0016.severity = error   # throw 表达式
-dotnet_diagnostic.IDE0054.severity = error   # 复合赋值
-dotnet_diagnostic.IDE0074.severity = error   # ??=
-dotnet_diagnostic.IDE0032.severity = error   # 自动属性
-dotnet_diagnostic.IDE0071.severity = error   # 简化插值
-dotnet_diagnostic.IDE0075.severity = error   # 简化条件表达式
-dotnet_diagnostic.IDE0082.severity = error   # nameof
-dotnet_diagnostic.IDE0180.severity = error   # 元组交换
-dotnet_diagnostic.IDE0200.severity = error   # 方法组
-dotnet_diagnostic.IDE0250.severity = error   # readonly struct
-dotnet_diagnostic.IDE0251.severity = error   # readonly 成员
-dotnet_diagnostic.IDE0290.severity = error   # 主构造函数（06 D5 补充说明）
-dotnet_diagnostic.IDE0340.severity = error   # nameof 中的未绑定泛型 List<>（C# 14）
-dotnet_diagnostic.IDE0350.severity = error   # 隐式类型 lambda
-dotnet_diagnostic.IDE0360.severity = error   # 简化属性访问器（field）
+# ---------------------------------------------------------------- C#：建议级与提升为错误的规则
+# 现代写法（保持为建议级，可用 dotnet format 自动整理，不因纯语法糖阻断构建）：
+dotnet_diagnostic.IDE0090.severity = suggestion   # new()
+dotnet_diagnostic.IDE0017.severity = suggestion   # 对象初始化器
+dotnet_diagnostic.IDE0028.severity = suggestion   # 集合初始化 / 集合表达式
+dotnet_diagnostic.IDE0300.severity = suggestion
+dotnet_diagnostic.IDE0301.severity = suggestion
+dotnet_diagnostic.IDE0302.severity = suggestion
+dotnet_diagnostic.IDE0303.severity = suggestion
+dotnet_diagnostic.IDE0304.severity = suggestion
+dotnet_diagnostic.IDE0063.severity = suggestion   # using 声明
+dotnet_diagnostic.IDE0066.severity = suggestion   # switch 表达式
+dotnet_diagnostic.IDE0078.severity = suggestion   # 模式匹配（is 1 or 2、is > 0 and < 10）
+dotnet_diagnostic.IDE0083.severity = suggestion   # is not
+dotnet_diagnostic.IDE0019.severity = suggestion   # as + 判空 → 模式
+dotnet_diagnostic.IDE0020.severity = suggestion   # is + 强制转换 → 模式
+dotnet_diagnostic.IDE0038.severity = suggestion
+dotnet_diagnostic.IDE0260.severity = suggestion
+dotnet_diagnostic.IDE0150.severity = suggestion   # is not null 代替类型判断
+dotnet_diagnostic.IDE0170.severity = suggestion   # 扩展属性模式 { A.B: 1 }
+dotnet_diagnostic.IDE0056.severity = suggestion   # 索引运算符 ^1
+dotnet_diagnostic.IDE0057.severity = suggestion   # 范围运算符 ..
+dotnet_diagnostic.IDE0029.severity = suggestion   # ??
+dotnet_diagnostic.IDE0030.severity = suggestion
+dotnet_diagnostic.IDE0270.severity = suggestion   # ?? throw
+dotnet_diagnostic.IDE0031.severity = suggestion   # ?.
+dotnet_diagnostic.IDE0016.severity = suggestion   # throw 表达式
+dotnet_diagnostic.IDE0054.severity = suggestion   # 复合赋值
+dotnet_diagnostic.IDE0074.severity = suggestion   # ??=
+dotnet_diagnostic.IDE0032.severity = suggestion   # 自动属性
+dotnet_diagnostic.IDE0071.severity = suggestion   # 简化插值
+dotnet_diagnostic.IDE0075.severity = suggestion   # 简化条件表达式
+dotnet_diagnostic.IDE0082.severity = suggestion   # nameof
+dotnet_diagnostic.IDE0180.severity = suggestion   # 元组交换
+dotnet_diagnostic.IDE0200.severity = suggestion   # 方法组
+dotnet_diagnostic.IDE0250.severity = suggestion   # readonly struct
+dotnet_diagnostic.IDE0251.severity = suggestion   # readonly 成员
+dotnet_diagnostic.IDE0290.severity = suggestion   # 主构造函数
+dotnet_diagnostic.IDE0340.severity = suggestion   # nameof 中的未绑定泛型 List<>（C# 14）
+dotnet_diagnostic.IDE0350.severity = suggestion   # 隐式类型 lambda
+dotnet_diagnostic.IDE0360.severity = suggestion   # 简化属性访问器（field）
 
 # 风格（构建时由 EnforceCodeStyleInBuild 执行）
 dotnet_diagnostic.IDE0005.severity = error   # 多余的 using

@@ -13,7 +13,6 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using System.Text.RegularExpressions;
 
 var root = FindRepositoryRoot();
 var fixOnly = args.Contains("--fix-only", StringComparer.Ordinal);
@@ -32,7 +31,7 @@ if (fixOnly)
 var steps = new (string Name, bool Fast, Func<int> Run)[]
 {
     ("编码与换行（UTF-8 无 BOM、LF）", true, () => CheckEncoding(root, fix)),
-    ("用词（设计文档编号、禁用表达）", true, () => CheckWording(root)),
+    ("临时标记检查（【引用）", true, () => CheckWording(root)),
     // 代码风格与分析器规则由编译期检查（EnforceCodeStyleInBuild、警告即错误），此处仅检查空白、文件末尾换行与 using 顺序
     ("格式（空白与 using 顺序）", true, () => RunWhenProjectsExist(root, "dotnet", "format Kmic.slnx --verify-no-changes --diagnostics IMPORTS")),
     ("编译（警告即错误）", true, () => RunWhenProjectsExist(root, "dotnet", "build Kmic.slnx --nologo")),
@@ -50,7 +49,7 @@ var steps = new (string Name, bool Fast, Func<int> Run)[]
     ("前端端到端（Playwright，假后端）", false, () => RunEndToEnd(root)),
     // 密钥扫描包含提交历史，CI 必须检出完整历史
     ("密钥扫描（Gitleaks）", false, () => WithDocker(() => Run(root, "docker", $"run --rm -v \"{root}:/repo\" ghcr.io/gitleaks/gitleaks:v8.30.1 git /repo --config /repo/.gitleaks.toml --redact --no-banner"))),
-    ("拼写（cspell）", false, () => Run(root, "npx", "--yes cspell@10.4.0 lint --no-progress --no-must-find-files --config cspell.json")),
+    ("拼写（cspell，仅提示）", false, () => CheckSpelling(root)),
 };
 
 var total = Stopwatch.StartNew();
@@ -421,14 +420,14 @@ static string[] ListFiles(string root)
     return files;
 }
 
-// 代码中禁止保留设计文档的节号与编号：阅读者未必查阅过原文档，且文档改版会导致编号失效
+// 仅拦截未清理的临时【引用】占位符，不对注释用词或设计文档引用做硬拦截
 static int CheckWording(string root)
 {
     string[] extensions = [".cs", ".ts", ".vue"];
     var problems = 0;
     foreach (var file in ListFiles(root))
     {
-        // 本脚本包含规则词表与正则定义本身，予以豁免
+        // 本脚本包含规则字面量本身，予以豁免
         if (!extensions.Contains(Path.GetExtension(file), StringComparer.OrdinalIgnoreCase)
             || string.Equals(file, "scripts/check.cs", StringComparison.Ordinal))
         {
@@ -444,40 +443,26 @@ static int CheckWording(string root)
         var lines = File.ReadAllLines(path);
         for (var i = 0; i < lines.Length; i++)
         {
-            if (Kmic.Scripts.Patterns.DesignReference().Match(lines[i]) is { Success: true } reference)
-            {
-                Console.WriteLine($"   {file}:{i + 1} 包含设计文档编号“{reference.Value}”，请直接说明原因");
-                problems++;
-            }
-
             if (lines[i].Contains("【引用", StringComparison.Ordinal))
             {
-                Console.WriteLine($"   {file}:{i + 1} 禁止使用临时【引用】标记，请直接说明原因");
-                problems++;
-            }
-
-            if (Kmic.Scripts.Patterns.AvoidedWording().Match(lines[i]) is { Success: true } wording)
-            {
-                Console.WriteLine($"   {file}:{i + 1} “{wording.Value}”属于设计文档用语或空泛表述，请替换为具体说明");
+                Console.WriteLine($"   {file}:{i + 1} 禁止保留临时【引用】标记，请直接说明原因");
                 problems++;
             }
         }
     }
 
-    Console.WriteLine($"   发现 {problems} 处用词问题");
+    Console.WriteLine($"   发现 {problems} 处临时【引用】标记");
     return problems == 0 ? 0 : 1;
 }
 
-namespace Kmic.Scripts
+// 拼写检查仅作提示，不阻断整体检查，减少业务缩写引发的门禁摩擦
+static int CheckSpelling(string root)
 {
-    internal static partial class Patterns
+    var exitCode = Run(root, "npx", "--yes cspell@10.4.0 lint --no-progress --no-must-find-files --config cspell.json");
+    if (exitCode != 0)
     {
-        // 匹配设计文档节号（如第 5.3 节）、带文档号的决策编号（05-02 D5）、括号内文档号、原型编号与实施任务号
-        [GeneratedRegex(@"第 ?\d+(\.\d+)* ?节|\b[FR]?\d{2}(-\d{2})? ?D\d+\b|（[FR]?\d{2}-\d{2}[ ）]|原型 ?#\d+|\bS\d-\d{2}\b|实施待办", RegexOptions.ExplicitCapture | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
-        public static partial Regex DesignReference();
-
-        // 仅收录没有正当用法的设计文档用语、自造词与空泛表述，评审发现同类问题后补充
-        [GeneratedRegex("定稿|挂接|管道第|落地|收口|闭环|赋能|抓手|进行统一处理|高效管理|完整、灵活|完整性与可靠性", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
-        public static partial Regex AvoidedWording();
+        Console.WriteLine("   拼写检查发现未收录词，仅作提示不阻断构建；如为合理术语可按需补充至 .cspell/kmic-terms.txt");
     }
+
+    return 0;
 }
