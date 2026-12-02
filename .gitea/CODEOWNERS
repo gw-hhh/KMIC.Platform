@@ -12,8 +12,6 @@ Directory\.Packages\.props @gw-hhh
 # 代码规则与检查配置
 \.editorconfig @gw-hhh
 BannedSymbols.*\.txt @gw-hhh
-cspell\.json @gw-hhh
-\.cspell/.* @gw-hhh
 \.gitleaks\.toml @gw-hhh
 
 # 分析器与架构测试

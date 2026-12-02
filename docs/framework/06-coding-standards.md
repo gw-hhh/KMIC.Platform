@@ -218,7 +218,7 @@ graph LR
 | 不提交的内容 | 副本文件（`*_bak.cs`、`* - 副本.cs`）、注释掉的大段代码、个人调试代码 | `.gitignore`；评审 |
 
 - **工具生成的文件**（原型 #11 D3）：Windows 上的 `dotnet sln`、`dotnet new`、`dotnet ef` 等工具按 CRLF 写文件，EF 迁移还带 BOM。本节规则不开例外，用 `dotnet run scripts/check.cs -- --fix` 一次规整（去掉 BOM、CRLF 改为 LF），用过这些工具后运行一次；忘了也会被检查拦下。EF 迁移（`src/**/Migrations/*.cs`）在 `.editorconfig` 中标为生成代码，不受代码规则约束，人工审查生成的 SQL（05-03 第 9 节）。
-- **与前端共用的部分**（F04）：前端（`web/`）与本文共用 D3（标识符英文 + 术语表 + cspell）、D7（文字语言按读者区分）、D10（版本控制）、本节的编码与换行、附录 A 的注释原则，具体见 F04 第 0.3 节。相应地：根 `.editorconfig` 有 `[web/**.{ts,vue,scss,json}]` 配置节（2 个空格缩进），仍只有根目录这一份（D1）；cspell 的检查范围包含 `web/src`、`web/tests`，词典共用；`CODEOWNERS` 包含前端检查配置（`web/eslint.config.js`、`web/eslint/`、Stylelint 配置、`web/tsconfig*.json`、组件库允许名单），修改须框架负责人审核（F04 D1）。前端的规则总表在 F04 第 14 节，不并入本文第 15 节。
+- **与前端共用的部分**（F04）：前端（`web/`）与本文共用 D3（标识符英文 + 术语表）、D7（文字语言按读者区分）、D10（版本控制）、本节的编码与换行、附录 A 的注释原则，具体见 F04 第 0.3 节。相应地：根 `.editorconfig` 有 `[web/**.{ts,vue,scss,json}]` 配置节（2 个空格缩进），仍只有根目录这一份（D1）；`CODEOWNERS` 包含前端检查配置（`web/eslint.config.js`、`web/eslint/`、Stylelint 配置、`web/tsconfig*.json`、组件库允许名单），修改须框架负责人审核（F04 D1）。前端的规则总表在 F04 第 14 节，不并入本文第 15 节。
 
 ### 3.3 D2 格式化工具
 
@@ -301,13 +301,12 @@ ADR-0021 已定 `.editorconfig` + `dotnet format --verify-no-changes`。这里�
 | B 只用英文 + 术语表，不做工具检查 | 同上，靠评审 | 少一个工具 | 拼写错误与临时起的新译名只能靠人看出 |
 | C 允许难译的概念用拼音 | 术语表中标注哪些概念用拼音 | 不必为难译的词想译名 | 拼音与英文的边界无法用工具判断；旧系统正是从“少量拼音”开始变成混用 |
 
-- **决定（已确认，2026-11-04）**：A。具体做法：
+- **决定（已确认，2026-11-04；2026-12-02 调整）**：只用英文 + 术语表 + ASCII 标识符检查，**移除 cspell 拼写检查**。具体做法：
   - 术语表放在 `KMIC.Platform/docs/glossary.md`，格式：`中文术语 | 英文标识符 | 所属模块 | 含义 | 备注`。同一个中文词在不同模块含义不同时，分两行登记（模块是限界上下文，允许同名不同义，但必须写明）。
-  - 新增业务概念时先登记术语表，再写代码；评审时对照。
-  - 拼写检查工具：cspell（MIT，Node 运行；前端工具链已有 Node）。在 `scripts/check.cs` 中作为非阻断拼写提示运行，检查 `src/`、`tests/` 中的标识符与注释里的英文部分，核心业务概念仍以 `docs/glossary.md` 为准；项目词典可在 `.cspell/kmic-terms.txt` 按需补充。
-  - 标识符只允许 ASCII 字符（KM9004），测试项目同样适用（见 D9）。
-- **理由**：一个概念一个名字是可维护性的基础，也是 DDD“统一语言”的落地方式；只有工具检查才能在第 1000 个文件时仍然成立。
-- **取舍**：要为少数中国特有的业务概念商定译名；拼写检查有一定误报，需要补词典。
+  - 新增核心业务概念时先登记术语表，再写代码；评审时对照。
+  - 标识符只允许 ASCII 字符（KM9004），测试项目同样适用（见 D9），拼写问题交给 IDE 拼写提示与评审把关。
+- **理由**：一个概念一个名字是可维护性的基础，也是 DDD“统一语言”的落地方式；而 AI 开发场景下 `cspell` 误报词典的维护成本远大于收益，核心约束靠术语表和 `KM9004` 即可守住。
+- **取舍**：要为少数中国特有的业务概念商定译名；局部英文拼写不再由 CI 门禁拦停。
 
 ### 4.2 C# 命名
 
@@ -855,7 +854,6 @@ ADR-0021 已定测试层次、工具（xUnit v3、Testcontainers、`WebApplicati
 | 自定义分析器 | 每条规则至少“触发”“不触发”各一例；`[SuppressMessage]` 带理由时不报错、不带理由时 KM9001 报错 |
 | 架构测试 | 每条规则有一个故意违规的样例程序集或类型，验证测试确实会失败（防止规则写错后永远通过） |
 | 格式与编码 | CI 中 `dotnet format --verify-no-changes --diagnostics IMPORTS` 拦截空白、文件末尾换行与 using 顺序问题（代码风格与分析器规则由编译拦截）；非 UTF-8 或带 BOM 的文件、CRLF 文件被拦截 |
-| 拼写检查 | 术语表中的词通过；拼音、常见拼写错误（如 `pruduct`）被拦截 |
 | 模糊匹配 | `ContainsText` 在默认列与 `IsCaseInsensitive` 列上都不区分 ASCII 大小写；`%`、`_`、`\` 被转义；翻译出的 SQL 带参数 |
 | 测试基础设施 | 两个测试类并行时数据互不可见；模板库在迁移变化后重建 |
 | 提交信息 | 不符合格式的合并请求标题被 CI 拦截 |
@@ -876,7 +874,7 @@ ADR-0021 已定测试层次、工具（xUnit v3、Testcontainers、`WebApplicati
 | 术语表 `docs/glossary.md` | 各业务模块设计 |
 | 主干开发、提交格式、`CODEOWNERS` | 08 实施计划、ADR-0032 |
 | trigram 索引延后事项 | 00-README“延后事项”表 |
-| 与前端共用的规则（D3、D7、D10、第 3.2 节、附录 A）；`.editorconfig` 前端配置节、cspell 范围、`CODEOWNERS` 前端条目 | 前端 F04 第 0.3、2.3、3.1 节 |
+| 与前端共用的规则（D3、D7、D10、第 3.2 节、附录 A）；`.editorconfig` 前端配置节、`CODEOWNERS` 前端条目 | 前端 F04 第 0.3、2.3、3.1 节 |
 
 ---
 
@@ -886,7 +884,7 @@ ADR-0021 已定测试层次、工具（xUnit v3、Testcontainers、`WebApplicati
 |---|---|---|
 | D1 | 规则豁免怎么写 | 只允许带理由的 `[SuppressMessage]`，禁止 `#pragma`；规则级别只在根 `.editorconfig` 调整；相关文件列入 `CODEOWNERS` |
 | D2 | 格式化工具 | 只用 `dotnet format`，不引入 CSharpier |
-| D3 | 标识符语言 | 只用英文；术语表 `docs/glossary.md`；CI 用 cspell 拼写检查；标识符只允许 ASCII |
+| D3 | 标识符语言 | 只用英文；术语表 `docs/glossary.md`；标识符只允许 ASCII（KM9004） |
 | D4 | `Async` 后缀 | 自有异步方法一律加 `Async`（MA0137 / MA0138） |
 | D5 | 主构造函数 | 服务类推荐使用（IDE0290 为 Suggestion），分析器禁止重新赋值 |
 | D6 | 日志写法 | 一律 `[LoggerMessage]`（CA1848 → Error），测试项目除外 |
@@ -935,7 +933,7 @@ ADR-0021 已定测试层次、工具（xUnit v3、Testcontainers、`WebApplicati
 | 2026-11-19 | 编码速查第 18 条、第 6 节：命令、查询处理器的 `command`、`query` 不写 `ThrowIfNull`（现有 139 处已删） | 用户确认（2026-11-19，现有系统梳理） |
 | 2026-11-19 | 第 16 节：增加覆盖率报告脚本 `scripts/coverage.cs`，只出报告、不设门槛 | 用户确认（2026-11-19，现有系统梳理） |
 | 2026-11-19 | 第 15.4 节：新增架构测试“带密码、令牌属性的 record 自己写 `ToString`” | 用户确认（2026-11-19，Identity 安全审查） |
-| 2026-12-02 | 规则减负与 AI 开发适配：39 条现代写法 IDE0xxx（含 IDE0290）由 Error 降为 Suggestion；scripts/check.cs 移除禁词与文档节号硬拦截（仅拦【引用），cspell 改为非阻断提示；精简附录 A 注释与排版微操；同步前端 CODEOWNERS 路径；明确分层验证节奏：日常按改动范围最小验证，仅合并前或主动要求时运行 `scripts/check.cs` | 用户确认（规则减负） |
+| 2026-12-02 | 规则减负与 AI 开发适配：39 条现代写法 IDE0xxx（含 IDE0290）由 Error 降为 Suggestion；scripts/check.cs 移除禁词、文档节号硬拦截与 cspell 拼写检查（仅拦【引用），`--fast` 增加增量提速；精简附录 A 注释与排版微操；同步前端 CODEOWNERS 路径；明确分层验证节奏：日常按改动范围最小验证，仅合并前或主动要求时运行 `scripts/check.cs` | 用户确认（规则减负） |
 
 ---
 

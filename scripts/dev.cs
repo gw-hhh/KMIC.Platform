@@ -362,7 +362,6 @@ static (int ExitCode, string Output, string Error) Capture(string fileName, stri
 }
 
 // 字符表剔除易混淆的 I、l、O、0、1；末尾固定附加特殊字符与数字以满足密码复杂度要求
-// cspell:disable-next-line
 static string RandomPassword() => RandomNumberGenerator.GetString("ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789", 20) + "#7";
 
 static string FindRepositoryRoot()

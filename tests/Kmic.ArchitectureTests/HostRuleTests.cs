@@ -60,13 +60,37 @@ public sealed partial class HostRuleTests
     public void OnlyTheRootHasAnEditorConfig()
     {
         var root = ProductAssemblies.RepositoryRoot();
-        var found = Directory.EnumerateFiles(root, ".editorconfig", SearchOption.AllDirectories)
-            .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
-                && !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
-                && !f.Contains($"{Path.DirectorySeparatorChar}node_modules{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
+        var found = EnumerateEditorConfigs(root)
             .Select(f => Path.GetRelativePath(root, f))
             .Where(f => !string.Equals(f, ".editorconfig", StringComparison.Ordinal));
 
         found.ShouldBeEmpty();
+    }
+
+    // 遍历时直接跳过构建产物与前端依赖目录，避免扫入海量 node_modules 文件
+    private static IEnumerable<string> EnumerateEditorConfigs(string root)
+    {
+        HashSet<string> skipped = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ".git", "bin", "obj", "node_modules", "dist", "artifacts", "TestResults", ".local",
+        };
+        var pending = new Stack<string>();
+        pending.Push(root);
+        while (pending.Count > 0)
+        {
+            var current = pending.Pop();
+            foreach (var file in Directory.EnumerateFiles(current, ".editorconfig"))
+            {
+                yield return file;
+            }
+
+            foreach (var dir in Directory.EnumerateDirectories(current))
+            {
+                if (!skipped.Contains(Path.GetFileName(dir)))
+                {
+                    pending.Push(dir);
+                }
+            }
+        }
     }
 }
