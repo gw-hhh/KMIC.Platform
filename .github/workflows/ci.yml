@@ -30,7 +30,7 @@ jobs:
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 24.22.2 # 拼写检查用 npx 运行 cspell
+          node-version: 24.22.2 # 前端检查与构建
 
       # MinIO 不再发布官方镜像，存储测试用的镜像从源码构建（docker/minio）
       - name: 构建测试用的 MinIO 镜像

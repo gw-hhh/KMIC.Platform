@@ -6,34 +6,22 @@ using Kmic.Notifications.Domain.Errors;
 
 namespace Kmic.Notifications.Domain.Templates;
 
-/// <summary>
-/// 通知模板及各渠道的发布版本
-/// </summary>
+/// <summary>通知模板及其各渠道发布版本</summary>
 public sealed class NotificationTemplate : AggregateRoot<NotificationTemplateId>
 {
-    /// <summary>
-    /// 模板键最大长度
-    /// </summary>
+    /// <summary>模板键最大长度</summary>
     public const int KeyMaxLength = 200;
 
-    /// <summary>
-    /// 显示名最大长度
-    /// </summary>
+    /// <summary>显示名最大长度</summary>
     public const int DisplayNameMaxLength = 100;
 
-    /// <summary>
-    /// 模块名最大长度
-    /// </summary>
+    /// <summary>模块名最大长度</summary>
     public const int ModuleMaxLength = 50;
 
-    /// <summary>
-    /// 发件账号名最大长度
-    /// </summary>
+    /// <summary>发件账号名最大长度</summary>
     public const int SenderProfileMaxLength = 50;
 
-    /// <summary>
-    /// 渠道清单最大长度
-    /// </summary>
+    /// <summary>渠道清单最大长度</summary>
     public const int ChannelsMaxLength = 50;
 
     private readonly List<TemplateVersion> _versions = [];
@@ -102,9 +90,7 @@ public sealed class NotificationTemplate : AggregateRoot<NotificationTemplateId>
     /// </summary>
     public IReadOnlyList<TemplateVersion> Versions => _versions;
 
-    /// <summary>
-    /// 登记一个新声明的模板
-    /// </summary>
+    /// <summary>登记新声明的模板</summary>
     public static NotificationTemplate Create(string key, string displayName, string ownerModule, IEnumerable<TemplateChannel> channels, string senderProfile, bool carriesSecret, string codeHash)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(key);
@@ -120,27 +106,21 @@ public sealed class NotificationTemplate : AggregateRoot<NotificationTemplateId>
     /// </summary>
     public IReadOnlyList<TemplateChannel> ChannelList => [.. TemplateChannel.All.Where(Supports)];
 
-    /// <summary>
-    /// 是否支持指定渠道
-    /// </summary>
+    /// <summary>是否支持指定渠道</summary>
     public bool Supports(TemplateChannel channel)
     {
         ArgumentNullException.ThrowIfNull(channel);
         return Channels.Split(',').Contains(channel.Code, StringComparer.Ordinal);
     }
 
-    /// <summary>
-    /// 指定渠道选用的发布版本号；未选用时为空
-    /// </summary>
+    /// <summary>指定渠道选用的发布版本号，未选用时返回 null</summary>
     public int? ActiveVersionOf(TemplateChannel channel)
     {
         ArgumentNullException.ThrowIfNull(channel);
         return ParseActiveVersions(ActiveVersions).TryGetValue(channel.Code, out var version) ? version : null;
     }
 
-    /// <summary>
-    /// 把代码里的声明同步过来；之前退役的模板重新出现，恢复启用
-    /// </summary>
+    /// <summary>按代码中的模板声明同步元数据，已废弃模板重新出现时恢复启用</summary>
     public void Synchronize(string displayName, IEnumerable<TemplateChannel> channels, string senderProfile, bool carriesSecret, string codeHash)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(displayName);
@@ -153,22 +133,15 @@ public sealed class NotificationTemplate : AggregateRoot<NotificationTemplateId>
         CodeHash = codeHash;
         Status = TemplateStatus.Active;
 
-        // 代码里不再发往的渠道，发布过的版本留着，但不再生效
+        // 移除已不再支持的渠道启用记录，历史发布版本仍保留
         var active = ParseActiveVersions(ActiveVersions).Where(pair => Channels.Split(',').Contains(pair.Key, StringComparer.Ordinal)).ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
         ActiveVersions = JsonSerializer.Serialize(active);
     }
 
-    /// <summary>
-    /// 将已移除声明的模板标为退役
-    /// </summary>
+    /// <summary>在代码声明移除后将模板标记为已废弃，保留历史版本但禁止继续修改</summary>
     public void Retire() => Status = TemplateStatus.Retired;
 
-    /// <summary>
-    /// 发布新版本并设为该渠道的生效版本
-    /// </summary>
-    /// <remarks>
-    /// 站内消息里主题就是标题
-    /// </remarks>
+    /// <summary>发布并启用新版本；站内消息的 subject 即标题</summary>
     public Result<TemplateVersion> Publish(TemplateChannel channel, string subject, string body, UserId publishedBy, string? remark, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(channel);
@@ -181,6 +154,7 @@ public sealed class NotificationTemplate : AggregateRoot<NotificationTemplateId>
             return allowed.Error;
         }
 
+        // 版本号在同一模板内跨渠道单调递增，避免同模板下不同渠道出现重复版本号
         var next = _versions.Count == 0 ? 1 : _versions.Max(v => v.Version) + 1;
         var version = TemplateVersion.Create(Id, next, channel, subject.Trim(), body, publishedBy, now, remark);
         _versions.Add(version);
@@ -191,9 +165,7 @@ public sealed class NotificationTemplate : AggregateRoot<NotificationTemplateId>
         return version;
     }
 
-    /// <summary>
-    /// 恢复某个渠道的默认内容；历史版本保留
-    /// </summary>
+    /// <summary>将指定渠道恢复为代码默认内容，保留历史发布版本</summary>
     public Result RevertToDefault(TemplateChannel channel)
     {
         ArgumentNullException.ThrowIfNull(channel);
@@ -204,6 +176,7 @@ public sealed class NotificationTemplate : AggregateRoot<NotificationTemplateId>
             return allowed;
         }
 
+        // 仅从生效映射中移除该渠道，发送时将自动回退至代码默认内容
         var active = ParseActiveVersions(ActiveVersions).ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
         if (active.Remove(channel.Code))
         {
@@ -213,9 +186,7 @@ public sealed class NotificationTemplate : AggregateRoot<NotificationTemplateId>
         return Result.Success();
     }
 
-    /// <summary>
-    /// 解析各渠道选用的发布版本号
-    /// </summary>
+    /// <summary>解析各渠道选用的发布版本号</summary>
     public static IReadOnlyDictionary<string, int> ParseActiveVersions(string json) =>
         JsonSerializer.Deserialize<Dictionary<string, int>>(json) ?? [];
 
@@ -225,9 +196,7 @@ public sealed class NotificationTemplate : AggregateRoot<NotificationTemplateId>
         return string.Join(',', TemplateChannel.All.Where(set.Contains).Select(c => c.Code));
     }
 
-    /// <summary>
-    /// 检查渠道内容是否可修改；模板已退役或未声明该渠道时返回错误
-    /// </summary>
+    /// <summary>检查指定渠道是否允许修改</summary>
     public Result CanChange(TemplateChannel channel)
     {
         ArgumentNullException.ThrowIfNull(channel);

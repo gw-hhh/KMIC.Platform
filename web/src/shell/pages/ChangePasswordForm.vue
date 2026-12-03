@@ -20,7 +20,7 @@ const form = reactive({ oldPassword: '', newPassword: '', confirm: '' });
 const submitting = ref(false);
 const errorMessage = ref('');
 
-// 独立页面不在标签里，不能用 usePage
+// 独立认证页无 PageInstance，不能调 usePage
 if (!standalone) {
   usePage().trackDirty(() => form.oldPassword !== '' || form.newPassword !== '' || form.confirm !== '');
 }

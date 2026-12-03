@@ -19,4 +19,4 @@
 - 后端契约以 `../framework/` 为准：接口约定（05-06）、认证与会话（05-04）、授权与 `allowedActions`（05-05）、时间显示（05-13 D4）、配置与字典（05-10）、文件与通知（05-11）、后台作业（05-08）。前端不另造契约；发现契约不合理时，回到后端文档修订。
 - 前端类型由 OpenAPI 生成（03 第 4.5 节已定：openapi-typescript + openapi-fetch）。
 - 前端与后端在同一仓库（`KMIC.Platform/web/`，08 D2），共用 CI（ADR-0032）。
-- 参考资料（只作参考，不在其上改造）：用户已有的业务表格封装 vue-table（`C:/Users/cn02nbchugua04/Documents/程序/vue-table`，F02 第 5.1 节）；旧系统前端（`docs/legacy/`）；Vben Admin 5（设计参照）。
+- 参考资料（只作参考，不在其上改造）：本地参考项目 vue-table（若存在，F02 第 5.1 节）；旧系统前端（`docs/legacy/`）；Vben Admin 5（设计参照）。

@@ -16,9 +16,6 @@ using Microsoft.Extensions.Options;
 
 namespace Kmic.Identity.Application.Impersonation.Start;
 
-/// <summary>
-/// 创建独立的身份模拟会话
-/// </summary>
 public sealed class StartImpersonationCommandHandler(
     IUserRepository users,
     ISessionRepository sessions,
@@ -32,7 +29,6 @@ public sealed class StartImpersonationCommandHandler(
     IOperatorRecheck recheck,
     IExecutionContext execution) : AuthorizationAdminCommandHandler<StartImpersonationCommand, AuthTokens>(recheck, execution)
 {
-    /// <inheritdoc />
     protected override async ValueTask<Result<AuthTokens>> ExecuteAsync(StartImpersonationCommand command, IAccessContext access, CancellationToken cancellationToken)
     {
         // 禁止嵌套模拟，确保能明确追溯实际操作人
@@ -59,7 +55,7 @@ public sealed class StartImpersonationCommandHandler(
             return IdentityErrors.ImpersonationDenied.WithDetail(command.RoleId is null ? "目标用户没有可用角色" : "目标用户未获授该角色，或该角色已停用");
         }
 
-        // 能不能写由“模拟身份时允许写入”权限点决定，开始时确定，会话期间不变
+        // 按目标用户策略判断是否允许写入；写入权限在创建时固定，会话期间不可变更
         var allowsWrite = allowedActions.For(await UserTargets.BuildAsync(db, target, access, cancellationToken)).Contains(UserAdminAction.ImpersonateWrite.Code, StringComparer.Ordinal);
         var now = time.GetUtcNow();
         var lifetime = sessionOptions.Value.ImpersonationLifetime;
@@ -78,12 +74,12 @@ public sealed class StartImpersonationCommandHandler(
             },
         });
 
-        // 不签发刷新令牌，访问令牌随会话到期；每次请求校验会话状态，撤销仍会立即生效
+        // 模拟会话不发刷新令牌且不要求改密；每次请求实时核验，撤销即生效
         var accessToken = tokens.Issue(target.Id, session.Id, role.Id, ClientKinds.Claim(ClientType.Web), now, lifetime);
         return new AuthTokens(accessToken.Value, "Bearer", (int)(accessToken.ExpiresAt - now).TotalSeconds, null, PasswordChangeRequired: false);
     }
 
-    // 指定角色须已授予目标用户且启用；未指定时优先用上次角色，不可用时取排序最前的启用角色
+    // 指定角色须已授予目标用户且处于启用状态；未指定时优先沿用上次角色，否则取排序最前的启用角色
     private async Task<Role?> ChooseRoleAsync(User target, RoleId? requested, CancellationToken ct)
     {
         List<RoleId> granted = [.. target.Grants.Select(g => g.RoleId)];

@@ -2,14 +2,9 @@ using System.Globalization;
 
 namespace Kmic.BuildingBlocks.Presentation.Endpoints;
 
-/// <summary>
-/// 端点的废弃声明
-/// </summary>
 public static class DeprecationExtensions
 {
-    /// <summary>
-    /// 标记端点已废弃：响应带 Deprecation 和 Sunset 头，OpenAPI 文档里标为废弃
-    /// </summary>
+    /// <summary>标记端点已废弃，附加 Deprecation/Sunset 头并标入 OpenAPI</summary>
     public static TBuilder Deprecated<TBuilder>(this TBuilder builder, DateOnly since, DateOnly sunset)
         where TBuilder : IEndpointConventionBuilder
     {
@@ -22,7 +17,7 @@ public static class DeprecationExtensions
             .WithMetadata(deprecation)
             .AddEndpointFilter(async (context, next) =>
             {
-                // Deprecation 是 RFC 9745 的日期值（@ 加 Unix 秒数），Sunset 是 RFC 8594 的 HTTP 日期
+                // Deprecation 用 @+Unix 秒数（RFC 9745），Sunset 用 HTTP 日期（RFC 8594）
                 context.HttpContext.Response.Headers["Deprecation"] = headers.Deprecation;
                 context.HttpContext.Response.Headers["Sunset"] = headers.Sunset;
                 return await next(context);

@@ -1,16 +1,9 @@
 namespace Kmic.BuildingBlocks.Application.Querying;
 
-/// <summary>
-/// 排序参数
-/// </summary>
-/// <remarks>
-/// 写法如 -createdAt,number：逗号分隔，字段名前加 - 表示倒序
-/// </remarks>
-/// <param name="Sort">排序表达式</param>
+/// <summary>列表排序参数</summary>
+/// <param name="Sort">逗号分隔的排序字段，前缀 - 表降序（如 -createdAt,number）</param>
 public sealed record SortRequest(string? Sort = null)
 {
-    /// <summary>
-    /// 最多按几个字段排序
-    /// </summary>
+    /// <summary>允许同时排序的最大字段数</summary>
     public const int MaxFields = 3;
 }

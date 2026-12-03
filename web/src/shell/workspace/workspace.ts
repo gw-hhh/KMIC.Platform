@@ -10,7 +10,7 @@ export interface Tab {
   readonly params: RouteParams;
   readonly instance: string | null;
   readonly pinned: boolean;
-  /** 重新加载次数 */
+  /** 重载代次，递增以重建 KeepAlive 实例 */
   readonly generation: number;
 }
 
@@ -23,19 +23,16 @@ export interface LeaveReport {
 export interface WorkspaceOptions {
   router: Router;
   catalog: RouteCatalog;
-  /** 首页，固定且不能关闭 */
   homeRouteName: string;
   epoch: () => number;
   maxTabs: () => number;
-  /** 未保存确认，返回 true 表示离开 */
   confirmLeave: (reports: readonly LeaveReport[]) => Promise<boolean>;
-  /** 标签满时询问是否关闭 candidate */
+  /** 达上限时的替换确认；candidate 为建议关闭的候选 */
   confirmReplace: (candidate: { key: string; title: string } | null) => Promise<boolean>;
   storage: TabStorage | null;
   userId: () => string | null;
 }
 
-/** 标签只能通过它修改 */
 export interface Workspace {
   readonly tabs: ComputedRef<readonly Tab[]>;
   readonly activeKey: ComputedRef<string | null>;
@@ -46,13 +43,13 @@ export interface Workspace {
   close(key: string): Promise<boolean>;
   closeMany(keys: readonly string[]): Promise<boolean>;
   togglePin(key: string): void;
-  /** 只能在同类标签之间移动 */
+  /** 调序，仅限固定区或非固定区内部 */
   move(from: number, to: number): void;
   reload(key: string): Promise<boolean>;
-  /** 身份变化后重建已保存的页面 */
+  /** epoch 变更后重建无未保存改动的页面 */
   onEpochChange(): void;
   canLeaveAll(): Promise<boolean>;
-  /** 返回 false 取消跳转 */
+  /** 导航前校验标签上限并协商替换，返回 false 中止 */
   beforeNavigate(to: RouteLocationNormalized): Promise<boolean>;
   commit(to: RouteLocationNormalized): void;
   reset(): void;
@@ -69,6 +66,7 @@ export function createWorkspace(options: WorkspaceOptions): Workspace {
     activeKey: null,
     visited: [],
   });
+  // shallowRef 持有 Map，避免深度代理 PageInstance
   const pages = shallowRef(new Map<string, PageInstance>());
 
   const statusOf = (key: string): LeaveStatus => pages.value.get(key)?.leaveStatus.value ?? 'free';
@@ -139,7 +137,7 @@ export function createWorkspace(options: WorkspaceOptions): Workspace {
     if (!(await options.confirmLeave(reports))) {
       return false;
     }
-    // 只放行确认时列出的标签
+    // 仅放行已确认的标签，防确认期间新增脏状态被误关
     const confirmed = new Set(reports.map((report) => report.key));
     return keys.every((key) => confirmed.has(key) || statusOf(key) === 'free');
   }
@@ -174,7 +172,7 @@ export function createWorkspace(options: WorkspaceOptions): Workspace {
     async open(name, params = {}) {
       const entry = catalog.find(name);
       if (entry === undefined) {
-        throw new Error(`路由 ${name} 不在目录里`);
+        throw new Error(`路由 ${name} 未在路由目录中注册`);
       }
       const instance = entry.tab.mode === 'multiple' ? crypto.randomUUID().slice(0, 8) : null;
       const existing = state.tabs.find((t) => t.key === catalog.tabKey(name, params, instance ?? ''));
@@ -239,6 +237,7 @@ export function createWorkspace(options: WorkspaceOptions): Workspace {
     },
 
     onEpochChange() {
+      // 重建无改动页以刷新数据，有未保存或待确认状态的保留原实例
       state.tabs = state.tabs.map((tab) => {
         if (statusOf(tab.key) !== 'free') {
           return tab;
@@ -255,7 +254,6 @@ export function createWorkspace(options: WorkspaceOptions): Workspace {
       if (target === null || state.tabs.some((t) => t.key === target.key) || state.tabs.length < options.maxTabs()) {
         return true;
       }
-      // 建议关闭最久未用且已保存的标签
       const replaceable = (t: Tab | undefined): t is Tab => t !== undefined && !t.pinned && statusOf(t.key) === 'free';
       const candidate =
         state.visited.map((key) => state.tabs.find((t) => t.key === key)).find(replaceable) ??

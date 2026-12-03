@@ -3,15 +3,9 @@ using Microsoft.EntityFrameworkCore.Storage;
 
 namespace Kmic.BuildingBlocks.Infrastructure.Pipeline;
 
-/// <summary>
-/// 提交事务
-/// </summary>
 internal static class CommandCommit
 {
-    /// <summary>
-    /// 提交，不能取消：提交发出后再取消只会让结果变成未知
-    /// </summary>
-    /// <exception cref="CommitOutcomeUnknownException">提交没有得到确认</exception>
+    // 不传请求取消令牌，防止 COMMIT 途中取消导致无法确认是否落库
     public static async Task CommitAsync(IDbContextTransaction transaction)
     {
         ArgumentNullException.ThrowIfNull(transaction);

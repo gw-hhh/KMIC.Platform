@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using Kmic.BuildingBlocks.Application.Messaging;
 using Kmic.BuildingBlocks.Domain.Identifiers;
 using Kmic.BuildingBlocks.Presentation.Endpoints;
@@ -13,8 +12,8 @@ internal sealed class DisableUserEndpoint : IEndpoint
         group.MapPost("/users/{id}/disable", HandleAsync)
             .Sends<DisableUserCommand>()
             .WithSummary("禁用用户")
-            .WithDescription("禁用后，该用户的全部会话失效。不能禁用自己，也不能禁用最后一位可登录且持有已启用受保护角色的用户。");
+            .WithDescription("禁用后该用户全部会话立即失效。不可禁用自己，也不可禁用最后一位可登录的受保护角色持有人。");
 
-    private static async Task<IResult> HandleAsync([Description("用户 ID")] UserId id, DisableUserRequest request, ICommandSender sender, CancellationToken ct) =>
+    private static async Task<IResult> HandleAsync(UserId id, DisableUserRequest request, ICommandSender sender, CancellationToken ct) =>
         (await sender.SendAsync(new DisableUserCommand(id, request.ExpectedVersion, request.Reason), ct)).ToOk();
 }

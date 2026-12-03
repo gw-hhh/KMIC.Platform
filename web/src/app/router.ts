@@ -13,6 +13,7 @@ export interface RouterDeps {
   loginRestored: Promise<void>;
 }
 
+// 工作区页面由 TabContent 托管渲染，路由表只负责匹配路径与参数，故用空占位组件
 const stub = { render: () => null };
 
 export function createAppRouter(catalog: RouteCatalog): Router {
@@ -68,7 +69,7 @@ export function installNavigationGuards(router: Router, deps: RouterDeps): void 
     navigation.start();
     await deps.loginRestored;
 
-    // 没进入系统时只能停在对应的页面
+    // 未就绪状态下仅允许停留在对应的认证引导页
     const forced: Partial<Record<typeof currentUser.status, string>> = {
       anonymous: 'auth.login',
       'password-change-required': 'auth.change-password',
@@ -77,11 +78,12 @@ export function installNavigationGuards(router: Router, deps: RouterDeps): void 
     };
     const target = forced[currentUser.status];
     if (target !== undefined) {
-      // 退出或进不了系统后，下次进入外壳要重新加载偏好、重建工作区，即使还是同一个账号
+      // 未就绪时重置标记，保证同账号重登也会重载偏好与工作区
       shellReadyFor = null;
       if (to.name === target) {
         return true;
       }
+      // 仅回跳业务页，跳过首页与认证页防循环跳转
       const redirect = to.fullPath === '/' || to.meta['layout'] === 'blank' ? {} : { redirect: to.fullPath };
       return { name: target, query: currentUser.status === 'anonymous' ? redirect : {} };
     }

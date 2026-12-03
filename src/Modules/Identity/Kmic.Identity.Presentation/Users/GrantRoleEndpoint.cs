@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using Kmic.BuildingBlocks.Application.Messaging;
 using Kmic.BuildingBlocks.Domain.Identifiers;
 using Kmic.BuildingBlocks.Presentation.Endpoints;
@@ -13,8 +12,8 @@ internal sealed class GrantRoleEndpoint : IEndpoint
         group.MapPost("/users/{id}/grants", HandleAsync)
             .Sends<GrantRoleCommand>()
             .WithSummary("授予角色")
-            .WithDescription("角色及组织锚点必须已启用。不能修改自己的角色授予；授予受保护角色时，操作者的当前角色也必须受保护。");
+            .WithDescription("角色与锚点须已启用；不可改自己，授受保护角色时操作者当前角色也须受保护");
 
-    private static async Task<IResult> HandleAsync([Description("用户 ID")] UserId id, GrantRoleRequest request, ICommandSender sender, CancellationToken ct) =>
+    private static async Task<IResult> HandleAsync(UserId id, GrantRoleRequest request, ICommandSender sender, CancellationToken ct) =>
         (await sender.SendAsync(new GrantRoleCommand(id, request.ExpectedVersion, request.RoleId, request.Anchors ?? []), ct)).ToOk();
 }

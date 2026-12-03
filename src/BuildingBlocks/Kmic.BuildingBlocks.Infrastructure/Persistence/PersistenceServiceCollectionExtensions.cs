@@ -28,14 +28,9 @@ using Microsoft.Extensions.Options;
 
 namespace Kmic.BuildingBlocks.Infrastructure.Persistence;
 
-/// <summary>
-/// 数据访问服务注册
-/// </summary>
 public static class PersistenceServiceCollectionExtensions
 {
-    /// <summary>
-    /// 注册数据访问服务
-    /// </summary>
+    /// <summary>注册持久化、事务管道、消息队列与后台作业服务</summary>
     public static IServiceCollection AddKmicPersistence(this IServiceCollection services, Action<DatabaseOptions> configure)
     {
         ArgumentNullException.ThrowIfNull(services);
@@ -81,9 +76,7 @@ public static class PersistenceServiceCollectionExtensions
         return services;
     }
 
-    /// <summary>
-    /// 注册模块的数据库上下文
-    /// </summary>
+    /// <summary>注册模块的写入与只读查询数据库上下文</summary>
     public static IServiceCollection AddModuleDbContexts<TContext, TQueryContext, TQueryDb>(this IServiceCollection services)
         where TContext : ModuleDbContext
         where TQueryContext : ModuleQueryDbContext, TQueryDb
@@ -95,8 +88,8 @@ public static class PersistenceServiceCollectionExtensions
             throw new InvalidOperationException($"{typeof(TContext).Name} 是查询上下文，写入上下文要直接继承 ModuleDbContext。");
         }
 
-        // 不用 DbContext 池：过滤器要读当前用户和他的数据权限，池里的实例没重置干净，就会拿上一个请求的权限去查。
-        // 第一次用到上下文时，按入口的来源选连接池
+        // 禁池化（防过滤器泄漏跨请求权限），读写用独立连接池
+        // 写库不启重试防事务重放，只读启用轻量重试与可选可见性守卫
         services.AddDbContext<TContext>((provider, options) =>
             AddFrameworkExtensions(
                 provider, options.UseNpgsql(provider.GetRequiredService<DataSources>().Transactions(EntryOrigin(provider)))));
@@ -119,15 +112,10 @@ public static class PersistenceServiceCollectionExtensions
         return services;
     }
 
-    /// <summary>
-    /// 注册通用仓储，处理器注入 <c>IRepository&lt;TAggregate, TId&gt;</c>
-    /// </summary>
-    /// <remarks>
-    /// 只适合按 ID 读取就够用的聚合；要按编码查找、按条件更新时写专用仓储
-    /// </remarks>
-    /// <param name="notFound">找不到时返回的错误，如 <c>SampleErrors.CategoryNotFound</c></param>
-    /// <param name="aggregate">读取时要包含的子实体，如 <c>set =&gt; set.Include(c =&gt; c.Items)</c>；不写只读聚合根</param>
-    /// <exception cref="InvalidOperationException">同一个聚合注册了两次</exception>
+    /// <summary>为聚合根注册通用仓储</summary>
+    /// <remarks>仅适用按主键读写；需条件检索或批量更新请派生专用仓储</remarks>
+    /// <param name="notFound">未找到时返回的错误</param>
+    /// <param name="aggregate">包含的子实体查询，为空仅读聚合根</param>
     public static IServiceCollection AddRepository<TContext, TAggregate, TId>(
         this IServiceCollection services,
         Error notFound,
@@ -154,7 +142,7 @@ public static class PersistenceServiceCollectionExtensions
         options.AddInterceptors(provider.GetRequiredService<SlowQueryInterceptor>());
     }
 
-    // 给 Operations 的管理视图用：作业、消息、路由的汇总与运维操作，都是框架基础设施读写各模块框架表
+    // 供 Operations 视图使用：由框架统一读写各模块框架表
     private static void AddOperationsAdminServices(this IServiceCollection services)
     {
         services.TryAddSingleton<IModuleJobStores, ModuleJobStores>();
@@ -164,8 +152,7 @@ public static class PersistenceServiceCollectionExtensions
         services.TryAddSingleton<IReadModelRebuildAdmin, RebuildAdmin>();
     }
 
-    // 模块上下文的登记，以及依赖它们的业务历史查询。
-    // 历史查询用工厂注册：没有 Identity 的宿主（迁移程序等）用不到它，构建时不必检查 IActorReferences
+    // 历史查询用工厂延迟解析 IActorReferences，使迁移程序等无 Identity 宿主也能建容器
     private static void AddModuleContextRegistries(this IServiceCollection services)
     {
         services.TryAddScoped<ModuleWriteContexts>();

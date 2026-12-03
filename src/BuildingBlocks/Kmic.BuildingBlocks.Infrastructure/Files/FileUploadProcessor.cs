@@ -3,12 +3,9 @@ using Kmic.BuildingBlocks.Application.Observability;
 
 namespace Kmic.BuildingBlocks.Infrastructure.Files;
 
-/// <summary>
-/// 文件上传处理
-/// </summary>
+/// <summary>文件上传处理器</summary>
 public sealed class FileUploadProcessor(IFileStorage storage, FrameworkMetrics metrics) : IFileUploadProcessor
 {
-    /// <inheritdoc />
     public async Task<UploadResult> StoreAsync(UploadProfile profile, string fileName, Stream content, string key, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(profile);
@@ -45,6 +42,7 @@ public sealed class FileUploadProcessor(IFileStorage storage, FrameworkMetrics m
             return UploadResult.Refused(UploadOutcome.TypeNotAllowed);
         }
 
+        // 拼接文件头与剩余流为单次顺序流，兼容不可 Seek 流
         await using var source = new UploadSourceStream(header, content, profile.MaxBytes);
         StoredObject stored;
         try

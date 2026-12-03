@@ -1,6 +1,4 @@
-/**
- * 访问令牌和 epoch。令牌只放内存；身份变化时 epoch 加一，用来丢弃过期的响应
- */
+/** 会话令牌（仅存内存）与 epoch 代际管理 */
 export interface Session {
   readonly token: string | null;
   readonly epoch: number;
@@ -8,7 +6,6 @@ export interface Session {
   changeIdentity(): void;
   expire(): void;
   onExpired(listener: () => void): () => void;
-  /** 登录、退出、切换角色、登录失效都会触发 */
   onEpochChanged(listener: () => void): () => void;
 }
 
@@ -20,6 +17,7 @@ export function createSession(): Session {
 
   function nextEpoch(): void {
     epoch++;
+    // 快照遍历，防回调中增删订阅漏通知
     for (const listener of [...epochListeners]) {
       listener();
     }
@@ -39,6 +37,7 @@ export function createSession(): Session {
       nextEpoch();
     },
     expire() {
+      // 先清令牌并递增 epoch，再通知失效监听者
       token = null;
       nextEpoch();
       for (const listener of [...expiredListeners]) {

@@ -8,9 +8,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Kmic.Operations.Application.ScheduledJobs.List;
 
-/// <summary>
-/// 查询定时任务及调度状态
-/// </summary>
 public sealed class ListScheduledJobsQueryHandler(
     IOperationsQueryDb db,
     IScheduledJobControl control,
@@ -19,7 +16,6 @@ public sealed class ListScheduledJobsQueryHandler(
 {
     private const bool DefaultEnabled = true;
 
-    /// <inheritdoc />
     public async ValueTask<Result<IReadOnlyList<ScheduledJobItem>>> Handle(ListScheduledJobsQuery query, CancellationToken cancellationToken)
     {
         var declared = await control.ListAsync(cancellationToken);
@@ -29,6 +25,7 @@ public sealed class ListScheduledJobsQueryHandler(
         var latest = await db.LatestScheduledJobRuns.ToDictionaryAsync(r => r.JobName, StringComparer.Ordinal, cancellationToken);
         var names = await users.ResolveAsync(ScheduledJobRunItems.UsersOf(latest.Values), cancellationToken);
 
+        // 合并已声明任务与库中遗留设置；已移除声明的任务按停用展示且无操作
         var items = declared
             .Select(job => Declared(job, overrides.GetValueOrDefault(job.Name), latest.GetValueOrDefault(job.Name), names))
             .Concat(overrides.Values.Where(o => declared.All(d => !string.Equals(d.Name, o.JobName, StringComparison.Ordinal))).Select(o => Retired(o, latest.GetValueOrDefault(o.JobName), names)))
@@ -42,6 +39,7 @@ public sealed class ListScheduledJobsQueryHandler(
     {
         var enabled = setting?.Enabled ?? DefaultEnabled;
         var cron = setting?.Cron ?? job.DefaultCron;
+        // 停用时仅校验未调度，启用时还须确认调度器生效 Cron 与配置一致
         var inSync = enabled == job.IsScheduled && (!enabled || string.Equals(cron, job.EffectiveCron, StringComparison.Ordinal));
         var target = new ScheduledJobTarget(job.Name, IsDeclared: true, HasOverride: setting is { Enabled: not null } or { Cron: not null });
         return new ScheduledJobItem(

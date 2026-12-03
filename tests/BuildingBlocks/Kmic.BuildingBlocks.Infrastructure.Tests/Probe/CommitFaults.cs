@@ -5,33 +5,19 @@ using Npgsql;
 
 namespace Kmic.BuildingBlocks.Infrastructure.Tests.Probe;
 
-/// <summary>
-/// 提交时的连接故障
-/// </summary>
-/// <remarks>
-/// 只命中执行过指定 SQL 的事务，同一次操作里领取、写执行记录等其他提交不受影响。每次布置只生效一次
-/// </remarks>
+// 模拟提交阶段连接故障；仅命中执行过指定 SQL 的事务，每次布置仅生效一次
 internal sealed class CommitFaults : DbTransactionInterceptor, IDbCommandInterceptor
 {
     private readonly Lock _gate = new();
     private readonly ConditionalWeakTable<DbTransaction, object> _matched = [];
     private Fault? _armed;
 
-    /// <summary>
-    /// 提交已在数据库生效，但调用方收不到确认
-    /// </summary>
-    /// <param name="sql">事务里执行过的 SQL 包含这段文字时才命中</param>
-    /// <param name="occurrence">第几次命中时生效</param>
+    // 提交已生效但未收到确认（occurrence 指定第几次命中生效）
     public void LoseAcknowledgement(string sql, int occurrence = 1) => Arm(new Fault(sql, occurrence, AfterCommit: true));
 
-    /// <summary>
-    /// 提交还没发到数据库连接就断了，事务随后回滚
-    /// </summary>
+    // 提交未送达数据库连接即断开并回滚
     public void DropBeforeCommit(string sql) => Arm(new Fault(sql, 1, AfterCommit: false));
 
-    /// <summary>
-    /// 布置的故障是否已经触发
-    /// </summary>
     public bool Fired { get; private set; }
 
     // Npgsql 在同一个连接上复用事务对象，新事务开始时清掉上一个事务留下的标记

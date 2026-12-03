@@ -7,14 +7,12 @@ using Mediator;
 
 namespace Kmic.BuildingBlocks.Application.Behaviors;
 
-/// <summary>
-/// 请求校验
-/// </summary>
+/// <summary>请求参数校验管道，聚合全部字段错误并返回统一校验失败结果</summary>
 public sealed class ValidationBehavior<TMessage, TResponse>(IEnumerable<IValidator<TMessage>> validators) : IPipelineBehavior<TMessage, TResponse>
     where TMessage : IMessage
     where TResponse : Result, IResultFactory<TResponse>
 {
-    // 内置规则的错误码换成短码，自定义规则用 WithErrorCode 写明
+    // 归一化内置校验器名为短错误码，自定义规则由 WithErrorCode 指定
     private static readonly FrozenDictionary<string, string> _builtInCodes = new Dictionary<string, string>(StringComparer.Ordinal)
     {
         ["NotNullValidator"] = "Required",
@@ -42,7 +40,6 @@ public sealed class ValidationBehavior<TMessage, TResponse>(IEnumerable<IValidat
 
     private readonly IValidator<TMessage>[] _validators = [.. validators];
 
-    /// <inheritdoc />
     public async ValueTask<TResponse> Handle(TMessage message, MessageHandlerDelegate<TMessage, TResponse> next, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(next);
@@ -51,6 +48,7 @@ public sealed class ValidationBehavior<TMessage, TResponse>(IEnumerable<IValidat
             return await next(message, cancellationToken);
         }
 
+        // 跑完所有校验器并汇总全部失败项，方便前端一次性标出所有非法字段
         var failures = new List<ValidationFailure>();
         foreach (var validator in _validators)
         {
@@ -67,14 +65,14 @@ public sealed class ValidationBehavior<TMessage, TResponse>(IEnumerable<IValidat
         return TResponse.Fail(CommonErrors.ValidationFailedWith(fieldErrors));
     }
 
-    // Items[2].Quantity 转成 items[2].quantity，和请求 JSON 一致
+    // 逐段转小驼峰（如 Items[2].Quantity -> items[2].quantity），对齐 JSON 路径
     internal static string ToJsonPath(string propertyName) =>
         string.Join('.', propertyName.Split('.').Select(segment => segment.Length == 0 ? segment : char.ToLowerInvariant(segment[0]) + segment[1..]));
 
     private static string ToCode(string errorCode) =>
         _builtInCodes.TryGetValue(errorCode, out var code) ? code : TrimValidatorSuffix(errorCode);
 
-    // 没有对应短码的内置规则去掉 Validator 后缀，自定义规则原样保留
+    // 未映射短码的内置规则移除 Validator 后缀，自定义规则保持原样
     private static string TrimValidatorSuffix(string errorCode) =>
         errorCode.EndsWith("Validator", StringComparison.Ordinal) ? errorCode[..^"Validator".Length] : errorCode;
 }

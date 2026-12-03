@@ -3,7 +3,7 @@ import { primaryColor, type Appearance, type ThemeRuntime } from './appearance';
 import { formatHsl } from './color';
 import { colorSets } from './tokens';
 
-// 组件库要用具体色值，不能传 var()。几种底色照 Vben 直接给定，不让深色算法从 colorBgBase 推（推出来偏蓝）
+// antd 不支持 CSS 变量；底色直接用 Vben 色板，防深色算法偏蓝
 export function buildAntdTheme(appearance: Appearance, runtime: ThemeRuntime): ThemeConfig {
   const colors = colorSets[runtime.resolvedMode];
   const algorithm = [runtime.resolvedMode === 'dark' ? antdTheme.darkAlgorithm : antdTheme.defaultAlgorithm];

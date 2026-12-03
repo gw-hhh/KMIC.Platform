@@ -7,17 +7,14 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Kmic.Files.Application.ContractQueries;
 
-/// <summary>
-/// 查询可关联的文件并返回文件信息
-/// </summary>
 public sealed class CheckAttachabilityQueryHandler(IFilesQueryDb db) : IQueryHandler<CheckAttachabilityQuery, IReadOnlyList<FileSnapshot>>
 {
-    /// <inheritdoc />
     public async ValueTask<Result<IReadOnlyList<FileSnapshot>>> Handle(CheckAttachabilityQuery query, CancellationToken cancellationToken)
     {
         var ids = query.FileIds.Select(StoredFileId.From).ToList();
         var uploader = UserId.From(query.UploaderId);
         var bySystem = uploader == UserId.System;
+        // Detached 保留期内可重关联；Available 限原上传人或系统生成文件
         var rows = await db.Files
             .Where(f => ids.Contains(f.Id)
                 && (f.Status == StoredFileStatus.Detached

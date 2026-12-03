@@ -5,17 +5,15 @@ export interface RouteCatalog {
   readonly entries: readonly RouteEntry[];
   readonly groups: readonly MenuGroup[];
   find(name: string): RouteEntry | undefined;
-  /** 标签键，同一个键只开一个标签 */
   tabKey(name: string, params: RouteParams, instance?: string): string;
   menu(has: (permission: PermissionCode) => boolean): readonly MenuNode[];
   breadcrumb(name: string): readonly Crumb[];
 }
 
-/** 汇总各模块的路由并校验 */
 export function createRouteCatalog(entries: readonly RouteEntry[], groups: readonly MenuGroup[]): RouteCatalog {
   const problems = validate(entries, groups);
   if (problems.length > 0) {
-    throw new Error(`路由目录有问题：\n${problems.map((problem) => `- ${problem}`).join('\n')}`);
+    throw new Error(`路由目录校验失败：\n${problems.map((problem) => `- ${problem}`).join('\n')}`);
   }
 
   const byName = new Map(entries.map((entry) => [entry.name, entry]));
@@ -28,7 +26,7 @@ export function createRouteCatalog(entries: readonly RouteEntry[], groups: reado
     tabKey(name, params, instance) {
       const entry = byName.get(name);
       if (!entry) {
-        throw new Error(`路由 ${name} 不在目录里`);
+        throw new Error(`路由 ${name} 不在目录中`);
       }
       switch (entry.tab.mode) {
         case 'singleton':
@@ -43,6 +41,7 @@ export function createRouteCatalog(entries: readonly RouteEntry[], groups: reado
     menu: (has) => buildMenu(entries, groups, has),
 
     breadcrumb(name) {
+      // 先追溯页面 parent 链，再前置所属菜单目录链
       const pages: Crumb[] = [];
       for (let entry = byName.get(name); entry; entry = entry.parent ? byName.get(entry.parent) : undefined) {
         pages.unshift({ title: entry.title, routeName: entry.name, ...(entry.icon ? { icon: entry.icon } : {}) });
@@ -71,7 +70,7 @@ function validate(entries: readonly RouteEntry[], groups: readonly MenuGroup[]):
   }
   for (const group of groups) {
     if (group.parent !== undefined && !groupKeys.has(group.parent)) {
-      problems.push(`菜单目录 ${group.key} 的上级 ${group.parent} 没有声明`);
+      problems.push(`菜单目录 ${group.key} 的上级目录 ${group.parent} 未声明`);
     }
   }
 
@@ -88,18 +87,18 @@ function validate(entries: readonly RouteEntry[], groups: readonly MenuGroup[]):
     paths.set(entry.path, entry.name);
 
     if (entry.menu && !groupKeys.has(entry.menu.group)) {
-      problems.push(`路由 ${entry.name} 的菜单目录 ${entry.menu.group} 没有声明`);
+      problems.push(`路由 ${entry.name} 关联的菜单目录 ${entry.menu.group} 未声明`);
     }
     if (entry.tab.mode === 'byParams') {
       for (const param of entry.tab.params.filter((p) => !entry.path.includes(`:${p}`))) {
-        problems.push(`路由 ${entry.name} 按参数 ${param} 区分标签，但路径 ${entry.path} 里没有这个参数`);
+        problems.push(`路由 ${entry.name} 按参数 ${param} 区分标签页，但路径 ${entry.path} 中缺少该参数`);
       }
     }
   }
 
   for (const entry of entries) {
     if (entry.parent !== undefined && !names.has(entry.parent)) {
-      problems.push(`路由 ${entry.name} 的上级 ${entry.parent} 不在目录里`);
+      problems.push(`路由 ${entry.name} 的上级路由 ${entry.parent} 不在目录中`);
     }
   }
   return problems;
@@ -128,7 +127,6 @@ function buildMenu(
 
     for (const group of groups.filter((g) => g.parent === parent)) {
       const children = build(group.key);
-      // 目录下没有可显示的条目时不显示
       if (children.length > 0) {
         items.push({
           order: group.order,

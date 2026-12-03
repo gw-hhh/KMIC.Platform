@@ -5,12 +5,9 @@ using Microsoft.Extensions.Options;
 
 namespace Kmic.Identity.Infrastructure.Authentication;
 
-/// <summary>
-/// 基于 ASP.NET Core 的密码哈希服务
-/// </summary>
 internal sealed class PasswordService : IPasswordService
 {
-    // PBKDF2-HMAC-SHA512，迭代次数取 OWASP 的建议值；旧哈希的迭代次数更低时，登录成功后会自动重新哈希
+    // 采用 OWASP 建议迭代数；低于此数的旧哈希在登录成功后自动升级
     internal const int IterationCount = 210_000;
 
     private readonly PasswordHasher<User> _hasher = new(Options.Create(new PasswordHasherOptions { IterationCount = IterationCount }));

@@ -2,8 +2,5 @@ using Kmic.BuildingBlocks.Domain.Identifiers;
 
 namespace Kmic.Identity.Presentation.Users;
 
-/// <summary>
-/// 强制下线的请求
-/// </summary>
-/// <param name="SessionId">目标会话 ID</param>
+/// <param name="SessionId">为空时强制下线全部会话</param>
 public sealed record ForceLogoutRequest(SessionId? SessionId);

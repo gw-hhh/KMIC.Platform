@@ -3,17 +3,7 @@ using Kmic.Sample.Domain.Specimens;
 
 namespace Kmic.Sample.Application.Specimens.GetDetail;
 
-/// <summary>
-/// 示例的详情
-/// </summary>
-/// <param name="Id">示例 ID</param>
-/// <param name="Version">并发版本号</param>
-/// <param name="Number">编号</param>
-/// <param name="Title">标题</param>
-/// <param name="Status">状态</param>
-/// <param name="Items">明细</param>
-/// <param name="Attachments">附件</param>
-/// <param name="AllowedActions">当前用户可执行的操作</param>
+/// <summary>示例详情</summary>
 public sealed record SpecimenDetailResponse(
     SpecimenId Id,
     long Version,

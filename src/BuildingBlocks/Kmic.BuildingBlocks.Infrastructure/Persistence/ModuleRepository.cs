@@ -4,9 +4,7 @@ using Kmic.BuildingBlocks.Domain.Results;
 
 namespace Kmic.BuildingBlocks.Infrastructure.Persistence;
 
-/// <summary>
-/// 通用仓储，由 <c>AddRepository</c> 注册
-/// </summary>
+// 通用仓储，由 AddRepository 注册
 internal sealed class ModuleRepository<TContext, TAggregate, TId>(
     TContext context,
     Error notFound,

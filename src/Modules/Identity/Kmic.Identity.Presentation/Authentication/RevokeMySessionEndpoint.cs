@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using Kmic.BuildingBlocks.Application.Messaging;
 using Kmic.BuildingBlocks.Domain.Identifiers;
 using Kmic.BuildingBlocks.Presentation.Endpoints;
@@ -13,8 +12,8 @@ internal sealed class RevokeMySessionEndpoint : IEndpoint
         group.MapDelete("/me/sessions/{id}", HandleAsync)
             .Sends<RevokeMySessionCommand>()
             .WithSummary("结束当前用户的登录会话")
-            .WithDescription("只能结束当前用户的登录会话，模拟会话除外。会话不存在、属于其他用户或为模拟会话时均返回 404。结束当前会话相当于退出登录。身份校验通过后，目标会话已撤销时仍返回 204，不重复记录撤销事件。");
+            .WithDescription("目标已作废时幂等返回 204；不存在、属他人或模拟会话均返回 404");
 
-    private static async Task<IResult> HandleAsync([Description("会话 ID")] SessionId id, ICommandSender sender, CancellationToken ct) =>
+    private static async Task<IResult> HandleAsync(SessionId id, ICommandSender sender, CancellationToken ct) =>
         (await sender.SendAsync(new RevokeMySessionCommand(id), ct)).ToNoContent();
 }

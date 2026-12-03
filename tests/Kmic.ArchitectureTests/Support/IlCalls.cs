@@ -4,13 +4,7 @@ using System.Runtime.CompilerServices;
 
 namespace Kmic.ArchitectureTests.Support;
 
-/// <summary>
-/// 读方法体的 IL，列出里面调用的方法和用到的字符串常量
-/// </summary>
-/// <remarks>
-/// 架构规则里“某类型不得调用某方法”用它检查。async 方法和 lambda 的方法体在编译器生成的嵌套类型里，
-/// 所以一个类型调用了什么，要把它的嵌套类型（递归）也算进去
-/// </remarks>
+// 解析方法体 IL 指令（含 async 与 lambda 编译器嵌套类型），提取调用的方法及字符串常量
 internal static class IlCalls
 {
     private const BindingFlags AllMembers = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance | BindingFlags.DeclaredOnly;
@@ -35,20 +29,11 @@ internal static class IlCalls
         }
     }
 
-    /// <summary>
-    /// 类型自己和它的编译器生成的嵌套类型里调用的全部方法
-    /// </summary>
     public static IEnumerable<MethodBase> CalledBy(Type type) => Operands(type).OfType<MethodBase>();
 
-    /// <summary>
-    /// 类型自己和它的编译器生成的嵌套类型里写的字符串常量
-    /// </summary>
-    /// <remarks>
-    /// 插值字符串的固定部分也在里面：编译器把它们拆成一段段常量
-    /// </remarks>
+    // 包含插值字符串的固定常量段
     public static IEnumerable<string> StringsUsedBy(Type type) => Operands(type).OfType<string>();
 
-    // 方法体里调用的方法（MethodBase）和加载的字符串常量（string）
     private static IEnumerable<object> Operands(Type type)
     {
         foreach (var method in type.GetMethods(AllMembers).Cast<MethodBase>().Concat(type.GetConstructors(AllMembers)))

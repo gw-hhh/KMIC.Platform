@@ -7,9 +7,6 @@ using Kmic.Identity.Domain.Roles;
 
 namespace Kmic.Identity.Application.Catalog;
 
-/// <summary>
-/// 同步权限及数据范围对象目录
-/// </summary>
 public sealed class SyncPermissionCatalogCommandHandler(
     PermissionCatalog permissions,
     DataScopeObjectCatalog scopeObjects,
@@ -18,11 +15,11 @@ public sealed class SyncPermissionCatalogCommandHandler(
     ISecurityEventWriter securityEvents,
     TimeProvider time) : ICommandHandler<SyncPermissionCatalogCommand, CatalogSyncResult>
 {
-    /// <inheritdoc />
     public async ValueTask<Result<CatalogSyncResult>> Handle(SyncPermissionCatalogCommand command, CancellationToken cancellationToken)
     {
         var content = CatalogContent.From(permissions, scopeObjects);
         var hash = content.Hash();
+        // 加事务级咨询锁后再比对哈希，避免多实例并发启动重复同步
         await store.LockSyncAsync(cancellationToken);
         if (string.Equals(await store.GetHashAsync(cancellationToken), hash, StringComparison.Ordinal))
         {
@@ -32,6 +29,8 @@ public sealed class SyncPermissionCatalogCommandHandler(
         var now = time.GetUtcNow();
         var changes = await store.ApplyAsync(content, now, cancellationToken);
         await RenameOnRolesAsync(changes.Renames, cancellationToken);
+
+        // 授予全部权限的角色不显式存明细，须同步目录哈希以推动授权缓存刷新
         foreach (var role in await roles.ListGrantingAllAsync(cancellationToken))
         {
             role.SyncCatalog(hash);

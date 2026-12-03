@@ -6,18 +6,15 @@ using Microsoft.Extensions.Options;
 
 namespace Kmic.Identity.Application.Authentication.Refresh;
 
-/// <summary>
-/// 作废发生刷新令牌重用的会话
-/// </summary>
 public sealed class RevokeReusedSessionCommandHandler(
     ISessionRepository sessions,
     IOptions<SessionLifetimeOptions> sessionOptions,
     ISecurityEventWriter securityEvents,
     TimeProvider time) : ICommandHandler<RevokeReusedSessionCommand>
 {
-    /// <inheritdoc />
     public async ValueTask<Result> Handle(RevokeReusedSessionCommand command, CancellationToken cancellationToken)
     {
+        // 在独立事务中作废会话并写高危事件，避免随前一次刷新失败一起回滚
         var hash = RefreshTokens.Hash(command.RefreshToken);
         var session = await sessions.FindByRefreshTokenForUpdateAsync(hash, cancellationToken);
         if (session is not null && session.RevokeIfReused(hash, time.GetUtcNow(), sessionOptions.Value.RefreshGrace))

@@ -2,21 +2,8 @@ using Kmic.Operations.Domain.Messages;
 
 namespace Kmic.Operations.Application.Messages.Routes;
 
-/// <summary>
-/// 一条订阅路由
-/// </summary>
-/// <param name="MessageType">消息名称</param>
-/// <param name="Subscription">订阅名</param>
-/// <param name="Module">订阅方模块</param>
-/// <param name="Status">状态</param>
-/// <param name="RegisteredBuild">第一次登记它的构建号</param>
-/// <param name="RegisteredAt">第一次登记的时间</param>
-/// <param name="NeedsInitialization">是否还需要初始化</param>
-/// <param name="DisplayName">显示名</param>
-/// <param name="RetiredReason">退役原因</param>
-/// <param name="FinalizedAt">终结的时间</param>
-/// <param name="FinalizedBy">终结的人</param>
-/// <param name="DeclaredByBuilds">存活实例中声明该订阅的构建及实例数</param>
+/// <summary>订阅路由项</summary>
+/// <param name="DeclaredByBuilds">声明该订阅的构建（仅统计存活实例）</param>
 public sealed record RouteItem(
     string MessageType,
     string Subscription,

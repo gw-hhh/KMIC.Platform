@@ -7,16 +7,13 @@ using FluentValidation.Resources;
 
 namespace Kmic.BuildingBlocks.Application.Behaviors;
 
-/// <summary>
-/// 校验提示的中文：属性名用编译时收集的中文名，常用规则用短句
-/// </summary>
-/// <remarks>
-/// 提示自带属性名，表单顶部汇总、导入结果、直接调接口时都看得懂；规则写了 WithName 或 WithMessage 的不受影响
-/// </remarks>
+// 配置中文校验提示，并从编译期生成的 DisplayNames 字典解析字段中文名
+// 显式调用 WithName 或 WithMessage 时优先使用自定义文案
 internal static class ValidationMessages
 {
     private const string GeneratedTypeName = "Kmic.Generated.DisplayNames";
 
+    // 按程序集缓存反射读取的显示名映射表，避免每次校验失败重复反射查找
     private static readonly ConcurrentDictionary<Assembly, IReadOnlyDictionary<string, string>> _byAssembly = new();
 
     public static void Configure(ValidatorConfiguration options)
@@ -25,9 +22,6 @@ internal static class ValidationMessages
         options.DisplayNameResolver = (_, member, _) => DisplayName(member);
     }
 
-    /// <summary>
-    /// 属性的中文名；没有时返回 null，FluentValidation 退回用属性名
-    /// </summary>
     public static string? DisplayName(MemberInfo? member)
     {
         if (member?.DeclaringType is not { } type)

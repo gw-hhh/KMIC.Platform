@@ -1,29 +1,15 @@
 namespace Kmic.BuildingBlocks.Application.ReadModels;
 
-/// <summary>
-/// 读模型写入
-/// </summary>
-/// <remarks>
-/// 在同步命令的处理器里调用
-/// </remarks>
+/// <summary>读模型写入器，在增量同步命令处理器中调用</summary>
 public interface IReadModelWriter<in T>
     where T : class, IReadModel
 {
-    /// <summary>
-    /// 实时同步：本地行不是终态、版本更低时才写入，返回是否写入
-    /// </summary>
+    /// <summary>实时同步写入（非终态且来源版本更高时覆盖），返回是否更新</summary>
     Task<bool> UpsertAsync(T row, CancellationToken ct);
 
-    /// <summary>
-    /// 收到物理删除的快照：置为终态
-    /// </summary>
-    /// <remarks>
-    /// row 只需要 ID、来源版本和状态，其余字段写占位值
-    /// </remarks>
+    /// <summary>处理物理删除快照置终态，<paramref name="row"/> 只需填 ID、版本与状态</summary>
     Task<bool> PurgeAsync(T row, CancellationToken ct);
 
-    /// <summary>
-    /// 重建扫描：版本相同也覆盖并记下轮次；本地版本更高时只记轮次。终态行不修改，返回 false
-    /// </summary>
+    /// <summary>重建扫描写入，版本不低于本地时更新并记轮次 ID，终态跳过</summary>
     Task<bool> UpsertFromScanAsync(T row, Guid runId, CancellationToken ct);
 }

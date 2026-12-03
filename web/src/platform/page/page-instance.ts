@@ -24,17 +24,13 @@ export interface PageInstance {
   readonly key: string;
   readonly epoch: number;
   readonly title: Readonly<Ref<string | null>>;
-  /** 是不是当前标签 */
   readonly active: ComputedRef<boolean>;
   readonly leaveStatus: ComputedRef<LeaveStatus>;
   readonly signal: AbortSignal;
   setTitle(title: string | null): void;
-  /** 标签标题跟着数据变；返回空时用路由的标题 */
+  /** 动态绑定标题；空值时回退默认标题 */
   useTitle(title: () => string | null | undefined): void;
-  /**
-   * 页面里的读取。不是当前标签时暂停：写入后的失效只让当前标签马上刷新，其他标签切回来时再在后台刷新
-   * @remarks `enabled` 只支持布尔值、ref 或无参的 getter
-   */
+  /** 非活动页暂停请求，切回时按过期状态刷新；enabled 仅支持 boolean/Ref/无参 getter */
   useQuery<TQueryFnData, TError = Error, TData = TQueryFnData, TQueryKey extends QueryKey = QueryKey>(
     options: () => UseQueryOptions<TQueryFnData, TError, TData, TQueryFnData, TQueryKey>,
   ): UseQueryReturnType<TData, TError>;
@@ -52,6 +48,7 @@ export function createPageInstance(options: { key: string; epoch: number; isActi
   const unknown = shallowRef<readonly (() => boolean)[]>([]);
   const active = computed(options.isActive ?? (() => true));
 
+  // 风险从高到低：unknown > saving > dirty > free
   const leaveStatus = computed<LeaveStatus>(() => {
     if (unknown.value.some((check) => check())) {
       return 'unknown';
@@ -62,7 +59,6 @@ export function createPageInstance(options: { key: string; epoch: number; isActi
     return dirty.value.some((check) => check()) ? 'dirty' : 'free';
   });
 
-  // 组件卸载时自动撤销
   function track(list: Ref<readonly (() => boolean)[]>, check: () => boolean): void {
     list.value = [...list.value, check];
     if (getCurrentScope()) {

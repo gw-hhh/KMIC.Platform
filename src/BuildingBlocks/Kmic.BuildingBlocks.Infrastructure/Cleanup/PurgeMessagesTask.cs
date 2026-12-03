@@ -7,12 +7,8 @@ using Microsoft.Extensions.Options;
 
 namespace Kmic.BuildingBlocks.Infrastructure.Cleanup;
 
-/// <summary>
-/// 每天按保留规则清理 Outbox 与 Inbox
-/// </summary>
-/// <remarks>
-/// Inbox 的去重凭证要等来源 Outbox 行删了才能删
-/// </remarks>
+// 每日清理已过补投窗口的 Outbox 与 Inbox
+// Inbox 凭证须待来源 Outbox 删除后再清，以保留补投幂等依据
 internal sealed class PurgeMessagesTask(ModuleFrameworkTables tables, DataSources dataSources, IOptions<PurgeOptions> options) : IFrameworkTask
 {
     public string Name => "Framework.PurgeMessages";
@@ -26,11 +22,11 @@ internal sealed class PurgeMessagesTask(ModuleFrameworkTables tables, DataSource
         var database = dataSources.Transactions(CallOrigin.ScheduledJob);
         var window = new Dictionary<string, object>(StringComparer.Ordinal) { ["window"] = options.Value.RedeliveryWindow };
 
-        // 先删 Outbox：同一次执行里，刚删掉来源行的凭证接着就能删
+        // 先清 Outbox，使刚删来源的 Inbox 凭证本次即可清理
         long outbox = 0;
         foreach (var module in tables.Modules)
         {
-            // 投递时刻不早于发生时刻，多带一个发生时刻的条件是为了用上 (Status, OccurredAt) 索引
+            // 附加 OccurredAt 条件以命中 (Status, OccurredAt) 索引
             outbox += await BatchDelete.RunAsync(
                 database,
                 tables.For(module).Outbox,
@@ -43,7 +39,7 @@ internal sealed class PurgeMessagesTask(ModuleFrameworkTables tables, DataSource
                 ct);
         }
 
-        // 来源模块不在本实例里的凭证无法判断，留着
+        // 仅清理已注册来源模块的 Inbox，未注册来源的凭证予以保留
         long inbox = 0;
         foreach (var module in tables.Modules)
         {

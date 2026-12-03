@@ -1,22 +1,14 @@
 namespace Kmic.BuildingBlocks.Infrastructure.External;
 
-/// <summary>
-/// 一个外部系统客户端的调用约束
-/// </summary>
+/// <summary>外部客户端调用配置</summary>
 public sealed class ExternalClientOptions
 {
-    /// <summary>
-    /// 一次调用的总超时，含重试
-    /// </summary>
+    /// <summary>单次调用含重试在内的总超时时间</summary>
     public TimeSpan TotalTimeout { get; set; } = TimeSpan.FromSeconds(30);
 
-    /// <summary>
-    /// 单次尝试的超时
-    /// </summary>
+    /// <summary>单次请求尝试超时时间</summary>
     public TimeSpan AttemptTimeout { get; set; } = TimeSpan.FromSeconds(10);
 
-    /// <summary>
-    /// 读请求（GET、HEAD）失败时是否重试，写请求从不重试
-    /// </summary>
+    /// <summary>是否自动重试 GET/HEAD 读请求（写请求不重试）</summary>
     public bool RetryReads { get; set; } = true;
 }

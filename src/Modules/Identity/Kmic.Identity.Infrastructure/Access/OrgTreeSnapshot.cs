@@ -4,14 +4,11 @@ using Kmic.BuildingBlocks.Domain.Identifiers;
 
 namespace Kmic.Identity.Infrastructure.Access;
 
-/// <summary>
-/// 组织树快照：按树版本缓存，内容不可变
-/// </summary>
-/// <param name="Version">组织树的并发版本号</param>
-/// <param name="Nodes">全部单元（含已停用），根单元的上级为空</param>
+// 按组织树并发版本缓存的不可变快照，包含已停用单元
 [ImmutableObject(true)]
 internal sealed record OrgTreeSnapshot(long Version, IReadOnlyList<OrgNode> Nodes) : IOrgHierarchy
 {
+    // 延迟构建父子邻接索引，避免缓存反序列化阶段产生不必要的分配
     private readonly Lazy<Index> _index = new(() => Index.Build(Nodes));
 
     public static OrgTreeSnapshot Empty { get; } = new(0, []);
@@ -51,6 +48,7 @@ internal sealed record OrgTreeSnapshot(long Version, IReadOnlyList<OrgNode> Node
     {
         var ancestors = new List<OrgUnitId>();
         var parent = _index.Value.Parent.GetValueOrDefault(id.Value);
+        // 上限守卫防止异常环路导致死循环
         while (parent is { } parentId && ancestors.Count <= Nodes.Count)
         {
             ancestors.Add(OrgUnitId.From(parentId));

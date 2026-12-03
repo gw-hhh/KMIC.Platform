@@ -13,12 +13,7 @@ using Microsoft.Extensions.Options;
 
 namespace Kmic.Identity.Infrastructure.Operations;
 
-/// <summary>
-/// 运维命令的实现：首个管理员初始化、应急重置管理员密码
-/// </summary>
-/// <remarks>
-/// 直接用运维连接执行，不经过命令管道
-/// </remarks>
+/// <summary>运维执行器，负责初始化与应急改密，直连数据库而不走命令管道</summary>
 public sealed class IdentityBootstrapper
 {
     private const string DefaultRootUnitName = "总部";
@@ -26,12 +21,7 @@ public sealed class IdentityBootstrapper
     private readonly PasswordService _passwords = new();
     private readonly PasswordPolicy _policy = new(Options.Create(new PasswordOptions()), new EmbeddedWeakPasswordList());
 
-    /// <summary>
-    /// 初始化首个管理员、系统管理员角色、角色授予及组织树根单元
-    /// </summary>
-    /// <remarks>
-    /// 只能在没有普通用户时执行
-    /// </remarks>
+    /// <summary>创建首个管理员、内置角色及根组织，仅无普通用户时可执行</summary>
     public async Task<Result> BootstrapAsync(string connectionString, string account, string displayName, string password, string? rootUnitName, DateTimeOffset now, CancellationToken ct)
     {
         await using var db = StandaloneContexts.Create<IdentityDbContext>(connectionString);
@@ -73,12 +63,7 @@ public sealed class IdentityBootstrapper
         return Result.Success();
     }
 
-    /// <summary>
-    /// 应急重置：为持有受保护角色的账号设置新密码，作废它的全部会话，清零登录限制
-    /// </summary>
-    /// <remarks>
-    /// 不会启用已禁用的账号
-    /// </remarks>
+    /// <summary>应急重置受保护持有人密码并作废会话，不自动启用已禁用账号</summary>
     public async Task<Result> ResetAdministratorPasswordAsync(string connectionString, string account, string password, DateTimeOffset now, CancellationToken ct)
     {
         await using var db = StandaloneContexts.Create<IdentityDbContext>(connectionString);
@@ -110,7 +95,7 @@ public sealed class IdentityBootstrapper
 
         await db.SaveForToolAsync(ct);
 
-        // 命令管道通过领域事件作废会话；应急重置直接作废会话，并额外清零登录限制
+        // 直连工具绕过了领域事件分发，此处手动撤销目标用户及其发起的模拟会话，并同步清零登录限流记录
         var loginHash = LoginNames.Hash(user.Account);
         await db.Database.ExecuteSqlAsync(
             $"""
@@ -127,6 +112,7 @@ public sealed class IdentityBootstrapper
 
     private static async Task WriteEventAsync(IdentityDbContext db, string type, string severity, UserId target, string account, DateTimeOffset now, CancellationToken ct)
     {
+        // 离线运维工具无 HTTP 链路上下文，使用全零 TraceId 占位
         var severityValue = string.Equals(severity, "High", StringComparison.Ordinal) ? (short)2 : (short)0;
         await db.Database.ExecuteSqlAsync(
             $"""

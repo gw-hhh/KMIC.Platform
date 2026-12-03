@@ -35,6 +35,7 @@ export function createAuthService({ api, session, currentUser }: AuthServiceOpti
       if (!(error instanceof KmicError)) {
         throw error;
       }
+      // 非 401/改密错误进入启动失败页供重试
       if (error.status === 401) {
         currentUser.setStatus('anonymous');
       } else if (error.code === 'Common.PasswordChangeRequired') {
@@ -67,7 +68,6 @@ export function createAuthService({ api, session, currentUser }: AuthServiceOpti
       try {
         await api.POST('/api/v1/identity/auth/logout');
       } finally {
-        // 请求失败也退出
         session.expire();
       }
     },

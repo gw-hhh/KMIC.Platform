@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using Kmic.BuildingBlocks.Application.Messaging;
 using Kmic.BuildingBlocks.Presentation.Endpoints;
 using Kmic.BuildingBlocks.Presentation.Http;
@@ -12,8 +11,8 @@ internal sealed class AddDictionaryItemEndpoint : IEndpoint
         group.MapPost("/dictionary-types/{typeCode}/items", HandleAsync)
             .Sends<AddDictionaryItemCommand>()
             .WithSummary("添加字典项")
-            .WithDescription("同一类型内的编码唯一，不区分大小写，创建后不可修改。非层级字典不能指定父项。");
+            .WithDescription("同类型内编码不区分大小写且唯一，创建后不可修改；非层级字典不可指定父项。");
 
-    private static async Task<IResult> HandleAsync([Description("字典类型编码")] string typeCode, AddDictionaryItemRequest request, ICommandSender sender, CancellationToken ct) =>
+    private static async Task<IResult> HandleAsync(string typeCode, AddDictionaryItemRequest request, ICommandSender sender, CancellationToken ct) =>
         (await sender.SendAsync(new AddDictionaryItemCommand(typeCode, request.ExpectedVersion, request.Code, request.Name, request.ParentCode, request.SortOrder), ct)).ToOk();
 }

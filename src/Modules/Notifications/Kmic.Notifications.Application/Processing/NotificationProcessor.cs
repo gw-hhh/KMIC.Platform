@@ -17,12 +17,7 @@ using Microsoft.Extensions.Options;
 
 namespace Kmic.Notifications.Application.Processing;
 
-/// <summary>
-/// 处理通知发送请求，按收件人和渠道生成投递记录或站内消息
-/// </summary>
-/// <remarks>
-/// 不调外部渠道，只生成投递记录
-/// </remarks>
+/// <summary>展开通知请求并生成投递记录或站内消息，不直接发外部渠道</summary>
 public sealed class NotificationProcessor(
     NotificationTemplateCatalog catalog,
     ITemplateRenderer renderer,
@@ -35,9 +30,6 @@ public sealed class NotificationProcessor(
     IOptions<NotificationsCaptureOptions> capture,
     TimeProvider time)
 {
-    /// <summary>
-    /// 处理一次发送请求
-    /// </summary>
     public async Task<Result> ProcessAsync(NotificationRequest request, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(request);
@@ -53,6 +45,7 @@ public sealed class NotificationProcessor(
             return NotificationsErrors.TemplateSecretMismatch;
         }
 
+        // 按来源消息 ID 幂等去重，消息总线重复投递时直接跳过
         if (await notifications.ExistsForAsync(request.SourceMessageId, ct))
         {
             return Result.Success();
@@ -106,7 +99,7 @@ public sealed class NotificationProcessor(
         return new RenderedContent(channels, TemplateHash.Of(definition));
     }
 
-    // 本次各渠道实际用的版本号，0 表示代码里的默认内容
+    // 记录各渠道实际使用的版本号，0 表示使用代码默认内容
     private static string VersionsOf(RenderedContent content) =>
         JsonSerializer.Serialize(content.Channels.ToDictionary(pair => pair.Key.Code, pair => pair.Value.Version, StringComparer.Ordinal));
 
@@ -130,7 +123,7 @@ public sealed class NotificationProcessor(
 
     private void AddSiteMessage(UserId userId, FanOut context)
     {
-        // 约定读取模型的 Link 字符串属性；链接无效时移除链接重建消息，避免因此中断通知
+        // 按约定读取模型的 Link 字符串属性；链接无效时剔除链接后重建消息，避免中断通知流程
         var link = context.ModelType.GetProperty("Link")?.GetValue(context.Model) as string;
         var content = context.Content.For(TemplateChannel.InApp);
         var created = SiteMessage.Create(userId, context.NotificationId, content.Subject, content.Body, link, context.Definition.Module, context.Now);
@@ -145,6 +138,7 @@ public sealed class NotificationProcessor(
     private void AddDelivery(Recipient recipient, DeliveryChannel channel, FanOut context)
     {
         var (userId, key, address, skip) = Resolve(recipient, channel, context);
+        // 同时过滤本次请求内的重复收件人与历史同去重键投递，避免重复外发
         if (!context.Seen.Add($"{key}|{channel.Code}") || context.Existing.Contains($"{key}|{channel.Code}"))
         {
             return;
@@ -159,6 +153,7 @@ public sealed class NotificationProcessor(
             return;
         }
 
+        // 系统用户仅存脱敏地址，外发时再取最新联系方式；开启捕获时另落明文快照且不入外发队列
         var masked = channel == DeliveryChannel.Email ? AddressMasking.Email(address) : AddressMasking.Phone(address);
         var direct = userId is null ? address : null;
         var parameters = channel == DeliveryChannel.Sms ? SmsParametersOf(context.Model) : null;

@@ -1,9 +1,5 @@
 namespace Kmic.BuildingBlocks.Application.Querying;
 
-/// <summary>
-/// 游标分页的一页
-/// </summary>
-/// <typeparam name="T">列表项</typeparam>
-/// <param name="Items">这一页的列表项</param>
-/// <param name="NextCursor">下一页的游标，最后一页为空</param>
+/// <summary>游标分页结果页</summary>
+/// <param name="NextCursor">下一页游标，到达末页时为 null</param>
 public sealed record CursorPage<T>(IReadOnlyList<T> Items, string? NextCursor);

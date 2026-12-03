@@ -3,45 +3,26 @@ using Kmic.BuildingBlocks.Domain.Results;
 
 namespace Kmic.BuildingBlocks.Application.Jobs;
 
-/// <summary>
-/// 作业执行时的进度、检查点与批次提交
-/// </summary>
+/// <summary>作业执行时的进度、检查点与批次提交上下文</summary>
 public interface IJobContext
 {
-    /// <summary>
-    /// 作业 ID
-    /// </summary>
     Guid JobId { get; }
 
-    /// <summary>
-    /// 取消的原因，没有取消时为空
-    /// </summary>
+    /// <summary>作业取消原因，未被取消时为 null</summary>
     JobCancellationReason? CancellationReason { get; }
 
-    /// <summary>
-    /// 上次提交的检查点，从头开始时为空
-    /// </summary>
+    /// <summary>获取上次提交保存的检查点，首次执行时为 null</summary>
     T? GetCheckpoint<T>()
         where T : class;
 
-    /// <summary>
-    /// 报告进度，最多每秒写一次
-    /// </summary>
-    /// <remarks>
-    /// 不和业务数据一起提交，给只读的作业用
-    /// </remarks>
+    /// <summary>上报执行进度（最高每秒写一次独立进度表，不绑定业务事务）</summary>
     ValueTask ReportProgressAsync(long done, long? total = null, string? message = null);
 
-    /// <summary>
-    /// 发送一批命令，命令的业务数据、新检查点和进度在同一个事务里提交
-    /// </summary>
-    /// <remarks>
-    /// 提交结果未知时不要重试这一批，直接返回错误
-    /// </remarks>
+    /// <summary>分批发送有返回值命令，业务数据、检查点与进度同事务提交</summary>
+    /// <remarks>返回提交结果未知错误时禁止重试当前批次，须直接失败以免重复执行</remarks>
     ValueTask<Result<TResponse>> SendBatchAsync<TResponse>(ICommand<TResponse> command, object checkpoint, long done);
 
-    /// <summary>
-    /// 发送一批不返回值的命令，其余同上
-    /// </summary>
+    /// <summary>分批发送无返回值命令，业务数据、检查点与进度同事务提交</summary>
+    /// <remarks>返回提交结果未知错误时禁止重试当前批次，须直接失败以免重复执行</remarks>
     ValueTask<Result> SendBatchAsync(ICommand command, object checkpoint, long done);
 }

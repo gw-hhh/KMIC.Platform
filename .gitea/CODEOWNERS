@@ -12,8 +12,6 @@ Directory\.Packages\.props @gw-hhh
 # 代码规则与检查配置
 \.editorconfig @gw-hhh
 BannedSymbols.*\.txt @gw-hhh
-cspell\.json @gw-hhh
-\.cspell/.* @gw-hhh
 \.gitleaks\.toml @gw-hhh
 
 # 分析器与架构测试
@@ -23,8 +21,8 @@ tests/Kmic\.ArchitectureTests/.* @gw-hhh
 # CI 流水线与本文件
 \.gitea/.* @gw-hhh
 
-# 前端检查配置（F04 D1）
-web/eslint\.config\.ts @gw-hhh
+# 前端检查配置（F04 D1；后续若新增自定义 ESLint 插件目录再补充对应规则）
+web/eslint\.config\.js @gw-hhh
+web/eslint/.* @gw-hhh
 web/stylelint\.config\.mjs @gw-hhh
 web/tsconfig.*\.json @gw-hhh
-web/tools/eslint-plugin-kmic/.* @gw-hhh

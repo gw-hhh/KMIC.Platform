@@ -9,9 +9,6 @@ using Quartz;
 
 namespace Kmic.BuildingBlocks.Infrastructure.Scheduling;
 
-/// <summary>
-/// <see cref="IScheduledJobControl" /> 的实现：包装同步器和调度器，给 Operations 的管理命令用
-/// </summary>
 internal sealed class ScheduledJobControl(
     ISchedulerFactory schedulers,
     ScheduledTasks tasks,
@@ -44,8 +41,7 @@ internal sealed class ScheduledJobControl(
             return ScheduledJobTriggerOutcome.NotFound;
         }
 
-        // Quartz 不让同一个任务并发执行，任务忙时再触发只会排在后面再跑一遍，所以忙时直接拒绝。
-        // 同一任务的手动触发按任务名排队：持锁检查、提交触发，提交完才放锁，后来的请求能看到前一个排队的触发
+        // 咨询锁串行化“查忙”与“派发”，防并发手动触发重复入队
         await using var connection = await dataSources.Transactions(CallOrigin.ScheduledJob).OpenConnectionAsync(ct);
         await using var transaction = await connection.BeginTransactionAsync(ct);
         await using (var command = new NpgsqlCommand("SELECT pg_advisory_xact_lock(hashtext('Kmic.ScheduledJobTrigger:' || @name))", connection, transaction))
@@ -92,7 +88,7 @@ internal sealed class ScheduledJobControl(
         return new CronPreview(null, times);
     }
 
-    // 看集群共享的表，任务可能在别的实例上：已被领取或正在执行（含即将按计划执行的），或者还有没执行的手动触发
+    // 查集群共享表确认是否正在执行或存在待执行触发
     private static async Task<bool> IsBusyAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, string name, CancellationToken ct)
     {
         await using var command = new NpgsqlCommand(

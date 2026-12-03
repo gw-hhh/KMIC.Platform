@@ -12,12 +12,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace Kmic.BuildingBlocks.Infrastructure.Auditing;
 
-/// <summary>
-/// 从变更跟踪器采集这次保存改了什么
-/// </summary>
-/// <remarks>
-/// 要在保存之前采集
-/// </remarks>
+// 须在保存前调用：从变更跟踪器采集本次数据变更
 internal static class AuditChanges
 {
     private static readonly HashSet<string> _skipped =
@@ -30,7 +25,7 @@ internal static class AuditChanges
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        // 离开集合的子实体要检测之后才变成删除
+        // 移出集合的子实体需触发变更检测后才会标记为删除
         context.ChangeTracker.DetectChanges();
         var entries = context.ChangeTracker.Entries()
             .Where(e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted && EntityKinds.IsBusinessEntity(e.Metadata.ClrType))
@@ -42,12 +37,14 @@ internal static class AuditChanges
         {
             var kind = KindOf(entry);
             var fields = kind is ChangeKind.Added or ChangeKind.Modified ? Fields(entry, kind == ChangeKind.Added, maxValueLength) : [];
+            // 仅审计字段或版本号变动时不记空变更
             if (kind == ChangeKind.Modified && fields.Count == 0)
             {
                 continue;
             }
 
             changes.Add(new EntityChange(entry.Metadata.ClrType.Name, IdOf(entry), kind, fields));
+            // 明细记当前实体，目标汇总到所属聚合根以便按主单据检索
             var root = SaveRules.RootOf(context, entry);
             var target = new AuditTarget(root.Metadata.ClrType.Name, IdOf(root));
             if (!targets.Contains(target))
@@ -132,7 +129,7 @@ internal static class AuditChanges
         var old = added ? null : Format(property.OriginalValue, converter);
         var current = Format(property.CurrentValue, converter);
 
-        // 新增时没有值的字段不记；修改时原值和现值相同（如改了又改回去）也不记
+        // 新增忽略空值，修改忽略改回原值的字段
         if ((added && current is null) || string.Equals(old, current, StringComparison.Ordinal))
         {
             return;
@@ -171,10 +168,10 @@ internal static class AuditChanges
     private static string? Format(object? value, ValueConverter? converter) =>
         AuditValues.Format(value is null || converter is null ? value : converter.ConvertToProvider(value));
 
-
-    // 值对象集合映射的是私有字段 _watchers，对外的名字是属性 Watchers
+    // 还原 EF 私有集合字段名（如 _items -> Items）
     private static string PropertyNameOf(string name) =>
         name.Length > 1 && name[0] == '_' ? char.ToUpperInvariant(name[1]) + name[2..] : name;
+
     private static string? Json(object? value) => value is null ? null : JsonSerializer.Serialize(value, value.GetType(), KmicJsonOptions.Stored);
 
     private static bool IsSkipped(IProperty property) =>

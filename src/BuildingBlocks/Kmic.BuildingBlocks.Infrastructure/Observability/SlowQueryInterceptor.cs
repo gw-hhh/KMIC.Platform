@@ -7,9 +7,6 @@ using Microsoft.Extensions.Options;
 
 namespace Kmic.BuildingBlocks.Infrastructure.Observability;
 
-/// <summary>
-/// 慢查询日志
-/// </summary>
 internal sealed class SlowQueryInterceptor(IOptions<DatabaseDiagnosticsOptions> options, FrameworkMetrics metrics, ILogger<SlowQueryInterceptor> logger)
     : DbCommandInterceptor
 {
@@ -71,9 +68,7 @@ internal sealed class SlowQueryInterceptor(IOptions<DatabaseDiagnosticsOptions> 
         return Task.CompletedTask;
     }
 
-    /// <summary>
-    /// 只留语句类型：跳过开头的注释（EF 的 TagWith 会写在最前面）和空白，取第一个单词
-    /// </summary>
+    // 跳过空行与 -- 注释，取首条语句关键字作为语句类型
     internal static string StatementKind(string commandText)
     {
         ArgumentNullException.ThrowIfNull(commandText);
@@ -100,6 +95,7 @@ internal sealed class SlowQueryInterceptor(IOptions<DatabaseDiagnosticsOptions> 
             return;
         }
 
+        // EF 命令文本仅含参数占位符；超长截断至 4 KB 防日志膨胀
         var module = eventData.Context is { } context ? ModuleNames.Of(context.GetType()) : "Unknown";
         metrics.SlowQuery(module);
         ObservabilityLog.SlowQuery(logger, module, eventData.Duration.TotalMilliseconds, failed, Describe(command.CommandText));

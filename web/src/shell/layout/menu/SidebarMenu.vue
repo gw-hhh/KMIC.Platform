@@ -17,7 +17,6 @@ const emit = defineEmits<{ select: [routeName: string] }>();
 const rootRef = useTemplateRef<HTMLElement>('root');
 const openKeys = ref<ReadonlySet<string>>(new Set());
 
-// 每个节点的上级
 const parents = computed(() => {
   const map = new Map<string, string | null>();
   const walk = (nodes: readonly MenuNode[], parent: string | null): void => {
@@ -38,7 +37,7 @@ const activeAncestors = computed(() => {
   return chain;
 });
 
-// 自动展开当前页面所在目录；等展开动画走完再把当前项平滑滚到中间
+// 展开所属目录后，延时将活动菜单滚动居中
 const scrollDelay = 320;
 let scrollTimer: ReturnType<typeof setTimeout> | undefined;
 

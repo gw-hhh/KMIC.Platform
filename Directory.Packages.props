@@ -1,7 +1,7 @@
 <Project>
   <!--
-    依赖版本集中管理（ADR-0021）。版本与许可的核实见 docs/implementation/S0-04-版本与许可.md；
-    升级一律经合并请求，大版本升级先在该文档登记理由。修改须框架负责人审核（.gitea/CODEOWNERS）。
+    依赖版本集中管理（ADR-0021）。版本锁定原因与许可约定见 docs/framework/06-coding-standards.md 第 3.5 节；
+    升级一律经合并请求，大版本升级在提交说明中写明理由。修改须框架负责人审核（.gitea/CODEOWNERS）。
   -->
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>

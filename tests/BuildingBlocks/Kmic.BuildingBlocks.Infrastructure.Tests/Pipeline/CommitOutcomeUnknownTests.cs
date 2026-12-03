@@ -18,9 +18,7 @@ using Shouldly;
 
 namespace Kmic.BuildingBlocks.Infrastructure.Tests.Pipeline;
 
-/// <summary>
-/// 提交时连接断开：结果可能已生效也可能没有，各个入口都不能当成功或失败处理
-/// </summary>
+// 提交时连接断开导致结果未知时，各入口均不得按确定成功或确定失败处理
 public sealed class CommitOutcomeUnknownTests : IClassFixture<ClassDatabase<ProbeTemplate>>, IAsyncDisposable
 {
     private const string Module = "BuildingBlocks";

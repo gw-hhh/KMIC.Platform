@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using Kmic.BuildingBlocks.Application.Messaging;
 using Kmic.BuildingBlocks.Presentation.Endpoints;
 using Kmic.BuildingBlocks.Presentation.Http;
@@ -16,6 +15,6 @@ internal sealed class UpdateSpecimenCategoryEndpoint : IEndpoint
             .WithDescription("修改名称和启用状态，重名返回 409。");
 
     private static async Task<IResult> HandleAsync(
-        [Description("示例分类 ID")] SpecimenCategoryId id, UpdateSpecimenCategoryRequest request, ICommandSender sender, CancellationToken ct) =>
+        SpecimenCategoryId id, UpdateSpecimenCategoryRequest request, ICommandSender sender, CancellationToken ct) =>
         (await sender.SendAsync(new UpdateSpecimenCategoryCommand(id, request.Name, request.IsEnabled, request.ExpectedVersion), ct)).ToOk();
 }

@@ -5,7 +5,6 @@ export interface TabStorage {
   setItem(key: string, value: string): void;
 }
 
-/** 不含页面内容 */
 export interface StoredTab {
   routeName: string;
   params: Record<string, string>;
@@ -38,6 +37,6 @@ export function saveStoredTabs(storage: TabStorage, userId: string, tabs: readon
   try {
     storage.setItem(storageKey(userId), JSON.stringify(tabs));
   } catch {
-    // 存储不可用时忽略
+    // 忽略存储写入异常
   }
 }

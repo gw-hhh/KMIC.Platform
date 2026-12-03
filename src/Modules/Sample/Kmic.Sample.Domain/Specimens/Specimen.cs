@@ -7,9 +7,7 @@ using Kmic.Sample.Domain.Specimens.Events;
 
 namespace Kmic.Sample.Domain.Specimens;
 
-/// <summary>
-/// 业务模块示例
-/// </summary>
+/// <summary>业务模块示例</summary>
 public sealed class Specimen : AggregateRoot<SpecimenId>, ISoftDeletable, IHasOwner, IHasOrgUnit
 {
     private static readonly StateMachine<Specimen, SpecimenStatus, SpecimenAction> _machine =
@@ -67,21 +65,19 @@ public sealed class Specimen : AggregateRoot<SpecimenId>, ISoftDeletable, IHasOw
     /// </summary>
     public IReadOnlyList<SpecimenAttachment> Attachments => _attachments;
 
-    /// <summary>
-    /// 创建草稿并记录初始状态
-    /// </summary>
+    /// <summary>创建草稿并初始化状态机</summary>
     public static Specimen Create(string number, string title, UserId ownerId, OrgUnitId orgUnitId, string? reason = null)
     {
         var specimen = new Specimen(SpecimenId.New(), number, title, ownerId, orgUnitId);
+        // 由状态机写入初始 Draft 状态并记录首条状态轨迹
         _machine.Start(specimen, reason);
         return specimen;
     }
 
-    /// <summary>
-    /// 为草稿添加明细
-    /// </summary>
+    /// <summary>为草稿添加明细</summary>
     public Result<SpecimenItem> AddItem(string name, int quantity)
     {
+        // 明细仅在草稿阶段可增补，提交后冻结
         if (Status != SpecimenStatus.Draft)
         {
             return SampleErrors.InvalidState;
@@ -92,17 +88,10 @@ public sealed class Specimen : AggregateRoot<SpecimenId>, ISoftDeletable, IHasOw
         return item;
     }
 
-    /// <summary>
-    /// 是否允许增删附件，关闭后不允许
-    /// </summary>
+    /// <summary>检查当前状态是否允许增删附件，已关闭后返回失败</summary>
     public Result CanEditAttachments() => Status == SpecimenStatus.Closed ? SampleErrors.InvalidState : Result.Success();
 
-    /// <summary>
-    /// 添加附件
-    /// </summary>
-    /// <remarks>
-    /// 调用前要先经 IFileAttachments 检查
-    /// </remarks>
+    /// <summary>添加附件；调用前须经 IFileAttachments 校验文件</summary>
     public Result<SpecimenAttachment> AddAttachment(StoredFileId fileId, string fileName, long size, string fileType)
     {
         var editable = CanEditAttachments();
@@ -121,10 +110,7 @@ public sealed class Specimen : AggregateRoot<SpecimenId>, ISoftDeletable, IHasOw
         return attachment;
     }
 
-    /// <summary>
-    /// 移除附件
-    /// </summary>
-    /// <returns>成功时返回被移除的附件，供调用方解除文件关联</returns>
+    /// <summary>移除附件，成功时返回被移除的附件供调用方解除文件关联</summary>
     public Result<SpecimenAttachment> RemoveAttachment(SpecimenAttachmentId attachmentId)
     {
         var editable = CanEditAttachments();
@@ -143,11 +129,10 @@ public sealed class Specimen : AggregateRoot<SpecimenId>, ISoftDeletable, IHasOw
         return attachment;
     }
 
-    /// <summary>
-    /// 提交示例，至少要有一项明细
-    /// </summary>
+    /// <summary>提交示例，至少须包含一项明细</summary>
     public Result Submit(string? reason = null)
     {
+        // 先校验明细非空再触发状态流转，避免无明细单据进入已提交状态
         if (_items.Count == 0)
         {
             return SampleErrors.NoItems;
@@ -162,13 +147,7 @@ public sealed class Specimen : AggregateRoot<SpecimenId>, ISoftDeletable, IHasOw
         return fired;
     }
 
-    /// <summary>
-    /// 关闭
-    /// </summary>
     public Result Close(string? reason = null) => _machine.Fire(this, SpecimenAction.Close, reason);
 
-    /// <summary>
-    /// 当前状态是否允许执行指定动作
-    /// </summary>
     public Result CanFire(SpecimenAction action) => _machine.CanFire(this, action);
 }

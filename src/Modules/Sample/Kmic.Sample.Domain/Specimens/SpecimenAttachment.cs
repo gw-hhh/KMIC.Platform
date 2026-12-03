@@ -3,9 +3,7 @@ using Kmic.BuildingBlocks.Domain.Identifiers;
 
 namespace Kmic.Sample.Domain.Specimens;
 
-/// <summary>
-/// 示例的附件
-/// </summary>
+/// <summary>示例附件</summary>
 public sealed class SpecimenAttachment : Entity<SpecimenAttachmentId>
 {
     private SpecimenAttachment(SpecimenAttachmentId id, StoredFileId fileId, string fileName, long size, string fileType)

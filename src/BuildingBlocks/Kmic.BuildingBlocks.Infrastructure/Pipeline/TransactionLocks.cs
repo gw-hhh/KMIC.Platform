@@ -8,9 +8,6 @@ using Npgsql;
 
 namespace Kmic.BuildingBlocks.Infrastructure.Pipeline;
 
-/// <summary>
-/// <see cref="ITransactionLocks" /> 的实现：在当前命令所属模块的事务里取咨询锁
-/// </summary>
 internal sealed class TransactionLocks(IExecutionContext execution, CommandTransaction transaction, ModuleWriteContexts contexts) : ITransactionLocks
 {
     private const string TimeoutSetting = "lock_timeout";
@@ -21,7 +18,7 @@ internal sealed class TransactionLocks(IExecutionContext execution, CommandTrans
         ArgumentNullException.ThrowIfNull(ids);
         if (!execution.InCommand || transaction.Module is not { } module)
         {
-            throw new InvalidOperationException("事务级咨询锁只能在命令里取：它要随命令的事务释放。");
+            throw new InvalidOperationException("事务级咨询锁仅限在命令事务中获取，以随事务提交或回滚自动释放。");
         }
 
         if (ids.Count == 0)
@@ -29,10 +26,11 @@ internal sealed class TransactionLocks(IExecutionContext execution, CommandTrans
             return Result.Success();
         }
 
+        // 去重并按锁键升序加锁，消除环形等待死锁
         var keys = ids.Distinct().Select(id => LockKeys.Of(scope, id)).Distinct().Order().ToList();
         var database = contexts.Get(module).Database;
 
-        // 等待上限只在取锁期间生效，取完恢复原值：同一个事务里后面的语句不该被我们改过的上限影响
+        // set_config(..., true) 局部生效并在取锁后恢复（超时 55P03 会回滚事务，免手工还原）
         var previous = (await database.SqlQuery<string>($"SELECT current_setting('lock_timeout') AS \"Value\"").ToListAsync(ct)).Single();
         await database.ExecuteSqlAsync($"SELECT set_config({TimeoutSetting}, {timeout.TotalMilliseconds.ToString("0", CultureInfo.InvariantCulture) + "ms"}, true)", ct);
         try
@@ -57,11 +55,12 @@ internal sealed class TransactionLocks(IExecutionContext execution, CommandTrans
         ArgumentNullException.ThrowIfNull(ids);
         if (!execution.InCommand || transaction.Module is not { } module)
         {
-            throw new InvalidOperationException("事务级咨询锁只能在命令里取：它要随命令的事务释放。");
+            throw new InvalidOperationException("事务级咨询锁仅限在命令事务中获取，以随事务提交或回滚自动释放。");
         }
 
         var database = contexts.Get(module).Database;
         var acquired = new HashSet<Guid>();
+        // 按咨询锁键升序尝试拿锁，维持全局一致的锁获取顺序
         foreach (var id in ids.Distinct().OrderBy(i => LockKeys.Of(scope, i)))
         {
             var key = LockKeys.Of(scope, id);
@@ -75,7 +74,7 @@ internal sealed class TransactionLocks(IExecutionContext execution, CommandTrans
         return acquired;
     }
 
-    // 55P03：lock_not_available，等锁超过了 lock_timeout
+    // PG 55P03 表示等锁超过 lock_timeout
     private static bool IsLockTimeout(Exception exception) =>
         exception is PostgresException { SqlState: "55P03" } || exception.InnerException is PostgresException { SqlState: "55P03" };
 }

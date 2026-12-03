@@ -2,19 +2,11 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Kmic.BuildingBlocks.Infrastructure.External;
 
-/// <summary>
-/// 外部系统类型化客户端的注册
-/// </summary>
+/// <summary>外部 HTTP 客户端 DI 注册</summary>
 public static class HttpClientServiceCollectionExtensions
 {
-    /// <summary>
-    /// 注册一个外部系统的类型化客户端：超时、读请求重试、熔断
-    /// </summary>
-    /// <remarks>
-    /// 命令里不能调用；写请求不自动重试
-    /// </remarks>
-    /// <typeparam name="TClient">客户端接口</typeparam>
-    /// <typeparam name="TImplementation">客户端实现，构造函数接收 HttpClient</typeparam>
+    /// <summary>注册外部类型化客户端（含超时、读重试与熔断）</summary>
+    /// <remarks>禁止在命令内直接调用；写请求不自动重试</remarks>
     public static IHttpClientBuilder AddKmicHttpClient<TClient, TImplementation>(
         this IServiceCollection services, string name, Action<ExternalClientOptions>? configure = null)
         where TClient : class
@@ -28,12 +20,13 @@ public static class HttpClientServiceCollectionExtensions
 
         var builder = services.AddHttpClient<TClient, TImplementation>(name);
 
-        // 守卫放在最外层：命令里的调用在进入韧性管道之前就被拒绝，不会触发重试和熔断
+        // 守卫位于管道最外层，命令内的调用在进入重试与熔断前即被拦截
         builder.AddHttpMessageHandler(() => new ExternalCallGuardHandler());
         builder.AddStandardResilienceHandler(resilience =>
         {
             resilience.TotalRequestTimeout.Timeout = options.TotalTimeout;
             resilience.AttemptTimeout.Timeout = options.AttemptTimeout;
+            // 采样窗口须 >= 2 倍 AttemptTimeout，否则启动校验失败
             resilience.CircuitBreaker.SamplingDuration = options.AttemptTimeout * 2;
             var handled = resilience.Retry.ShouldHandle;
             resilience.Retry.ShouldHandle = async args =>

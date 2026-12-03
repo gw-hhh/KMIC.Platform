@@ -4,9 +4,6 @@ using Quartz;
 
 namespace Kmic.BuildingBlocks.Infrastructure.Scheduling;
 
-/// <summary>
-/// Worker 角色里运行调度器
-/// </summary>
 internal sealed class SchedulerService(ISchedulerFactory schedulers, StartupState startup) : BackgroundService
 {
     private readonly Lock _gate = new();
@@ -16,7 +13,7 @@ internal sealed class SchedulerService(ISchedulerFactory schedulers, StartupStat
     {
         await base.StopAsync(cancellationToken);
 
-        // 两次停机等同一个关闭任务，避免 Quartz 关到一半时容器已被另一次停机释放（测试宿主释放时会同时停两次）
+        // 多次停机时复用关闭任务，防测试宿主重复停机提前释放
         Task shutdown;
         lock (_gate)
         {

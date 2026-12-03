@@ -1,9 +1,9 @@
 #:property RestorePackagesWithLockFile=false
 
-// 创建模块骨架：dotnet run scripts/new-module.cs -- <模块名> <编号>
-// 先在 docs/modules/README.md 登记模块名、中文名和编号。
-// 脚本会更新项目引用和模块注册、编译解决方案，并生成含 schema 初始化的初始迁移。
-// 完成后按已确认的模块设计实现用例，再运行 dotnet run scripts/check.cs -- --fix
+// 创建业务模块骨架：dotnet run scripts/new-module.cs -- <模块名> <编号>
+// 执行前须先在 docs/modules/README.md 登记模块名、中文名与编号
+// 脚本会自动生成项目骨架、更新解决方案与宿主/迁移/架构测试引用、编译并生成含 schema 初始化的初始迁移
+// 完成后按模块设计实现业务用例，再运行 dotnet run scripts/check.cs -- --fix
 using System.Diagnostics;
 using System.Globalization;
 using System.Text;
@@ -49,7 +49,7 @@ foreach (var (name, run) in steps)
     }
 }
 
-Console.WriteLine($"== 模块 {module} 已创建。下一步：按已确认的模块设计逐个实现用例，并运行 dotnet run scripts/check.cs -- --fix");
+Console.WriteLine($"== 模块 {module} 已创建。下一步：按模块设计逐个实现用例，并运行 dotnet run scripts/check.cs -- --fix");
 return 0;
 
 static string FindRepositoryRoot()
@@ -60,7 +60,7 @@ static string FindRepositoryRoot()
         directory = directory.Parent;
     }
 
-    return directory?.FullName ?? throw new InvalidOperationException("找不到 Kmic.slnx，请在仓库目录里运行。");
+    return directory?.FullName ?? throw new InvalidOperationException("找不到 Kmic.slnx，请在仓库目录下运行。");
 }
 
 // 检查模块名称、编号和登记情况，避免与已有模块冲突；同时取出登记的中文名
@@ -69,7 +69,7 @@ static (List<string> Problems, string DisplayName) Validate(string root, string 
     var problems = new List<string>();
     if (!Regex.IsMatch(module, "^[A-Z][A-Za-z0-9]*$", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1)))
     {
-        problems.Add("模块名要写成大驼峰的单个英文名词，如 Sales。");
+        problems.Add("模块名须为大驼峰格式的单个英文名词，如 Sales。");
     }
 
     if (string.Equals(module, "BuildingBlocks", StringComparison.Ordinal) || string.Equals(module, "Customer", StringComparison.Ordinal))
@@ -79,25 +79,25 @@ static (List<string> Problems, string DisplayName) Validate(string root, string 
 
     if (number is < 10 or > 99 or (> 89 and < 99))
     {
-        problems.Add("编号：10～19 平台模块，20～89 业务模块，99 参考模块。");
+        problems.Add("编号范围：10～19 为平台模块，20～89 为业务模块，99 为参考模块。");
     }
 
     var registry = File.ReadAllLines(Path.Combine(root, "docs", "modules", "README.md"));
     var row = registry.FirstOrDefault(l => l.StartsWith($"| {module} |", StringComparison.Ordinal));
     if (row is null)
     {
-        problems.Add($"先在 docs/modules/README.md 的登记表里登记 {module}。");
+        problems.Add($"请先在 docs/modules/README.md 登记表中注册 {module}。");
     }
     else if (!row.Contains($"| {number} |", StringComparison.Ordinal))
     {
-        problems.Add($"登记表里 {module} 的编号不是 {number}。");
+        problems.Add($"登记表中 {module} 的编号与输入 {number} 不一致。");
     }
 
     // 列的顺序：模块 | 中文名 | schema | 编号 | …
     var displayName = row?.Split('|', StringSplitOptions.TrimEntries) is [_, _, var name, ..] ? name : "";
     if (row is not null && displayName.Length == 0)
     {
-        problems.Add($"登记表里 {module} 没有填中文名。");
+        problems.Add($"登记表中 {module} 未填写中文名。");
     }
 
     var others = registry.Where(l => l.Contains($"| {number} |", StringComparison.Ordinal) && !l.StartsWith($"| {module} |", StringComparison.Ordinal));
@@ -108,7 +108,7 @@ static (List<string> Problems, string DisplayName) Validate(string root, string 
 
     if (Directory.Exists(Path.Combine(root, "src", "Modules", module)))
     {
-        problems.Add($"src/Modules/{module} 已经存在。");
+        problems.Add($"src/Modules/{module} 已存在。");
     }
 
     return (problems, displayName);
@@ -138,14 +138,14 @@ static int AddToSolution(string root, string module)
 
 static int Register(string root, string module)
 {
-    // 宿主引用服务端与接口层两个项目，并在 Program.cs 里登记
+    // 宿主引用 Infrastructure 与 Presentation 项目，并在 Program.cs 中注册
     var api = Path.Combine(root, "src", "Hosts", "Kmic.Api", "Kmic.Api.csproj");
     InsertAfterLast(api, "<ProjectReference ", $"""
         <ProjectReference Include="../../Modules/{module}/Kmic.{module}.Infrastructure/Kmic.{module}.Infrastructure.csproj" />
         <ProjectReference Include="../../Modules/{module}/Kmic.{module}.Presentation/Kmic.{module}.Presentation.csproj" />
         """);
 
-    // 架构测试按项目列出引用，新模块的五个层都要加
+    // 架构测试显式引用各层项目，需同步加入新模块的五个分层
     var architecture = Path.Combine(root, "tests", "Kmic.ArchitectureTests", "Kmic.ArchitectureTests.csproj");
     var layers = new[] { "Domain", "Contracts", "Application", "Infrastructure", "Presentation" };
     InsertAfterLast(architecture, "<ProjectReference ", string.Join(Environment.NewLine, layers.Select(l =>
@@ -157,7 +157,7 @@ static int Register(string root, string module)
     text = text.Replace("builder.AddKmicHost(host => host", $"builder.AddKmicHost(host => host{Environment.NewLine}    .AddModule<{module}Module, {module}Endpoints>()", StringComparison.Ordinal);
     File.WriteAllText(program, text);
 
-    // 在迁移程序中单独登记模块及其项目引用
+    // 在迁移程序中注册模块并添加项目引用
     var directory = Path.Combine(root, "src", "Hosts", MigrationRunner);
     InsertAfterLast(Path.Combine(directory, $"{MigrationRunner}.csproj"), "<ProjectReference ", $"""<ProjectReference Include="../../Modules/{module}/Kmic.{module}.Infrastructure/Kmic.{module}.Infrastructure.csproj" />""");
     var toolProgram = Path.Combine(directory, "Program.cs");
@@ -169,7 +169,7 @@ static int Register(string root, string module)
     return Run(root, "dotnet", "restore Kmic.slnx --force-evaluate");
 }
 
-// 在文件里最后一个包含 marker 的行后面插入新行，缩进与那一行相同
+// 在最后一个匹配 marker 的行之后插入新行，并保持相同缩进
 static void InsertAfterLast(string file, string marker, string newLines)
 {
     var lines = File.ReadAllLines(file).ToList();
@@ -179,7 +179,8 @@ static void InsertAfterLast(string file, string marker, string newLines)
     File.WriteAllLines(file, lines);
 }
 
-// dotnet ef 要可执行的启动项目：用宿主。生成后在 Up 开头补模块 schema 的初始化与授权
+// dotnet ef 需要指定可执行的启动项目，此处使用 Kmic.Api
+// 初始迁移生成后，在 Up 方法开头注入模块 schema 创建与运行角色授权
 static int Migration(string root, string module)
 {
     var arguments = $"ef migrations add InitializeModuleSchema --project src/Modules/{module}/Kmic.{module}.Infrastructure --startup-project src/Hosts/Kmic.Api --context {module}DbContext --output-dir Persistence/Migrations";
@@ -198,8 +199,8 @@ static int Migration(string root, string module)
     return Run(root, "dotnet", "build Kmic.slnx --nologo");
 }
 
-// dotnet 工具按 CRLF 写文件（迁移还带 BOM）：新建的模块、改过的文件统一成 UTF-8 无 BOM、LF。
-// restore --force-evaluate 会重写所有项目的锁文件，内容没变的只是换行不同，也一起规整，免得 git status 里一片“已修改”
+// dotnet CLI 生成的文件默认带 CRLF（迁移文件还含 UTF-8 BOM），此处统一转为 UTF-8 无 BOM 与 LF
+// 前一步 restore --force-evaluate 会以 CRLF 重写所有 packages.lock.json，一并规整以避免 git status 误报变更
 static int Normalize(string root, string module)
 {
     var files = Directory.GetFiles(Path.Combine(root, "src", "Modules", module), "*", SearchOption.AllDirectories)

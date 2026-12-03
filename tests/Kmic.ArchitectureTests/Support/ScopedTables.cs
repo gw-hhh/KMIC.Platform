@@ -4,12 +4,7 @@ using Microsoft.EntityFrameworkCore.Design;
 
 namespace Kmic.ArchitectureTests.Support;
 
-/// <summary>
-/// 各模块里带数据范围过滤的表，写成 SQL 里的 <c>"schema"."表名"</c>
-/// </summary>
-/// <remarks>
-/// 用模块的设计时工厂建出 EF 模型来找，不连数据库
-/// </remarks>
+// 从模块设计时 EF 模型中收集带数据范围过滤的表（格式为 "schema"."表名"），不连接数据库
 internal static class ScopedTables
 {
     public static IReadOnlySet<string> All { get; } = Discover();

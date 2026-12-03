@@ -5,14 +5,8 @@ using Kmic.Operations.Domain.Audit;
 
 namespace Kmic.Operations.Application.Audit;
 
-/// <summary>
-/// 审计列表和导出共用的筛选条件
-/// </summary>
 internal static class AuditFilters
 {
-    /// <summary>
-    /// 按指定条件筛选审计记录
-    /// </summary>
     public static IQueryable<AuditLog> Apply(
         IOperationsQueryDb db,
         DateTimeOffset from,
@@ -48,7 +42,6 @@ internal static class AuditFilters
         return TargetFilter(resourceType, resourceId) is { } targets ? db.WithTarget(audits, targets) : audits;
     }
 
-    // 类型和 ID 可单独筛选，未指定的字段不写入条件
     private static string? TargetFilter(string? resourceType, Guid? resourceId)
     {
         if (resourceType is not { Length: > 0 } && resourceId is null)

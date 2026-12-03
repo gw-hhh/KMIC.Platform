@@ -10,9 +10,6 @@ using Microsoft.Extensions.Options;
 
 namespace Kmic.Operations.Application.Audit.Export;
 
-/// <summary>
-/// 把审计记录流式导出为 CSV 文件
-/// </summary>
 public sealed class ExportAuditJobHandler(
     IExportReader<IOperationsQueryDb> reader,
     IGeneratedFiles generatedFiles,
@@ -20,17 +17,14 @@ public sealed class ExportAuditJobHandler(
     IOptions<AuditExportOptions> options,
     TimeProvider time) : IJobHandler<ExportAuditJob>
 {
-    /// <summary>
-    /// 生成文件的来源标识
-    /// </summary>
     public const string Source = "Operations.AuditExport";
 
-    /// <inheritdoc />
     public async Task<Result<JobOutcome>> ExecuteAsync(ExportAuditJob job, IJobContext context, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(job);
         ArgumentNullException.ThrowIfNull(context);
 
+        // 流式写入临时 CSV 防内存溢出，结束后由 Files 持久化并清理临时文件
         var path = Path.Combine(Path.GetTempPath(), $"kmic-audit-export-{context.JobId:N}.csv");
         try
         {
@@ -90,13 +84,14 @@ public sealed class ExportAuditJobHandler(
             return written.Error;
         }
 
+        // 先落盘文件再通过批次消息异步登记至 Files 模块，并写入检查点标记已发起登记
         var registered = await context.SendBatchAsync(new RegisterAuditExportFileCommand(written.Value), new AuditExportCheckpoint(Registered: true), rows);
         return registered.IsFailure
             ? registered.Error
             : new JobOutcome(written.Value.FileId, new AuditExportSummary(rows, written.Value.Name));
     }
 
-    // 同一个人在导出里会出现很多次，每人只查一次
+    // 按用户缓存显示名，避免导出同一用户时重复查询
     private async Task<string?> NameOfAsync(Dictionary<Guid, string?> cache, UserId? userId, CancellationToken ct)
     {
         if (userId is not { } user)

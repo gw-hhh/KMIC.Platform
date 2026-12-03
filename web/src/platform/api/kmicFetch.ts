@@ -6,30 +6,24 @@ type AuthTokens = components['schemas']['AuthTokens'];
 
 const readMethods = new Set(['GET', 'HEAD', 'OPTIONS']);
 
-/** navigator.locks 的最小接口 */
 export interface RefreshLocks {
   request<T>(name: string, callback: () => Promise<T>): Promise<T>;
 }
 
 export interface KmicFetchOptions {
   session: Session;
-  /** 默认用全局 fetch */
   fetch?: typeof fetch;
-  /** 默认用当前页面的 origin */
   origin?: string;
   refreshUrl?: string;
-  /** 请求超时，比后端的 30 秒略长 */
+  /** 单次请求超时（毫秒），略长于后端 30s 阈值 */
   timeoutMs?: number;
-  /** 刷新令牌的跨标签页锁 */
   locks?: RefreshLocks | null;
   newId?: () => string;
 }
 
 const authPaths = ['/auth/login', '/auth/refresh'];
 
-/**
- * 给 openapi-fetch 用的 fetch：令牌、401 刷新、幂等键、epoch 检查、错误转换
- */
+/** 注入令牌、处理 401 刷新、幂等键、epoch 校验与错误归一化 */
 export function createKmicFetch(options: KmicFetchOptions): (request: Request) => Promise<Response> {
   const session = options.session;
   const send = options.fetch ?? globalThis.fetch.bind(globalThis);
@@ -44,14 +38,15 @@ export function createKmicFetch(options: KmicFetchOptions): (request: Request) =
   return async (request) => {
     const isWrite = !readMethods.has(request.method.toUpperCase());
     const epoch = session.epoch;
+    // 克隆留底：body 流被消费后无法重放，供 401 刷新后原样重发
     const pristine = request.clone();
+    // 兜底生成幂等键，防 401 重放重复落库
     const idempotencyKey = isWrite ? (request.headers.get('Idempotency-Key') ?? newId()) : null;
 
     let expired = false;
     let response = await attempt(pristine, request);
     if (response.status === 401 && !isAuthRequest(request.url)) {
       if (await refresh()) {
-        // 用同一个幂等键重放，不会重复执行
         response = await attempt(pristine, request);
       } else {
         session.expire();
@@ -59,7 +54,7 @@ export function createKmicFetch(options: KmicFetchOptions): (request: Request) =
       }
     }
 
-    // 身份已变，丢弃结果（登录失效除外）
+    // 刷新失败触发 expire() 也会递增 epoch，此时按原 401 报错而不抛 aborted
     if (!expired && session.epoch !== epoch) {
       throw new KmicError({ kind: 'aborted', message: '身份已变化，请求结果已丢弃' });
     }
@@ -80,7 +75,6 @@ export function createKmicFetch(options: KmicFetchOptions): (request: Request) =
         headers.set('Idempotency-Key', idempotencyKey);
       }
 
-      // 请求对象只能用一次
       const outgoing = new Request(source.clone(), { headers, signal: signalOf(original.signal) });
       try {
         return await send(outgoing);
@@ -94,7 +88,7 @@ export function createKmicFetch(options: KmicFetchOptions): (request: Request) =
     return AbortSignal.any([caller, AbortSignal.timeout(timeoutMs)]);
   }
 
-  // 同一标签页共用一次刷新，跨标签页用锁排队
+  // 同页并发 401 复用刷新；跨页加锁串行，防旋转刷新令牌并发失效
   function refresh(): Promise<boolean> {
     refreshing ??= (locks === null ? doRefresh() : locks.request('kmic-refresh', doRefresh)).finally(() => {
       refreshing = null;
@@ -105,7 +99,7 @@ export function createKmicFetch(options: KmicFetchOptions): (request: Request) =
   async function doRefresh(): Promise<boolean> {
     let response: Response;
     try {
-      // 刷新也要超时：挂住的话，所有等刷新的请求和别的标签页都会跟着卡住
+      // 携自定义头过 CSRF 校验，设超时防长期占锁
       response = await send(
         new Request(refreshUrl, {
           method: 'POST',
@@ -127,7 +121,7 @@ export function createKmicFetch(options: KmicFetchOptions): (request: Request) =
   }
 }
 
-// 非 HTTPS 下没有 navigator.locks
+// 非安全上下文（如非 HTTPS）下不提供 navigator.locks
 function defaultLocks(): RefreshLocks | null {
   return 'locks' in globalThis.navigator ? globalThis.navigator.locks : null;
 }
@@ -142,6 +136,7 @@ function toTransportError(error: unknown, isWrite: boolean, caller: AbortSignal 
     return error;
   }
 
+  // 写请求超时/断网标记 unknown；主动取消视为已放弃
   const unknown: KmicOutcome | undefined = isWrite ? 'unknown' : undefined;
   if (caller?.aborted === true) {
     return new KmicError({ kind: 'aborted', message: '请求已取消', cause: error });
@@ -174,7 +169,7 @@ async function toError(response: Response, isWrite: boolean): Promise<KmicError>
     : KmicError.fromProblem(problem, retryAfter, outcome);
 }
 
-// 500 和“结果未知”的 503，不确定是否已生效
+// 500 与标记为 Common.ResultUnknown 的 503 无法确认服务端是否已生效
 function outcomeOf(status: number, code: string | undefined): KmicOutcome {
   return status === 500 || (status === 503 && code === 'Common.ResultUnknown') ? 'unknown' : 'failed';
 }

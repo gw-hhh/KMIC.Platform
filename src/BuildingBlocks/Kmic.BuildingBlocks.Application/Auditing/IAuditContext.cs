@@ -1,17 +1,11 @@
 namespace Kmic.BuildingBlocks.Application.Auditing;
 
-/// <summary>
-/// 审计补充信息
-/// </summary>
+/// <summary>审计补充上下文</summary>
 public interface IAuditContext
 {
-    /// <summary>
-    /// 补充操作对象，如导出涉及的数据集
-    /// </summary>
+    /// <summary>记录额外操作目标，如导出涉及的数据集</summary>
     void AddTarget(string resourceType, Guid resourceId);
 
-    /// <summary>
-    /// 补充说明，如导出的筛选条件。不要写入敏感数据
-    /// </summary>
+    /// <summary>记录额外审计说明，如导出筛选条件；禁止写入密码、令牌等敏感数据</summary>
     void Add(string key, string value);
 }

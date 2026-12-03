@@ -11,9 +11,6 @@ using Microsoft.Extensions.Options;
 
 namespace Kmic.Files.Application.Cleanup;
 
-/// <summary>
-/// 将到期文件加入删除队列
-/// </summary>
 public sealed class PurgeExpiredFilesCommandHandler(
     IStoredFileRepository files,
     ITransactionLocks locks,
@@ -23,7 +20,6 @@ public sealed class PurgeExpiredFilesCommandHandler(
     TimeProvider time)
     : ICommandHandler<PurgeExpiredFilesCommand, ScheduledJobOutcome>
 {
-    /// <inheritdoc />
     public async ValueTask<Result<ScheduledJobOutcome>> Handle(PurgeExpiredFilesCommand command, CancellationToken cancellationToken)
     {
         var now = time.GetUtcNow();
@@ -47,7 +43,7 @@ public sealed class PurgeExpiredFilesCommandHandler(
         return new ScheduledJobOutcome(marked);
     }
 
-    // 取得排他锁后先探查未完成的关联请求，再重读文件并核对到期时间和状态；锁持有至命令事务结束
+    // 排他锁防并发关联，未完成消息检查防已提交但尚未消费的 AttachFiles 请求
     private async Task<int> ExpireGuardedAsync(IReadOnlyList<StoredFileId> candidates, string reason, CancellationToken ct)
     {
         if (candidates.Count == 0)

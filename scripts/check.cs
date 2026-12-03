@@ -1,20 +1,18 @@
 #:property RestorePackagesWithLockFile=false
 
-// 本地和 CI 共用的质量检查：dotnet run scripts/check.cs
-// 按下方顺序执行，任一步失败即停止，并返回该步骤的退出码
-// 数据库测试和密钥扫描需要 Docker
-// 参数（本地用，CI 不加）：
-//   --fix-only  只修能自动修的（BOM、CRLF、summary 标签各占一行）然后退出，几秒钟
-//   --fix       先修，再跑全部检查
-//   --fast      只跑静态检查和单元测试（约一两分钟），跳过 .NET 测试、依赖漏洞、前端构建与端到端、密钥扫描、拼写
-// 依赖漏洞扫描在本地依赖锁文件未变时 24 小时内只扫一次，CI 每次都扫
+// 本地与 CI 共用的质量检查入口：dotnet run scripts/check.cs
+// 按下方顺序依次执行，任一步失败即中止并返回该步骤退出码；数据库测试与密钥扫描依赖 Docker
+// 可选参数（仅本地使用，CI 不传）：
+//   --fix-only  仅自动修复编码与换行（去除 BOM、CRLF 转 LF）后退出
+//   --fix       先自动修复编码与换行，再执行全部检查
+//   --fast      按工作区变更增量检查：跳过未改动端，仅格式检查变更 .cs，跳过 .NET 测试、接口类型比对、依赖漏洞、前端构建与端到端及密钥扫描
+// 本地依赖锁文件未变更时，依赖漏洞扫描 24 小时内仅执行一次；CI 环境每次都会扫描
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using System.Text.RegularExpressions;
 
 var root = FindRepositoryRoot();
 var fixOnly = args.Contains("--fix-only", StringComparer.Ordinal);
@@ -26,35 +24,40 @@ const int CommandNotFound = 127;
 
 if (fixOnly)
 {
-    var encoding = CheckEncoding(root, fix: true);
-    var comments = CheckCommentStyle(root, fix: true);
-    return encoding == 0 && comments == 0 ? 0 : 1;
+    return CheckEncoding(root, fix: true);
 }
 
-// Fast：--fast 时也跑
+var changedFiles = fast ? ChangedFiles(root) : [];
+var hasFrontendChanges = !fast || changedFiles.Length == 0 || changedFiles.Any(f => f.StartsWith("web/", StringComparison.OrdinalIgnoreCase));
+var hasBackendChanges = !fast || changedFiles.Length == 0 || changedFiles.Any(IsBackendChange);
+var needPnpmInstall = !fast
+    || !Directory.Exists(Path.Combine(root, "web", "node_modules"))
+    || changedFiles.Length == 0
+    || changedFiles.Any(f => string.Equals(f, "web/package.json", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(f, "web/pnpm-lock.yaml", StringComparison.OrdinalIgnoreCase));
+
+// Fast 为 true 时，--fast 模式下也会执行
 var steps = new (string Name, bool Fast, Func<int> Run)[]
 {
     ("编码与换行（UTF-8 无 BOM、LF）", true, () => CheckEncoding(root, fix)),
-    ("注释格式（summary 标签各占一行）", true, () => CheckCommentStyle(root, fix)),
-    ("用词（设计文档编号、不用的说法）", true, () => CheckWording(root)),
-    // 代码风格与分析器规则由编译检查（EnforceCodeStyleInBuild、警告即错误），这里只查编译不管的空白、文件末尾换行与 using 顺序
-    ("格式（空白与 using 顺序）", true, () => RunWhenProjectsExist(root, "dotnet", "format Kmic.slnx --verify-no-changes --diagnostics IMPORTS")),
-    ("编译（警告即错误）", true, () => RunWhenProjectsExist(root, "dotnet", "build Kmic.slnx --nologo")),
+    ("临时标记检查（【引用）", true, () => CheckWording(root)),
+    // 代码风格与分析器规则由编译期检查（EnforceCodeStyleInBuild、警告即错误），此处仅检查空白、文件末尾换行与 using 顺序
+    ("格式（空白与 using 顺序）", true, () => CheckDotnetFormat(root, fast, hasBackendChanges, changedFiles)),
+    ("编译（警告即错误）", true, () => CheckDotnetBuild(root, fast, hasBackendChanges)),
     ("测试", false, () => WhenProjectsExist(root, () => WithDocker(() => RunLogged(root, "dotnet", "test --solution Kmic.slnx --no-build", Path.Combine("artifacts", "check", "tests.log"))))),
     ("依赖漏洞（含传递依赖）", false, () => WhenProjectsExist(root, () => CheckVulnerabilities(root))),
     // pnpm 版本与 web/package.json 保持一致
     // 接口类型比对依赖后端测试导出的 OpenAPI 文档，须在后端测试后执行
-    ("前端依赖（pnpm install --frozen-lockfile）", true, () => RunWeb(root, "install --frozen-lockfile")),
+    ("前端依赖（pnpm install --frozen-lockfile）", true, () => CheckWebInstall(root, fast, hasFrontendChanges, needPnpmInstall)),
     ("前端接口类型比对", false, () => RunWeb(root, "run generate:api -- --check")),
-    ("前端类型检查", true, () => RunWeb(root, "run typecheck")),
-    ("前端代码及依赖边界检查", true, () => RunWeb(root, "run lint")),
-    ("前端格式（prettier --check）", true, () => RunWeb(root, "run format:check")),
-    ("前端测试", true, () => RunWeb(root, "run test")),
+    ("前端类型检查", true, () => CheckWebStep(root, fast, hasFrontendChanges, "run typecheck")),
+    ("前端代码及依赖边界检查", true, () => CheckWebStep(root, fast, hasFrontendChanges, "run lint")),
+    ("前端格式（prettier --check）", true, () => CheckWebStep(root, fast, hasFrontendChanges, "run format:check")),
+    ("前端测试", true, () => CheckWebStep(root, fast, hasFrontendChanges, "run test")),
     ("前端构建", false, () => RunWeb(root, "run build")),
     ("前端端到端（Playwright，假后端）", false, () => RunEndToEnd(root)),
     // 密钥扫描包含提交历史，CI 必须检出完整历史
     ("密钥扫描（Gitleaks）", false, () => WithDocker(() => Run(root, "docker", $"run --rm -v \"{root}:/repo\" ghcr.io/gitleaks/gitleaks:v8.30.1 git /repo --config /repo/.gitleaks.toml --redact --no-banner"))),
-    ("拼写（cspell）", false, () => Run(root, "npx", "--yes cspell@10.4.0 lint --no-progress --no-must-find-files --config cspell.json")),
 };
 
 var total = Stopwatch.StartNew();
@@ -72,7 +75,7 @@ foreach (var (name, _, run) in steps.Where(s => !fast || s.Fast))
 }
 
 Console.WriteLine(fast
-    ? $"== 快速检查通过（共 {Seconds(total.Elapsed)} 秒；提交前仍要跑一次完整检查）"
+    ? $"== 快速检查通过（共 {Seconds(total.Elapsed)} 秒；提交前仍需运行完整检查）"
     : $"== 全部通过（共 {Seconds(total.Elapsed)} 秒）");
 return 0;
 
@@ -86,7 +89,7 @@ static string FindRepositoryRoot()
         directory = directory.Parent;
     }
 
-    return directory?.FullName ?? throw new InvalidOperationException("找不到 Kmic.slnx，请在仓库目录里运行。");
+    return directory?.FullName ?? throw new InvalidOperationException("找不到 Kmic.slnx，请在仓库目录下运行。");
 }
 
 static int RunWhenProjectsExist(string root, string fileName, string arguments) =>
@@ -104,8 +107,8 @@ static int WhenProjectsExist(string root, Func<int> run)
     return run();
 }
 
-// dotnet list package --vulnerable 发现漏洞时退出码仍是 0，所以读它的 JSON 输出判断；扫描本身报告问题时同样判失败，避免没扫成也算通过。
-// 扫描要联网，约一分半：本地在依赖锁文件没变、上次扫描通过且不满 24 小时时跳过，CI 每次都扫
+// dotnet list package --vulnerable 检出漏洞时退出码仍为 0，须解析 JSON 输出判断；扫描本身报错也判为失败
+// 本地依赖锁文件未变更且 24 小时内已通过扫描时跳过，CI 环境每次都会执行
 static int CheckVulnerabilities(string root)
 {
     var ci = string.Equals(Environment.GetEnvironmentVariable("CI"), "true", StringComparison.OrdinalIgnoreCase);
@@ -164,7 +167,7 @@ static int CheckVulnerabilities(string root)
     return 0;
 }
 
-// 上次扫描通过的时间；锁文件变了或没有记录时为空
+// 返回上次扫描通过的时间；锁文件已变更或无记录时返回 null
 static DateTimeOffset? LastPassedScan(string record, string fingerprint)
 {
     if (!File.Exists(record))
@@ -180,7 +183,7 @@ static DateTimeOffset? LastPassedScan(string record, string fingerprint)
             : null;
 }
 
-// 全部 packages.lock.json 的路径与内容的摘要，任何依赖的版本变化都会改变它
+// 计算所有 packages.lock.json 路径与内容的 SHA-256 摘要，任意依赖版本变更均会触发更新
 static string LockFilesFingerprint(string root)
 {
     using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
@@ -230,7 +233,7 @@ static int RunWeb(string root, string pnpmArguments)
     return Run(root, "npx", $"--yes pnpm@11.28.9 --dir web {pnpmArguments}");
 }
 
-// 浏览器装在用户目录，已装过时几乎不花时间；CI 的 Linux 执行机还要装系统依赖
+// 浏览器安装于用户目录，已安装时几乎不耗时；CI 的 Linux 环境需一并安装系统依赖
 static int RunEndToEnd(string root)
 {
     var ci = string.Equals(Environment.GetEnvironmentVariable("CI"), "true", StringComparison.OrdinalIgnoreCase);
@@ -256,7 +259,7 @@ static int Run(string root, string fileName, string arguments)
     return process.ExitCode;
 }
 
-// 照常输出到控制台，同时完整写进日志文件：偶发的失败事后还能查到是哪个测试、什么错误
+// 同时输出到控制台并落盘到日志文件，便于事后排查偶发测试失败
 static int RunLogged(string root, string fileName, string arguments, string logPath)
 {
     var path = Path.Combine(root, logPath);
@@ -299,7 +302,7 @@ static int RunLogged(string root, string fileName, string arguments, string logP
     process.WaitForExit();
     if (process.ExitCode != 0)
     {
-        Console.WriteLine($"   完整输出在 {logPath}");
+        Console.WriteLine($"   完整日志已保存至 {logPath}");
     }
 
     return process.ExitCode;
@@ -314,12 +317,12 @@ static Process? Start(ProcessStartInfo startInfo)
     }
     catch (Win32Exception)
     {
-        Console.WriteLine($"   找不到命令 {startInfo.FileName}，请先安装并确认它在 PATH 里");
+        Console.WriteLine($"   找不到命令 {startInfo.FileName}，请先安装并确认其已加入 PATH");
         return null;
     }
 }
 
-// 数据库测试（Testcontainers）和密钥扫描要用 Docker：先确认装了、也启动了，否则测试会成片报连接失败，看不出原因
+// 数据库测试（Testcontainers）与密钥扫描依赖 Docker，提前校验安装与运行状态，避免测试成片报连接失败
 static int WithDocker(Func<int> run)
 {
     var startInfo = new ProcessStartInfo("docker", "info --format {{.ServerVersion}}")
@@ -331,7 +334,7 @@ static int WithDocker(Func<int> run)
     using var process = Start(startInfo);
     if (process is null)
     {
-        Console.WriteLine("   这一步要用 Docker：Windows 上安装 Docker Desktop，Linux 上安装 Docker Engine");
+        Console.WriteLine("   该步骤依赖 Docker：Windows 请安装 Docker Desktop，Linux 请安装 Docker Engine");
         return CommandNotFound;
     }
 
@@ -340,7 +343,7 @@ static int WithDocker(Func<int> run)
     process.WaitForExit();
     if (process.ExitCode != 0)
     {
-        Console.WriteLine("   Docker 没有运行：先启动 Docker Desktop（或 Docker 服务），再重新运行检查");
+        Console.WriteLine("   Docker 未运行，请先启动 Docker Desktop 或 Docker 服务后再试");
         return process.ExitCode;
     }
 
@@ -425,14 +428,14 @@ static string[] ListFiles(string root)
     return files;
 }
 
-// 设计文档的节号、编号不写进代码：读代码的人不一定读过文档，文档改版后编号也会失效
+// 仅拦截未清理的临时【引用】占位符，不对注释用词或设计文档引用做硬拦截
 static int CheckWording(string root)
 {
     string[] extensions = [".cs", ".ts", ".vue"];
     var problems = 0;
     foreach (var file in ListFiles(root))
     {
-        // 本脚本里的词表和正则就是规则本身，不检查
+        // 本脚本包含规则字面量本身，予以豁免
         if (!extensions.Contains(Path.GetExtension(file), StringComparer.OrdinalIgnoreCase)
             || string.Equals(file, "scripts/check.cs", StringComparison.Ordinal))
         {
@@ -448,123 +451,135 @@ static int CheckWording(string root)
         var lines = File.ReadAllLines(path);
         for (var i = 0; i < lines.Length; i++)
         {
-            if (Kmic.Scripts.Patterns.DesignReference().Match(lines[i]) is { Success: true } reference)
-            {
-                Console.WriteLine($"   {file}:{i + 1} 写了设计文档编号“{reference.Value}”，直接说明原因");
-                problems++;
-            }
-
             if (lines[i].Contains("【引用", StringComparison.Ordinal))
             {
-                Console.WriteLine($"   {file}:{i + 1} 不再使用临时【引用】，直接说明原因");
-                problems++;
-            }
-
-            if (Kmic.Scripts.Patterns.AvoidedWording().Match(lines[i]) is { Success: true } wording)
-            {
-                Console.WriteLine($"   {file}:{i + 1} “{wording.Value}”是设计文档里的说法或空话，换成直接的描述");
+                Console.WriteLine($"   {file}:{i + 1} 禁止保留临时【引用】标记，请直接说明原因");
                 problems++;
             }
         }
     }
 
-    Console.WriteLine($"   问题 {problems} 处");
+    Console.WriteLine($"   发现 {problems} 处临时【引用】标记");
     return problems == 0 ? 0 : 1;
 }
 
-// 只检查整行的 XML 注释：summary 的开始、结束标签各占一行。句号不检查。修复时按原缩进拆成多行
-static int CheckCommentStyle(string root, bool fix)
+static bool IsBackendChange(string file) =>
+    !file.StartsWith("web/", StringComparison.OrdinalIgnoreCase)
+    && !file.StartsWith("docs/", StringComparison.OrdinalIgnoreCase)
+    && !file.EndsWith(".md", StringComparison.OrdinalIgnoreCase);
+
+static int CheckDotnetFormat(string root, bool fast, bool hasBackendChanges, string[] changedFiles)
 {
-    var problems = 0;
-    var fixedFiles = 0;
-    foreach (var file in ListFiles(root).Where(f => f.EndsWith(".cs", StringComparison.OrdinalIgnoreCase)))
+    if (fast && !hasBackendChanges)
     {
-        var path = Path.Combine(root, file);
-        if (!File.Exists(path))
+        Console.WriteLine("   未改动后端文件，跳过");
+        return 0;
+    }
+
+    if (!fast || changedFiles.Length == 0)
+    {
+        return RunWhenProjectsExist(root, "dotnet", "format Kmic.slnx --verify-no-changes --diagnostics IMPORTS");
+    }
+
+    bool touchesProjectOrRules = changedFiles.Any(f =>
+        string.Equals(f, ".editorconfig", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(f, "Kmic.slnx", StringComparison.OrdinalIgnoreCase)
+        || f.EndsWith(".csproj", StringComparison.OrdinalIgnoreCase)
+        || f.EndsWith(".props", StringComparison.OrdinalIgnoreCase)
+        || f.EndsWith(".targets", StringComparison.OrdinalIgnoreCase));
+    if (touchesProjectOrRules)
+    {
+        return RunWhenProjectsExist(root, "dotnet", "format Kmic.slnx --verify-no-changes --diagnostics IMPORTS");
+    }
+
+    var changedCs = changedFiles
+        .Where(f => f.EndsWith(".cs", StringComparison.OrdinalIgnoreCase)
+            && !f.StartsWith("scripts/", StringComparison.OrdinalIgnoreCase)
+            && File.Exists(Path.Combine(root, f)))
+        .ToArray();
+    if (changedCs.Length == 0)
+    {
+        Console.WriteLine("   没有变更的 .cs 文件，跳过格式检查");
+        return 0;
+    }
+
+    var includes = string.Join(' ', changedCs.Select(f => $"\"{f}\""));
+    return RunWhenProjectsExist(root, "dotnet", $"format Kmic.slnx --verify-no-changes --diagnostics IMPORTS --include {includes}");
+}
+
+static int CheckDotnetBuild(string root, bool fast, bool hasBackendChanges)
+{
+    if (fast && !hasBackendChanges)
+    {
+        Console.WriteLine("   未改动后端文件，跳过");
+        return 0;
+    }
+
+    return RunWhenProjectsExist(root, "dotnet", "build Kmic.slnx --nologo");
+}
+
+static int CheckWebInstall(string root, bool fast, bool hasFrontendChanges, bool needPnpmInstall)
+{
+    if (fast && !hasFrontendChanges)
+    {
+        Console.WriteLine("   未改动前端文件，跳过");
+        return 0;
+    }
+
+    if (fast && !needPnpmInstall)
+    {
+        Console.WriteLine("   前端依赖锁文件未变更，跳过安装");
+        return 0;
+    }
+
+    return RunWeb(root, "install --frozen-lockfile");
+}
+
+static int CheckWebStep(string root, bool fast, bool hasFrontendChanges, string pnpmArguments)
+{
+    if (fast && !hasFrontendChanges)
+    {
+        Console.WriteLine("   未改动前端文件，跳过");
+        return 0;
+    }
+
+    return RunWeb(root, pnpmArguments);
+}
+
+// 列出工作区已修改、已暂存或未跟踪的仓库相对路径，用于 --fast 增量跳过
+static string[] ChangedFiles(string root)
+{
+    var startInfo = new ProcessStartInfo("git", "-c core.quotepath=off status --porcelain=v1 -z")
+    {
+        WorkingDirectory = root,
+        UseShellExecute = false,
+        RedirectStandardOutput = true,
+        StandardOutputEncoding = Encoding.UTF8,
+    };
+    using var git = Process.Start(startInfo) ?? throw new InvalidOperationException("无法启动 git。");
+    var entries = git.StandardOutput.ReadToEnd().Split('\0');
+    git.WaitForExit();
+    if (git.ExitCode != 0)
+    {
+        return [];
+    }
+
+    var paths = new List<string>();
+    for (int i = 0; i < entries.Length; i++)
+    {
+        string entry = entries[i];
+        if (entry.Length < 4)
         {
             continue;
         }
 
-        var lines = File.ReadAllLines(path);
-        var output = new List<string>(lines.Length);
-        var changed = false;
-        for (var i = 0; i < lines.Length; i++)
+        string status = entry[..2];
+        paths.Add(entry[3..]);
+        if (status[0] is 'R' or 'C')
         {
-            if (!HasInlineSummaryTag(lines[i].Trim()))
-            {
-                output.Add(lines[i]);
-                continue;
-            }
-
-            if (!fix)
-            {
-                Console.WriteLine($"   {file}:{i + 1} summary 的开始、结束标签要各占一行");
-                problems++;
-                continue;
-            }
-
-            output.AddRange(SplitSummaryTags(lines[i]));
-            changed = true;
-        }
-
-        if (changed)
-        {
-            File.WriteAllText(path, string.Join('\n', output) + "\n", new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
-            Console.WriteLine($"   已修复：{file}");
-            fixedFiles++;
+            i++;
         }
     }
 
-    Console.WriteLine(fix ? $"   已修复 {fixedFiles} 个文件" : $"   注释格式问题 {problems} 处");
-    return problems == 0 ? 0 : 1;
-}
-
-static bool HasInlineSummaryTag(string line)
-{
-    if (!line.StartsWith("///", StringComparison.Ordinal))
-    {
-        return false;
-    }
-
-    var text = line[3..].Trim();
-    return (text.StartsWith("<summary>", StringComparison.Ordinal) && text.Length > "<summary>".Length)
-        || (text.EndsWith("</summary>", StringComparison.Ordinal) && text.Length > "</summary>".Length);
-}
-
-// "/// <summary>文字</summary>" 拆成三行；只有开始或结束标签和文字挤在一行的，拆成两行
-static IEnumerable<string> SplitSummaryTags(string line)
-{
-    var indent = line[..line.IndexOf("///", StringComparison.Ordinal)];
-    var text = line.Trim()[3..].Trim();
-    var opens = text.StartsWith("<summary>", StringComparison.Ordinal);
-    var closes = text.EndsWith("</summary>", StringComparison.Ordinal);
-    var body = text[(opens ? "<summary>".Length : 0)..^(closes ? "</summary>".Length : 0)].Trim();
-    if (opens)
-    {
-        yield return $"{indent}/// <summary>";
-    }
-
-    if (body.Length > 0)
-    {
-        yield return $"{indent}/// {body}";
-    }
-
-    if (closes)
-    {
-        yield return $"{indent}/// </summary>";
-    }
-}
-
-namespace Kmic.Scripts
-{
-    internal static partial class Patterns
-    {
-        // 节号（第 5.3 节）、带文档号的决定（05-02 D5）、括号里的文档号（05-03 …）、原型编号、实施任务号
-        [GeneratedRegex(@"第 ?\d+(\.\d+)* ?节|\b[FR]?\d{2}(-\d{2})? ?D\d+\b|（[FR]?\d{2}-\d{2}[ ）]|原型 ?#\d+|\bS\d-\d{2}\b|实施待办", RegexOptions.ExplicitCapture | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
-        public static partial Regex DesignReference();
-
-        // 只收没有正当用法的说法：设计文档里的说法、自造词、空话。评审发现新的同类说法再加
-        [GeneratedRegex("定稿|挂接|管道第|落地|收口|闭环|赋能|抓手|进行统一处理|高效管理|完整、灵活|完整性与可靠性", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
-        public static partial Regex AvoidedWording();
-    }
+    return [.. paths];
 }

@@ -4,9 +4,6 @@ using Kmic.Identity.Domain.Errors;
 
 namespace Kmic.Identity.Domain.Users;
 
-/// <summary>
-/// 用户资料字段的规范化与校验
-/// </summary>
 internal static class UserFields
 {
     public static Result<string> Account(string? input)
@@ -44,6 +41,7 @@ internal static class UserFields
             return (string?)null;
         }
 
+        // 核对解析后的纯地址与原输入一致，拒绝带显示名的格式（如 "Name <a@b.com>"）
         return email.Length > 200 || !MailAddress.TryCreate(email, out var parsed) || !string.Equals(parsed.Address, email, StringComparison.Ordinal)
             ? IdentityErrors.EmailInvalid
             : email;

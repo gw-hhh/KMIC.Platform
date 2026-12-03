@@ -1,8 +1,4 @@
 namespace Kmic.BuildingBlocks.Application.Authorization;
 
-/// <summary>
-/// 用例以外对权限点的引用
-/// </summary>
-/// <param name="Permission">权限点编码</param>
-/// <param name="Source">引用方</param>
+/// <summary>用例以外的权限点引用，如资源动作、系统设置、后台作业与上传配置</summary>
 public sealed record PermissionReference(string Permission, string Source);

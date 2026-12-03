@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using Kmic.BuildingBlocks.Application.Messaging;
 using Kmic.BuildingBlocks.Presentation.Endpoints;
 using Kmic.BuildingBlocks.Presentation.Http;
@@ -14,6 +13,6 @@ internal sealed class ReorderDictionaryItemsEndpoint : IEndpoint
             .WithSummary("调整同级字典项顺序")
             .WithDescription("须提交同一父项下的全部字典项（含停用项），且不得重复。");
 
-    private static async Task<IResult> HandleAsync([Description("字典类型编码")] string typeCode, ReorderDictionaryItemsRequest request, ICommandSender sender, CancellationToken ct) =>
+    private static async Task<IResult> HandleAsync(string typeCode, ReorderDictionaryItemsRequest request, ICommandSender sender, CancellationToken ct) =>
         (await sender.SendAsync(new ReorderDictionaryItemsCommand(typeCode, request.ExpectedVersion, request.ParentCode, request.OrderedCodes), ct)).ToOk();
 }

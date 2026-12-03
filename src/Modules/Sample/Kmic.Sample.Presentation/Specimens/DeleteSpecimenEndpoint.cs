@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using Kmic.BuildingBlocks.Application.Messaging;
 using Kmic.BuildingBlocks.Presentation.Endpoints;
 using Kmic.BuildingBlocks.Presentation.Http;
@@ -16,6 +15,6 @@ internal sealed class DeleteSpecimenEndpoint : IEndpoint
             .WithSummary("删除示例")
             .WithDescription("仅支持软删除草稿。");
 
-    private static async Task<IResult> HandleAsync([Description("示例 ID")] SpecimenId id, [FromBody] DeleteSpecimenRequest request, ICommandSender sender, CancellationToken ct) =>
+    private static async Task<IResult> HandleAsync(SpecimenId id, [FromBody] DeleteSpecimenRequest request, ICommandSender sender, CancellationToken ct) =>
         (await sender.SendAsync(new DeleteSpecimenCommand(id, request.ExpectedVersion), ct)).ToNoContent();
 }

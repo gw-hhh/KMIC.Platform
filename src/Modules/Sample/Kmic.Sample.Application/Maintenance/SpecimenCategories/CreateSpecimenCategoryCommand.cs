@@ -7,9 +7,7 @@ using Kmic.Sample.Domain.SpecimenCategories;
 
 namespace Kmic.Sample.Application.Maintenance.SpecimenCategories;
 
-/// <summary>
-/// 新建示例分类
-/// </summary>
+/// <summary>新建示例分类</summary>
 /// <param name="Name">名称</param>
 [RequirePermission(SamplePermissions.CategoryManage)]
 [Audited]
@@ -21,13 +19,9 @@ internal sealed class CreateSpecimenCategoryCommandValidator : AbstractValidator
     public CreateSpecimenCategoryCommandValidator() => RuleFor(c => c.Name).NotEmpty().MaximumLength(50);
 }
 
-/// <summary>
-/// 新建示例分类
-/// </summary>
 public sealed class CreateSpecimenCategoryCommandHandler(IRepository<SpecimenCategory, SpecimenCategoryId> categories)
     : ICommandHandler<CreateSpecimenCategoryCommand, CreatedResponse<SpecimenCategoryId>>
 {
-    /// <inheritdoc />
     public ValueTask<Result<CreatedResponse<SpecimenCategoryId>>> Handle(CreateSpecimenCategoryCommand command, CancellationToken cancellationToken)
     {
         var category = SpecimenCategory.Create(command.Name);

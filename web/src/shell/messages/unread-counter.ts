@@ -1,6 +1,5 @@
 import { readonly, ref, type Ref } from 'vue';
 
-/** 未读数的查询间隔 */
 export const unreadInterval = 30_000;
 
 export interface UnreadLocks {
@@ -14,7 +13,7 @@ export interface UnreadChannel {
 }
 
 export interface UnreadEnvironment {
-  /** 没有时（非 HTTPS）每个可见的标签页各自轮询 */
+  /** 跨页互斥锁，不可用时传 null 退化为各页独立轮询 */
   locks: UnreadLocks | null;
   openChannel: ((name: string) => UnreadChannel) | null;
   isVisible: () => boolean;
@@ -24,9 +23,7 @@ export interface UnreadEnvironment {
 
 export interface UnreadCounter {
   readonly count: Readonly<Ref<number | null>>;
-  /** 马上查一次并告诉其他标签页 */
   refresh(): Promise<void>;
-  /** 本标签页标了已读后直接改，不等下一次轮询 */
   set(count: number): void;
   stop(): void;
 }
@@ -60,10 +57,7 @@ export function browserEnvironment(): UnreadEnvironment {
   };
 }
 
-/**
- * 站内消息未读数。多个标签页时只由一个可见的标签页轮询，结果分享给其他标签页；
- * 轮询的标签页不可见时让出，换另一个可见的接手
- */
+/** 跨页单可见页轮询并广播未读数，不可见时让出 */
 export function createUnreadCounter(options: {
   userId: string;
   fetchCount: () => Promise<number>;
@@ -73,7 +67,7 @@ export function createUnreadCounter(options: {
   const name = `kmic-unread.${options.userId}`;
   const count = ref<number | null>(null);
   let lastAt = Number.NEGATIVE_INFINITY;
-  // 每次数字更新加一；查询返回时已经变过，说明结果旧了
+  // 版本号递增，丢弃过期响应
   let version = 0;
   let stopped = false;
   let leading: AbortController | null = null;
@@ -91,7 +85,7 @@ export function createUnreadCounter(options: {
     version++;
     count.value = message.count;
     lastAt = message.at;
-    // 刚有人查过，轮询的标签页按新的时间重新排
+    // 唤醒主循环重算等待间隔
     wake?.();
   }
 
@@ -105,17 +99,15 @@ export function createUnreadCounter(options: {
     const started = version;
     try {
       const value = await fetchCount();
-      // 查询期间标了已读或收到其他标签页的结果，这次的数已经过时
       if (version === started) {
         publish(value);
       }
     } catch {
-      // 查不到时保留原来的数，下一轮再查
+      // 失败保留原计数，推进 lastAt 防立即空转重试
       lastAt = env.now();
     }
   }
 
-  // 拿到锁后一直轮询，直到不可见或停止
   async function lead(signal: AbortSignal): Promise<void> {
     signal.addEventListener('abort', () => wake?.(), { once: true });
     while (!signal.aborted) {
@@ -133,6 +125,7 @@ export function createUnreadCounter(options: {
     }
   }
 
+  // 仅可见时争抢主控锁；切后台立即 abort 让出主控权
   function update(): void {
     const shouldLead = !stopped && env.isVisible();
     if (shouldLead && leading === null) {
@@ -140,7 +133,7 @@ export function createUnreadCounter(options: {
       leading = controller;
       const run = (): Promise<void> => lead(controller.signal);
       const started = env.locks === null ? run() : env.locks.request(name, { signal: controller.signal }, run);
-      // 排队时被取消会以 AbortError 结束
+      // 忽略等锁中止时的 AbortError
       void Promise.resolve(started).catch(() => undefined);
     } else if (!shouldLead && leading !== null) {
       leading.abort();
@@ -149,7 +142,7 @@ export function createUnreadCounter(options: {
   }
 
   const stopWatching = env.onVisibilityChange(update);
-  // 先查一次再决定由谁轮询，新开的标签页不用等别人的下一轮
+  // 启动先查一次再争锁，免等首个轮询周期
   void refresh().finally(update);
 
   return {

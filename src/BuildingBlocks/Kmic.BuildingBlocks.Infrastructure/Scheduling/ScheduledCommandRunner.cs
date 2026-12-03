@@ -12,9 +12,6 @@ using Microsoft.Extensions.Logging;
 
 namespace Kmic.BuildingBlocks.Infrastructure.Scheduling;
 
-/// <summary>
-/// 执行一次定时任务，前后写执行记录
-/// </summary>
 internal sealed class ScheduledCommandRunner(
     ScheduledTasks tasks, ScheduledJobRuns runs, IExecutionScopeFactory scopes, FrameworkMetrics metrics, ILogger<ScheduledCommandRunner> logger)
 {
@@ -23,7 +20,7 @@ internal sealed class ScheduledCommandRunner(
     {
         var started = TimeProvider.System.GetTimestamp();
 
-        // 每次执行一个根 span（调度器自己有追踪时挂在它下面），先于执行记录开始，记录里的追踪 ID 才是这个 span 的
+        // 先开 Span 再写执行记录，保证 TraceId 一致
         using var activity = KmicActivities.Messaging.StartActivity($"scheduled {name}", ActivityKind.Internal);
         var id = await runs.StartAsync(name, run, actualFireTime, triggeredBy, instance, Activity.Current?.TraceId.ToString(), ct);
         try
@@ -35,7 +32,7 @@ internal sealed class ScheduledCommandRunner(
         }
         catch (Exception exception)
         {
-            // 命令管道已经把处理器里的异常换成了结果，能到这里的是框架任务的数据库错误、建作用域失败这类问题
+            // 业务异常已由管道转结果，此处捕获框架任务或作用域异常
             metrics.ScheduledJobFinished(name, succeeded: false, TimeProvider.System.GetElapsedTime(started));
             SchedulingLog.RunThrew(logger, exception, name);
             await runs.FinishAsync(id, ScheduledRunStatus.Failed, null, exception.GetType().Name, exception.Message, CancellationToken.None);

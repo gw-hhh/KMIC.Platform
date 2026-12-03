@@ -3,16 +3,9 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Kmic.BuildingBlocks.Application.Execution;
 
-/// <summary>
-/// 执行作用域工厂
-/// </summary>
 public interface IExecutionScopeFactory
 {
-    /// <summary>
-    /// 新建作用域
-    /// </summary>
-    /// <remarks>
-    /// 作业以用户身份运行时，要先重新加载访问上下文再传入
-    /// </remarks>
+    /// <summary>新建异步执行作用域并初始化来源与身份</summary>
+    /// <remarks>后台作业以提交人身份执行时须重新加载访问上下文，勿沿用过期快照</remarks>
     AsyncServiceScope CreateScope(CallOrigin origin, ICurrentUser user, IAccessContext? access = null);
 }

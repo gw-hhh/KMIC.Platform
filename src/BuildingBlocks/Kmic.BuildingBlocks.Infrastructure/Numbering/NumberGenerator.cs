@@ -9,9 +9,6 @@ using Npgsql;
 
 namespace Kmic.BuildingBlocks.Infrastructure.Numbering;
 
-/// <summary>
-/// 业务编号生成
-/// </summary>
 internal sealed class NumberGenerator(
     NumberRuleCatalog rules,
     IBusinessCalendar calendar,
@@ -25,25 +22,28 @@ internal sealed class NumberGenerator(
     public async ValueTask<string> NextAsync(string rule, string? partition = null, CancellationToken ct = default)
     {
         var definition = rules.Get(rule);
+        // 绑定当前命令事务，确保回滚时计数一并回滚不跳号
         if (!execution.InCommand || transaction.Module is null)
         {
-            throw new InvalidOperationException($"取编号 {rule} 只能在命令里调用，计数要和单据一起提交。");
+            throw new InvalidOperationException($"生成编号 {rule} 仅限在命令中调用，以保证计数与单据在同一事务中提交。");
         }
 
         if (!string.Equals(transaction.Module, definition.Module, StringComparison.Ordinal))
         {
-            throw new InvalidOperationException($"编号规则 {rule} 属于 {definition.Module} 模块，只能由该模块的命令取号。");
+            throw new InvalidOperationException($"编号规则 {rule} 归属 {definition.Module} 模块，仅允许该模块的命令调用。");
         }
 
         var now = time.GetUtcNow();
         var businessDate = calendar.DateOf(now);
         var partitionKey = definition.PartitionKey(partition);
         var dbTransaction = contexts.Get(definition.Module).Database.CurrentTransaction?.GetDbTransaction()
-            ?? throw new InvalidOperationException("命令的事务还没有开始。");
+            ?? throw new InvalidOperationException("命令事务尚未开启。");
 
         await using var command = dbTransaction.Connection!.CreateCommand();
         command.Transaction = dbTransaction;
         var table = tables.For(definition.Module).NumberCounters;
+        // 借用当前命令事务执行 upsert：PostgreSQL 会在冲突行上持有排他行锁直至事务提交，
+        // 使同规则同周期同分组的并发取号自然串行化，兼顾连续不重号与失败回滚不跳号
         command.CommandText =
             $"""
             INSERT INTO {table} ("Rule", "PeriodKey", "PartitionKey", "LastValue", "UpdatedAt")
@@ -58,6 +58,7 @@ internal sealed class NumberGenerator(
         command.Parameters.Add(new NpgsqlParameter("now", now));
 
         var sequence = (long)(await command.ExecuteScalarAsync(ct))!;
+        // 仅在首次触达预警阈值时记录一次日志，避免后续每次取号都重复告警
         if (sequence == definition.WarningThreshold)
         {
             NumberingLog.SequenceNearLimit(logger, rule, sequence, definition.SequenceDigits);

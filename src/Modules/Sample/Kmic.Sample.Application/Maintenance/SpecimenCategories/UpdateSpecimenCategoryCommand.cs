@@ -7,9 +7,7 @@ using Kmic.Sample.Domain.SpecimenCategories;
 
 namespace Kmic.Sample.Application.Maintenance.SpecimenCategories;
 
-/// <summary>
-/// 修改示例分类
-/// </summary>
+/// <summary>修改示例分类</summary>
 /// <param name="Id">示例分类 ID</param>
 /// <param name="Name">名称</param>
 /// <param name="IsEnabled">是否启用</param>
@@ -24,13 +22,9 @@ internal sealed class UpdateSpecimenCategoryCommandValidator : AbstractValidator
     public UpdateSpecimenCategoryCommandValidator() => RuleFor(c => c.Name).NotEmpty().MaximumLength(50);
 }
 
-/// <summary>
-/// 修改示例分类
-/// </summary>
 public sealed class UpdateSpecimenCategoryCommandHandler(IRepository<SpecimenCategory, SpecimenCategoryId> categories)
     : ICommandHandler<UpdateSpecimenCategoryCommand, VersionedResponse<SpecimenCategoryId>>
 {
-    /// <inheritdoc />
     public async ValueTask<Result<VersionedResponse<SpecimenCategoryId>>> Handle(UpdateSpecimenCategoryCommand command, CancellationToken cancellationToken)
     {
         var loaded = await categories.GetForUpdateAsync(command.Id, command.ExpectedVersion, cancellationToken);

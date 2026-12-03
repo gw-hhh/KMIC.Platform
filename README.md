@@ -3,7 +3,7 @@
 科隆销售平台新系统：.NET 10 后端 + Vue 3 前端，PostgreSQL，Linux + Docker 部署。旧系统（`kelong.web`，WebForms + SQL Server）只作参考，不要求兼容。
 
 - 进度、待决事项与待办：[`docs/implementation/00-README.md`](docs/implementation/00-README.md)（唯一来源）；在另一台机器上继续开发见 [`docs/implementation/换机器继续开发.md`](docs/implementation/换机器继续开发.md)。
-- 本文件夹是独立项目，目前临时放在旧仓库 `kelong.web` 中只为方便读取旧代码，之后单独成为仓库；新系统的所有设计、开发文档和资料都放在这里，且不依赖旧仓库的任何文件。
+- 本项目为独立仓库，新系统的所有设计、开发文档与源码均在此目录内维护，不依赖旧仓库的任何文件。
 - 项目规则与工作约定：[`CLAUDE.md`](CLAUDE.md)。
 - 本机运行：`dotnet run scripts/dev.cs -- up`，说明见 [`docs/implementation/本地运行.md`](docs/implementation/本地运行.md)。
 

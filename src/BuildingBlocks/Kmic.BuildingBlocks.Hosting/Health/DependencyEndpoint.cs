@@ -2,9 +2,7 @@ using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 namespace Kmic.BuildingBlocks.Hosting.Health;
 
-/// <summary>
-/// 依赖状态端点，只接受直接来自内网的请求
-/// </summary>
+// 仅限内网直连访问的依赖状态端点
 internal static class DependencyEndpoint
 {
     public const string Path = "/health/dependencies";
@@ -15,6 +13,7 @@ internal static class DependencyEndpoint
 
         return app.MapGet(Path, async (HttpContext http, HealthCheckService health, CancellationToken ct) =>
         {
+            // 外网或经代理的请求返回 404，避免暴露内部状态
             if (!InternalRequests.IsInternal(http))
             {
                 return Results.NotFound();

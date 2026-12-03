@@ -9,7 +9,6 @@ export function applyTheme(root: HTMLElement, appearance: Appearance, runtime: T
   root.style.colorScheme = runtime.resolvedMode;
 }
 
-/** 从点击位置圆形扩散切换深浅色 */
 export async function switchWithRipple(
   origin: { x: number; y: number },
   change: () => Promise<void> | void,

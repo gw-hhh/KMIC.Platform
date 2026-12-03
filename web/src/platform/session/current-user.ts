@@ -6,10 +6,6 @@ import type { KmicError } from '@/platform/api';
 
 export type Me = components['schemas']['MeResponse'];
 
-/**
- * starting 恢复登录中；anonymous 未登录；ready 已登录；password-change-required 要先改密码；
- * role-unavailable 当前角色失效，要重新选；failed 启动出错
- */
 export type SessionStatus =
   'starting' | 'anonymous' | 'ready' | 'password-change-required' | 'role-unavailable' | 'failed';
 

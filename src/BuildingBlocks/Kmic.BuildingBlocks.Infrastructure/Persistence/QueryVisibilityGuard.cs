@@ -6,9 +6,6 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 
 namespace Kmic.BuildingBlocks.Infrastructure.Persistence;
 
-/// <summary>
-/// 查询可见性检查
-/// </summary>
 internal sealed class QueryVisibilityGuard(ExecutionScope execution, ModuleWriteContexts writeContexts) : DbCommandInterceptor
 {
     public override InterceptionResult<DbDataReader> ReaderExecuting(DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result)
@@ -45,6 +42,7 @@ internal sealed class QueryVisibilityGuard(ExecutionScope execution, ModuleWrite
 
     private void Check(CommandEventData eventData)
     {
+        // 只读上下文用独立读连接，不可见当前未保存或未提交修改；开启检测后直接报错
         if (!execution.InCommand || eventData.Context is not ModuleQueryDbContext query)
         {
             return;

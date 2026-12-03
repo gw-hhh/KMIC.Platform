@@ -4,18 +4,14 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Kmic.Customer.Infrastructure.Persistence;
 
-/// <summary>
-/// Customer 模块的写入上下文：命令里通过仓储使用
-/// </summary>
+// 写入上下文，供命令处理器通过仓储操作聚合
 internal sealed class CustomerDbContext(DbContextOptions<CustomerDbContext> options, ModuleDbContextServices services)
     : ModuleDbContext(options, services)
 {
-    /// <inheritdoc />
     public override string Module => CustomerModuleInfo.Name;
 
-    /// <inheritdoc />
     protected override void ConfigureModuleConventions(ModelConfigurationBuilder configurationBuilder)
     {
-        // 有强类型 ID 之后，在 CustomerIdConverters 上标 [EfCoreConverter<XxxId>]，并在这里调用 RegisterAllInCustomerIdConverters
+        // 定义强类型 ID 后，在 CustomerIdConverters 标注 [EfCoreConverter<XxxId>] 并在此注册
     }
 }

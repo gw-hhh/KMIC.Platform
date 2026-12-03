@@ -9,9 +9,6 @@ using Shouldly;
 
 namespace Kmic.Api.Tests.Sample;
 
-/// <summary>
-/// 简单维护档的示例：示例分类的增删改查
-/// </summary>
 public sealed class SpecimenCategoryApiTests(ClassDatabase<ApiTemplate> database, ApiTemplate template)
     : ApiTestBase(database, template), IClassFixture<ClassDatabase<ApiTemplate>>
 {

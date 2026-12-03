@@ -7,20 +7,14 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Kmic.BuildingBlocks.Infrastructure.Hosting;
 
-/// <summary>
-/// 按角色注册后台处理
-/// </summary>
+/// <summary>后台处理组件依赖注入扩展</summary>
 public static class BackgroundProcessingServiceCollectionExtensions
 {
-    /// <summary>
-    /// 停机时等待进行中工作的总时长，宿主设到 HostOptions.ShutdownTimeout。容器的停止宽限期要比它长，部署模板里写 60 秒
-    /// </summary>
+    /// <summary>停机等待在途任务完成的超时时长</summary>
+    /// <remarks>须赋给 HostOptions.ShutdownTimeout，且容器停止宽限期应大于此值</remarks>
     public static readonly TimeSpan ShutdownTimeout = TimeSpan.FromSeconds(45);
 
-    /// <summary>
-    /// 读取配置的角色，如 "Api,Worker"
-    /// </summary>
-    /// <exception cref="InvalidOperationException">没有配置或含有不认识的角色，宿主拒绝启动</exception>
+    /// <summary>解析逗号分隔的角色配置，无效时拒绝启动</summary>
     public static HostRoles ParseRoles(string? configured)
     {
         var roles = HostRoles.None;
@@ -30,22 +24,21 @@ public static class BackgroundProcessingServiceCollectionExtensions
             {
                 "Api" => HostRoles.Api,
                 "Worker" => HostRoles.Worker,
-                _ => throw new InvalidOperationException($"Kmic:Roles 里的“{name}”不认识，只能是 Api、Worker。"),
+                _ => throw new InvalidOperationException($"无法识别 Kmic:Roles 中的“{name}”，仅支持 Api 或 Worker。"),
             };
         }
 
-        return roles == HostRoles.None ? throw new InvalidOperationException("没有配置 Kmic:Roles，至少要有 Api 或 Worker 之一。") : roles;
+        return roles == HostRoles.None ? throw new InvalidOperationException("未配置 Kmic:Roles，至少须包含 Api 或 Worker 之一。") : roles;
     }
 
-    /// <summary>
-    /// 注册启动任务、调度器和本实例角色需要的后台组件
-    /// </summary>
+    /// <summary>按角色注册启动任务与全部后台基础设施服务</summary>
+    /// <remarks>未启用 Worker 时不运行消费者，且将 Worker 连接池置 0</remarks>
     public static IServiceCollection AddKmicBackgroundProcessing(this IServiceCollection services, HostRoles roles)
     {
         ArgumentNullException.ThrowIfNull(services);
         if (roles == HostRoles.None)
         {
-            throw new ArgumentException("至少要有 Api 或 Worker 之一。", nameof(roles));
+            throw new ArgumentException("至少须包含 Api 或 Worker 之一。", nameof(roles));
         }
 
         services.AddKmicStartupTasks();
@@ -63,6 +56,7 @@ public static class BackgroundProcessingServiceCollectionExtensions
         }
         else
         {
+            // 纯 Api 实例关闭 Worker 连接池，避免占用空闲连接
             services.Configure<DatabaseOptions>(o => o.Worker.StreamMaxPoolSize = 0);
         }
 

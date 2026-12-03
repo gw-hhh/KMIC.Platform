@@ -15,12 +15,8 @@ using Npgsql;
 
 namespace Kmic.BuildingBlocks.Infrastructure.Pipeline;
 
-/// <summary>
-/// 把并发冲突、唯一约束冲突这类数据库异常转成错误结果
-/// </summary>
-/// <remarks>
-/// 要放在事务外层，提交时的异常才能转换
-/// </remarks>
+/// <summary>将底层数据库与消息异常转换为统一领域错误</summary>
+/// <remarks>须注册在事务行为外层，以捕获提交和保存异常</remarks>
 public sealed class ExceptionTranslationBehavior<TMessage, TResponse>(
     UseCaseCatalog catalog,
     IExecutionContext execution,
@@ -29,7 +25,6 @@ public sealed class ExceptionTranslationBehavior<TMessage, TResponse>(
     where TMessage : IMessage
     where TResponse : Result, IResultFactory<TResponse>
 {
-    /// <inheritdoc />
     public async ValueTask<TResponse> Handle(TMessage message, MessageHandlerDelegate<TMessage, TResponse> next, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(next);
@@ -52,7 +47,7 @@ public sealed class ExceptionTranslationBehavior<TMessage, TResponse>(
         }
         catch (CommitOutcomeUnknownException exception)
         {
-            // 幂等命令能走到这里，说明内层已确认没有提交，可以用原键重试。非幂等命令提示刷新后确认
+            // 未被幂等行为拦截表示非幂等结果未知或幂等已确认未提交；仅幂等允许原键重试
             metrics.CommitOutcomeUnknown(execution.Origin.ToString());
             PipelineLog.CommitOutcomeUnknown(logger, exception, typeof(TMessage).Name);
             return TResponse.Fail(CommonErrors.ResultUnknown.WithMetadata(ErrorMetadataKeys.Retryable, catalog.Get(typeof(TMessage)).Idempotent));
@@ -72,7 +67,7 @@ public sealed class ExceptionTranslationBehavior<TMessage, TResponse>(
         return null;
     }
 
-    // 错误里带上聚合根的当前版本号，数据已被删除时不带
+    // 若聚合根仍存在，则在错误元数据中附带其当前版本号
     private static async Task<Error> VersionConflictAsync(DbUpdateConcurrencyException exception)
     {
         if (exception.Entries.FirstOrDefault(e => e.Entity is IAggregateRoot) is not { } root
