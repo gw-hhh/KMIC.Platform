@@ -1,5 +1,4 @@
 // 拼音首字母检索缩写对照：sllb（示例列表）、slbb（示例报表）、xjsl（新建示例）
-// cspell:ignore sllb slbb xjsl
 import { expect, loginToShell, openBySearch, test } from './support';
 
 test('菜单搜索：支持拼音首字母、汉字、最近访问、空结果提示及关闭后焦点回归按钮', async ({ page }) => {

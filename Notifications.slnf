@@ -13,6 +13,7 @@
       "src\\Modules\\Notifications\\Kmic.Notifications.Domain\\Kmic.Notifications.Domain.csproj",
       "src\\Modules\\Notifications\\Kmic.Notifications.Infrastructure\\Kmic.Notifications.Infrastructure.csproj",
       "src\\Modules\\Notifications\\Kmic.Notifications.Presentation\\Kmic.Notifications.Presentation.csproj",
+      "tests\\Modules\\Notifications\\Kmic.Notifications.Contracts.Tests\\Kmic.Notifications.Contracts.Tests.csproj",
       "tests\\Modules\\Notifications\\Kmic.Notifications.Domain.Tests\\Kmic.Notifications.Domain.Tests.csproj"
     ]
   }

@@ -5,7 +5,7 @@
 // 可选参数（仅本地使用，CI 不传）：
 //   --fix-only  仅自动修复编码与换行（去除 BOM、CRLF 转 LF）后退出
 //   --fix       先自动修复编码与换行，再执行全部检查
-//   --fast      仅执行静态检查与前端单元测试，跳过 .NET 测试、接口类型比对、依赖漏洞、前端构建与端到端、密钥扫描及拼写检查
+//   --fast      按工作区变更增量检查：跳过未改动端，仅格式检查变更 .cs，跳过 .NET 测试、接口类型比对、依赖漏洞、前端构建与端到端及密钥扫描
 // 本地依赖锁文件未变更时，依赖漏洞扫描 24 小时内仅执行一次；CI 环境每次都会扫描
 using System.ComponentModel;
 using System.Diagnostics;
@@ -27,29 +27,37 @@ if (fixOnly)
     return CheckEncoding(root, fix: true);
 }
 
+var changedFiles = fast ? ChangedFiles(root) : [];
+var hasFrontendChanges = !fast || changedFiles.Length == 0 || changedFiles.Any(f => f.StartsWith("web/", StringComparison.OrdinalIgnoreCase));
+var hasBackendChanges = !fast || changedFiles.Length == 0 || changedFiles.Any(IsBackendChange);
+var needPnpmInstall = !fast
+    || !Directory.Exists(Path.Combine(root, "web", "node_modules"))
+    || changedFiles.Length == 0
+    || changedFiles.Any(f => string.Equals(f, "web/package.json", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(f, "web/pnpm-lock.yaml", StringComparison.OrdinalIgnoreCase));
+
 // Fast 为 true 时，--fast 模式下也会执行
 var steps = new (string Name, bool Fast, Func<int> Run)[]
 {
     ("编码与换行（UTF-8 无 BOM、LF）", true, () => CheckEncoding(root, fix)),
     ("临时标记检查（【引用）", true, () => CheckWording(root)),
     // 代码风格与分析器规则由编译期检查（EnforceCodeStyleInBuild、警告即错误），此处仅检查空白、文件末尾换行与 using 顺序
-    ("格式（空白与 using 顺序）", true, () => RunWhenProjectsExist(root, "dotnet", "format Kmic.slnx --verify-no-changes --diagnostics IMPORTS")),
-    ("编译（警告即错误）", true, () => RunWhenProjectsExist(root, "dotnet", "build Kmic.slnx --nologo")),
+    ("格式（空白与 using 顺序）", true, () => CheckDotnetFormat(root, fast, hasBackendChanges, changedFiles)),
+    ("编译（警告即错误）", true, () => CheckDotnetBuild(root, fast, hasBackendChanges)),
     ("测试", false, () => WhenProjectsExist(root, () => WithDocker(() => RunLogged(root, "dotnet", "test --solution Kmic.slnx --no-build", Path.Combine("artifacts", "check", "tests.log"))))),
     ("依赖漏洞（含传递依赖）", false, () => WhenProjectsExist(root, () => CheckVulnerabilities(root))),
     // pnpm 版本与 web/package.json 保持一致
     // 接口类型比对依赖后端测试导出的 OpenAPI 文档，须在后端测试后执行
-    ("前端依赖（pnpm install --frozen-lockfile）", true, () => RunWeb(root, "install --frozen-lockfile")),
+    ("前端依赖（pnpm install --frozen-lockfile）", true, () => CheckWebInstall(root, fast, hasFrontendChanges, needPnpmInstall)),
     ("前端接口类型比对", false, () => RunWeb(root, "run generate:api -- --check")),
-    ("前端类型检查", true, () => RunWeb(root, "run typecheck")),
-    ("前端代码及依赖边界检查", true, () => RunWeb(root, "run lint")),
-    ("前端格式（prettier --check）", true, () => RunWeb(root, "run format:check")),
-    ("前端测试", true, () => RunWeb(root, "run test")),
+    ("前端类型检查", true, () => CheckWebStep(root, fast, hasFrontendChanges, "run typecheck")),
+    ("前端代码及依赖边界检查", true, () => CheckWebStep(root, fast, hasFrontendChanges, "run lint")),
+    ("前端格式（prettier --check）", true, () => CheckWebStep(root, fast, hasFrontendChanges, "run format:check")),
+    ("前端测试", true, () => CheckWebStep(root, fast, hasFrontendChanges, "run test")),
     ("前端构建", false, () => RunWeb(root, "run build")),
     ("前端端到端（Playwright，假后端）", false, () => RunEndToEnd(root)),
     // 密钥扫描包含提交历史，CI 必须检出完整历史
     ("密钥扫描（Gitleaks）", false, () => WithDocker(() => Run(root, "docker", $"run --rm -v \"{root}:/repo\" ghcr.io/gitleaks/gitleaks:v8.30.1 git /repo --config /repo/.gitleaks.toml --redact --no-banner"))),
-    ("拼写（cspell，仅提示）", false, () => CheckSpelling(root)),
 };
 
 var total = Stopwatch.StartNew();
@@ -455,14 +463,123 @@ static int CheckWording(string root)
     return problems == 0 ? 0 : 1;
 }
 
-// 拼写检查仅作提示，不阻断整体检查，减少业务缩写引发的门禁摩擦
-static int CheckSpelling(string root)
+static bool IsBackendChange(string file) =>
+    !file.StartsWith("web/", StringComparison.OrdinalIgnoreCase)
+    && !file.StartsWith("docs/", StringComparison.OrdinalIgnoreCase)
+    && !file.EndsWith(".md", StringComparison.OrdinalIgnoreCase);
+
+static int CheckDotnetFormat(string root, bool fast, bool hasBackendChanges, string[] changedFiles)
 {
-    var exitCode = Run(root, "npx", "--yes cspell@10.4.0 lint --no-progress --no-must-find-files --config cspell.json");
-    if (exitCode != 0)
+    if (fast && !hasBackendChanges)
     {
-        Console.WriteLine("   拼写检查发现未收录词，仅作提示不阻断构建；如为合理术语可按需补充至 .cspell/kmic-terms.txt");
+        Console.WriteLine("   未改动后端文件，跳过");
+        return 0;
     }
 
-    return 0;
+    if (!fast || changedFiles.Length == 0)
+    {
+        return RunWhenProjectsExist(root, "dotnet", "format Kmic.slnx --verify-no-changes --diagnostics IMPORTS");
+    }
+
+    bool touchesProjectOrRules = changedFiles.Any(f =>
+        string.Equals(f, ".editorconfig", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(f, "Kmic.slnx", StringComparison.OrdinalIgnoreCase)
+        || f.EndsWith(".csproj", StringComparison.OrdinalIgnoreCase)
+        || f.EndsWith(".props", StringComparison.OrdinalIgnoreCase)
+        || f.EndsWith(".targets", StringComparison.OrdinalIgnoreCase));
+    if (touchesProjectOrRules)
+    {
+        return RunWhenProjectsExist(root, "dotnet", "format Kmic.slnx --verify-no-changes --diagnostics IMPORTS");
+    }
+
+    var changedCs = changedFiles
+        .Where(f => f.EndsWith(".cs", StringComparison.OrdinalIgnoreCase)
+            && !f.StartsWith("scripts/", StringComparison.OrdinalIgnoreCase)
+            && File.Exists(Path.Combine(root, f)))
+        .ToArray();
+    if (changedCs.Length == 0)
+    {
+        Console.WriteLine("   没有变更的 .cs 文件，跳过格式检查");
+        return 0;
+    }
+
+    var includes = string.Join(' ', changedCs.Select(f => $"\"{f}\""));
+    return RunWhenProjectsExist(root, "dotnet", $"format Kmic.slnx --verify-no-changes --diagnostics IMPORTS --include {includes}");
+}
+
+static int CheckDotnetBuild(string root, bool fast, bool hasBackendChanges)
+{
+    if (fast && !hasBackendChanges)
+    {
+        Console.WriteLine("   未改动后端文件，跳过");
+        return 0;
+    }
+
+    return RunWhenProjectsExist(root, "dotnet", "build Kmic.slnx --nologo");
+}
+
+static int CheckWebInstall(string root, bool fast, bool hasFrontendChanges, bool needPnpmInstall)
+{
+    if (fast && !hasFrontendChanges)
+    {
+        Console.WriteLine("   未改动前端文件，跳过");
+        return 0;
+    }
+
+    if (fast && !needPnpmInstall)
+    {
+        Console.WriteLine("   前端依赖锁文件未变更，跳过安装");
+        return 0;
+    }
+
+    return RunWeb(root, "install --frozen-lockfile");
+}
+
+static int CheckWebStep(string root, bool fast, bool hasFrontendChanges, string pnpmArguments)
+{
+    if (fast && !hasFrontendChanges)
+    {
+        Console.WriteLine("   未改动前端文件，跳过");
+        return 0;
+    }
+
+    return RunWeb(root, pnpmArguments);
+}
+
+// 列出工作区已修改、已暂存或未跟踪的仓库相对路径，用于 --fast 增量跳过
+static string[] ChangedFiles(string root)
+{
+    var startInfo = new ProcessStartInfo("git", "-c core.quotepath=off status --porcelain=v1 -z")
+    {
+        WorkingDirectory = root,
+        UseShellExecute = false,
+        RedirectStandardOutput = true,
+        StandardOutputEncoding = Encoding.UTF8,
+    };
+    using var git = Process.Start(startInfo) ?? throw new InvalidOperationException("无法启动 git。");
+    var entries = git.StandardOutput.ReadToEnd().Split('\0');
+    git.WaitForExit();
+    if (git.ExitCode != 0)
+    {
+        return [];
+    }
+
+    var paths = new List<string>();
+    for (int i = 0; i < entries.Length; i++)
+    {
+        string entry = entries[i];
+        if (entry.Length < 4)
+        {
+            continue;
+        }
+
+        string status = entry[..2];
+        paths.Add(entry[3..]);
+        if (status[0] is 'R' or 'C')
+        {
+            i++;
+        }
+    }
+
+    return [.. paths];
 }

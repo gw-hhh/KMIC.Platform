@@ -33,7 +33,10 @@ export default defineConfig({
     rolldownOptions: {
       output: {
         codeSplitting: {
-          groups: [{ name: 'vue', test: /node_modules[\\/](vue|vue-router|pinia|@vue)[\\/]/ }],
+          groups: [
+            { name: 'vue', test: /node_modules[\\/](vue|vue-router|pinia|@vue)[\\/]/ },
+            { name: 'antdv', test: /node_modules[\\/]antdv-next[\\/]/ },
+          ],
         },
       },
     },
